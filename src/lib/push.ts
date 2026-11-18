@@ -2,6 +2,20 @@ import webpush from "web-push";
 
 let initialized = false;
 
+export function isTrustedPushEndpoint(endpoint: string): boolean {
+  if (typeof endpoint !== "string" || endpoint.length > 2048) return false;
+  try {
+    const url = new URL(endpoint);
+    if (url.protocol !== "https:" || url.port || url.username || url.password || url.hash) return false;
+    return url.hostname === "fcm.googleapis.com" ||
+      url.hostname === "updates.push.services.mozilla.com" ||
+      url.hostname.endsWith(".push.apple.com") ||
+      url.hostname.endsWith(".notify.windows.com");
+  } catch {
+    return false;
+  }
+}
+
 function ensureInit() {
   if (initialized) return;
 
@@ -38,6 +52,7 @@ export async function sendPush(
   subscription: PushSubscriptionData,
   payload: PushPayload
 ): Promise<{ success: boolean; expired?: boolean; error?: string }> {
+  if (!isTrustedPushEndpoint(subscription.endpoint)) return { success: false, expired: true };
   try {
     ensureInit();
   } catch (err) {
@@ -65,7 +80,7 @@ export async function sendPush(
   });
 
   try {
-    await webpush.sendNotification(pushSubscription, data);
+    await webpush.sendNotification(pushSubscription, data, { timeout: 4000, TTL: 3600 });
     return { success: true };
   } catch (err) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

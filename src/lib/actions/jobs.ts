@@ -6,7 +6,7 @@ import { aiModerateContent } from "@/lib/ai";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
 import { geocodeAddress } from "@/lib/geocode";
-import { sendNotification } from "@/lib/actions/notifications";
+import { sendNotification } from "@/lib/notifications";
 import { sendEmail, newApplicationEmail, jobPostedEmail } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sanitizeOrSearch, sanitizeIlike, clampLimit } from "@/lib/postgrest";
@@ -263,8 +263,8 @@ export async function createJob(input: {
           if (proUser.user_id !== user.id) {
             sendNotification({
               userId: proUser.user_id,
-              type: "application",
-              title: "New job matches your skills!",
+              type: "job_match",
+              title: "A new gig was posted",
               body: `"${input.title}" in ${input.category} was just posted in ${input.city}`,
               link: `/jobs/${job.id}`,
             }).catch(() => {});

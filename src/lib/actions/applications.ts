@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAuditEvent } from "@/lib/audit";
-import { sendNotification } from "@/lib/actions/notifications";
+import { sendNotification } from "@/lib/notifications";
 import { sendEmail, hiredEmail } from "@/lib/email";
 
 /**

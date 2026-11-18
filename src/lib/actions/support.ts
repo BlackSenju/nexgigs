@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendNotification } from "@/lib/actions/notifications";
+import { sendNotification } from "@/lib/notifications";
 
 const TIER_PRIORITY: Record<string, string> = {
   enterprise: "vip",
@@ -159,7 +159,7 @@ export async function respondToTicket(ticketId: string, response: string) {
   if (error) return { error: error.message };
 
   if (ticket) {
-    sendNotification({
+    await sendNotification({
       userId: ticket.user_id,
       type: "system",
       title: "Support ticket resolved",

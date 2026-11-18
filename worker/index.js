@@ -22,7 +22,6 @@ self.addEventListener("push", function (event) {
     badge: data.badge || "/icons/icon-192.png",
     tag: data.tag || "nexgigs-notification",
     data: { link: data.link || "/dashboard" },
-    vibrate: [200, 100, 200],
     requireInteraction: false,
   };
 
@@ -33,24 +32,22 @@ self.addEventListener("push", function (event) {
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
 
-  const link = (event.notification.data && event.notification.data.link) || "/dashboard";
+  let url = new URL("/notifications", self.location.origin);
+  try {
+    const requested = new URL(event.notification.data?.link || "/notifications", self.location.origin);
+    if (requested.origin === self.location.origin && requested.protocol === url.protocol) url = requested;
+  } catch {
+    // Fall back to the in-app notification center.
+  }
 
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clientList) {
-      // If app is already open, focus it and navigate
-      for (const client of clientList) {
-        if ("focus" in client) {
-          client.focus();
-          if ("navigate" in client) {
-            client.navigate(link);
-          }
-          return;
-        }
-      }
-      // Otherwise open a new window
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(link);
-      }
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async function (clientList) {
+      const current = clientList.find((client) => client.url === url.href);
+      if (current) return current.focus();
+      const existing = clientList.find((client) => new URL(client.url).origin === url.origin);
+      const navigated = existing ? await existing.navigate(url.href) : null;
+      if (navigated) return navigated.focus();
+      return self.clients.openWindow(url.href);
     })
   );
 });
