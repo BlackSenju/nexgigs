@@ -11,18 +11,20 @@ const config: Config = {
       colors: {
         brand: {
           orange: "#FF4D00",
+          accent: "#FF8050",
           black: "#0a0a0a",
           steel: "#2D2D2D",
           white: "#FFFFFF",
           red: "#FF1A1A",
         },
-        background: "#0a0a0a",
-        foreground: "#FFFFFF",
-        card: "#2D2D2D",
+        background: "#12110F",
+        foreground: "#FAF7F2",
+        card: "#1D1B18",
+        line: "#34312C",
         muted: "#6b7280",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
       },
       fontWeight: {
         black: "900",

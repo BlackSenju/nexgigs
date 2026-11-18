@@ -8,7 +8,6 @@ import { login } from "@/lib/actions/auth";
 import { challengeMFA, verifyMFA } from "@/lib/actions/mfa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Shield } from "lucide-react";
 import { GoogleButton } from "@/components/ui/google-button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -74,30 +73,27 @@ export default function LoginPage() {
   // MFA Challenge step
   if (mfaStep) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <div className="w-full max-w-md space-y-8">
-          <div className="text-center">
-            <div className="w-16 h-16 rounded-2xl bg-brand-orange/10 flex items-center justify-center mx-auto">
-              <Shield className="w-8 h-8 text-brand-orange" />
-            </div>
-            <h1 className="mt-4 text-2xl font-black text-white">
-              Two-Factor Authentication
-            </h1>
-            <p className="mt-2 text-zinc-400">
-              Enter the 6-digit code from your authenticator app
-            </p>
-          </div>
+      <div className="space-y-6">
+        <div>
+          <h1 className="auth-title">Verify your sign-in</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-400">
+            Enter the six-digit code from your authenticator app.
+          </p>
+        </div>
 
           {error && (
-            <div className="p-3 rounded-lg bg-brand-red/10 border border-brand-red/30 text-brand-red text-sm">
+            <div role="alert" className="auth-error">
               {error}
             </div>
           )}
 
-          <div className="space-y-4">
+          <form className="space-y-4" onSubmit={(event) => {
+            event.preventDefault();
+            if (!loading && mfaCode.length === 6) void onMFASubmit();
+          }}>
             <Input
               id="mfaCode"
-              label="Verification Code"
+              label="Verification code"
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -107,14 +103,14 @@ export default function LoginPage() {
               onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
             />
             <Button
+              type="submit"
               size="lg"
               className="w-full"
-              onClick={onMFASubmit}
               disabled={loading || mfaCode.length !== 6}
             >
               {loading ? "Verifying..." : "Verify"}
             </Button>
-          </div>
+          </form>
 
           <button
             onClick={() => {
@@ -122,29 +118,27 @@ export default function LoginPage() {
               setMfaCode("");
               setError(null);
             }}
-            className="block mx-auto text-sm text-zinc-500 hover:text-white transition-colors"
+            className="rounded text-sm font-medium text-zinc-300 hover:text-white"
           >
-            Back to login
+            Back to sign in
           </button>
-        </div>
       </div>
     );
   }
 
   // Normal login form
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center">
-          <Link href="/" className="text-2xl font-black text-brand-orange">
-            NexGigs
-          </Link>
-          <h1 className="mt-6 text-3xl font-black text-white">Welcome Back</h1>
-          <p className="mt-2 text-zinc-400">Log in to your account</p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="auth-title">Sign in</h1>
+        <p className="mt-2 text-sm leading-6 text-zinc-400">
+          New to NexGigs?{" "}
+          <Link href="/signup" className="font-semibold text-brand-accent hover:underline">Create an account</Link>
+        </p>
+      </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-brand-red/10 border border-brand-red/30 text-brand-red text-sm">
+          <div role="alert" className="auth-error">
             {error}
           </div>
         )}
@@ -154,7 +148,7 @@ export default function LoginPage() {
             id="email"
             label="Email"
             type="email"
-            placeholder="you@email.com"
+            autoComplete="email"
             error={errors.email?.message}
             {...register("email")}
           />
@@ -163,34 +157,18 @@ export default function LoginPage() {
             id="password"
             label="Password"
             type="password"
-            placeholder="Your password"
+            autoComplete="current-password"
             error={errors.password?.message}
             {...register("password")}
           />
 
           <Button type="submit" size="lg" className="w-full" disabled={loading}>
-            {loading ? "Logging in..." : "Log In"}
+            {loading ? "Signing in…" : "Sign in"}
           </Button>
 
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-zinc-800" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-background px-2 text-zinc-500">or</span>
-            </div>
-          </div>
-
-          <GoogleButton label="Log in with Google" />
         </form>
-
-        <p className="text-center text-sm text-zinc-500">
-          Don&apos;t have an account?{" "}
-          <Link href="/signup" className="text-brand-orange hover:underline">
-            Sign up
-          </Link>
-        </p>
-      </div>
+        <div className="auth-divider">or</div>
+        <GoogleButton />
     </div>
   );
 }

@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { LogOut, Bell } from "lucide-react";
 import { getUnreadCount } from "@/lib/actions/notifications";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
+import { BrandLink } from "@/components/layout/brand-link";
 
 export function Navbar() {
   const [user, setUser] = useState<SupabaseUser | null>(null);
@@ -46,102 +46,50 @@ export function Navbar() {
   }
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-zinc-800 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          <Link
-            href={user ? "/dashboard" : "/"}
-            className="flex items-center gap-2"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icons/icon-192.png" alt="NexGigs" className="w-8 h-8 rounded-lg" />
-            <span className="text-xl font-black">
-              <span className="text-brand-orange">Nex</span>
-              <span className="text-white">Gigs</span>
-            </span>
-          </Link>
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-background">
+      <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6">
+          <BrandLink href={user ? "/dashboard" : "/"} />
 
-          {user && (
-            <div className="hidden sm:flex items-center gap-6">
-              <Link
-                href="/jobs"
-                className="text-sm text-zinc-400 hover:text-white transition-colors"
-              >
-                Browse Jobs
-              </Link>
-              <Link
-                href="/jobs/post"
-                className="text-sm text-zinc-400 hover:text-white transition-colors"
-              >
-                Post a Job
-              </Link>
-              <Link
-                href="/dashboard/storefront"
-                className="text-sm text-zinc-400 hover:text-white transition-colors flex items-center gap-1.5"
-              >
-                Storefront
-                <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-brand-orange/20 text-brand-orange font-bold border border-brand-orange/30">
-                  NEW
-                </span>
-              </Link>
-            </div>
-          )}
+          <nav aria-label="Marketplace" className="hidden items-center gap-6 text-sm font-medium text-zinc-300 sm:flex lg:hidden">
+            <Link href="/jobs" className="rounded hover:text-white">Browse gigs</Link>
+            <Link href="/shop" className="rounded hover:text-white">Shop</Link>
+            <Link href="/saved" className="rounded hover:text-white">Saved</Link>
+          </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {user ? (
               <>
-                <Link href="/dashboard">
-                  <Button variant="ghost" size="sm">
-                    Dashboard
-                  </Button>
+                <Link href="/jobs/post" className="hidden rounded-lg border border-line px-3 py-2 text-sm font-semibold hover:bg-card sm:inline-flex">
+                  Post a gig
                 </Link>
-                <Link href="/rewards" className="hidden sm:block">
-                  <Button variant="ghost" size="sm" title="XP Rewards">
-                    XP
-                  </Button>
-                </Link>
-                <Link href="/notifications" className="relative p-2 text-zinc-400 hover:text-white transition-colors" title="Notifications">
-                  <Bell className="w-4 h-4" />
+                <Link href="/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"} className="relative grid h-10 w-10 place-items-center rounded-lg text-zinc-300 hover:bg-card hover:text-white">
+                  <Bell aria-hidden="true" className="h-[18px] w-[18px]" />
                   {unreadCount > 0 && (
                     <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-red-500 text-white text-[10px] font-bold px-1">
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                   )}
                 </Link>
-                <Link href="/profile/me" title="My Profile" className="relative group">
+                <Link href="/profile/me" aria-label="My profile" className="rounded-full">
                   <Avatar
                     src={profile?.avatar_url}
                     firstName={profile?.first_name}
                     lastInitial={profile?.last_initial}
                     size="sm"
-                    className="hover:ring-2 hover:ring-brand-orange/50 transition-all cursor-pointer"
                   />
-                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded bg-zinc-800 text-xs text-zinc-300 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    My Profile
-                  </span>
                 </Link>
-                <button onClick={handleLogout} title="Log Out" className="relative group inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm text-zinc-400 hover:text-white hover:bg-card transition-colors">
-                  <LogOut className="w-4 h-4" />
-                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded bg-zinc-800 text-xs text-zinc-300 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    Log Out
-                  </span>
+                <button type="button" onClick={handleLogout} aria-label="Sign out" title="Sign out" className="grid h-10 w-10 place-items-center rounded-lg text-zinc-400 hover:bg-card hover:text-white">
+                  <LogOut aria-hidden="true" className="h-4 w-4" />
                 </button>
               </>
             ) : (
               <>
-                <Link href="/login">
-                  <Button variant="ghost" size="sm">
-                    Log in
-                  </Button>
-                </Link>
-                <Link href="/signup">
-                  <Button size="sm">Get Started</Button>
-                </Link>
+                <Link href="/login" className="rounded px-2 py-2 text-sm font-semibold hover:text-brand-accent">Sign in</Link>
+                <Link href="/signup" className="rounded-lg bg-brand-orange px-3 py-2 text-sm font-semibold text-brand-black hover:bg-brand-accent">Join NexGigs</Link>
               </>
             )}
           </div>
-        </div>
       </div>
-    </nav>
+    </header>
   );
 }

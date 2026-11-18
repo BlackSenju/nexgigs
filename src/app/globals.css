@@ -12,7 +12,7 @@
   }
 
   html {
-    scroll-behavior: smooth;
+    color-scheme: dark;
   }
 
   body {
@@ -22,6 +22,29 @@
   ::selection {
     background-color: rgba(255, 77, 0, 0.3);
     color: white;
+  }
+
+  :focus-visible {
+    outline: 2px solid #ff8050;
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .auth-title {
+    @apply text-3xl font-bold tracking-tight text-foreground sm:text-4xl;
+  }
+
+  .auth-error {
+    @apply rounded-lg border border-red-400/40 bg-red-950/40 px-4 py-3 text-sm text-red-200;
+  }
+
+  .auth-divider {
+    @apply flex items-center gap-3 text-xs text-zinc-400 before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-foreground sm:text-3xl;
   }
 }
 

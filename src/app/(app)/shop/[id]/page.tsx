@@ -7,12 +7,13 @@ import { BackButton } from "@/components/ui/back-button";
 import {
   ShoppingBag, Loader2, Clock, MapPin, Users,
   FileText, Package, BookOpen, Calendar, Repeat, MessageSquare,
-  Share2, ExternalLink, Trash2,
+  Share2, ExternalLink, Trash2, Bookmark,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { isFavoriteItem, toggleFavoriteItem } from "@/lib/actions/social";
 import { deleteShopListing } from "@/lib/actions/shop";
 
 type ShopItem = {
@@ -85,29 +86,51 @@ function ShopItemPageInner() {
   const [shareCopied, setShareCopied] = useState(false);
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const itemId = params.id as string;
   const checkoutReturned = searchParams.get("checkout_returned") === "true";
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setSaveError(null);
     async function load() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (user) setCurrentUserId(user.id);
 
-      const { data } = await supabase
-        .from("nexgigs_shop_items")
-        .select(`
+      const [{ data }, favorited] = await Promise.all([
+        supabase.from("nexgigs_shop_items").select(`
           *,
           seller:nexgigs_profiles!seller_id(id, first_name, last_initial, avatar_url, city, state)
-        `)
-        .eq("id", params.id as string)
-        .single();
+        `).eq("id", itemId).eq("is_active", true).maybeSingle(),
+        user ? isFavoriteItem(itemId).catch(() => false) : false,
+      ]);
 
+      if (cancelled) return;
+      setCurrentUserId(user?.id ?? null);
       setItem(data as ShopItem | null);
+      setSaved(favorited);
       setLoading(false);
     }
-    load();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.id]);
+    void load();
+    return () => { cancelled = true; };
+  }, [itemId]);
+
+  async function handleSave() {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const result = await toggleFavoriteItem(itemId);
+      if (result.error) setSaveError("Couldn't update your saved listings. Try again.");
+      else setSaved(result.favorited);
+    } catch {
+      setSaveError("Couldn't update your saved listings. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -143,7 +166,18 @@ function ShopItemPageInner() {
 
   return (
     <div className="max-w-lg mx-auto px-4 py-4">
-      <BackButton fallbackHref="/shop" />
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <BackButton fallbackHref="/shop" />
+        {currentUserId && !isOwner ? (
+          <Button variant="outline" size="sm" aria-label="Save listing" aria-pressed={saved} onClick={handleSave} disabled={saving}>
+            <Bookmark aria-hidden="true" className={cn("mr-2 h-4 w-4", saved && "fill-current text-brand-accent")} />
+            {saved ? "Saved" : "Save"}
+          </Button>
+        ) : !currentUserId ? (
+          <Link href="/login" className="rounded py-2 text-sm font-medium text-brand-accent hover:underline">Sign in to save</Link>
+        ) : null}
+      </div>
+      {saveError && <p role="alert" className="auth-error mb-4">{saveError}</p>}
 
       {/* Image */}
       {item.image_url ? (

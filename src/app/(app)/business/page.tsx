@@ -89,7 +89,7 @@ const PRICING_TIERS = [
 
 export default function BusinessPage() {
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-24">
+    <div className="mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-8 sm:pt-10">
       <BackButton fallbackHref="/dashboard" />
 
       {/* Hero Section */}
@@ -97,7 +97,7 @@ export default function BusinessPage() {
         <div className="w-14 h-14 rounded-2xl bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center mx-auto mb-4">
           <Building2 className="w-7 h-7 text-brand-orange" />
         </div>
-        <h1 className="text-2xl font-black text-white mb-2">
+        <h1 className="page-title mb-2">
           Hire Local Talent for Your Business
         </h1>
         <p className="text-sm text-zinc-400 max-w-md mx-auto">

@@ -57,7 +57,15 @@ Stripe event -> unique processed event ID + transactional reconciliation
 3. Add order, line, event, inventory reservation, and private address tables with least-privilege row access. Use integer cents for money, idempotency keys and unique Stripe references, and transactional inventory and order transitions. Preserve historical order snapshots when listings change.
 4. Verify counts, ownership, URLs, and old listings before switching reads. Keep both read paths through the backfill. If a release fails, roll back application reads and gate checkout while retaining payment-linked rows for reconciliation. Forward fix any data or policy issue, and validate the fixes against staging before applying them to production.
 
-The first implementation has no database migration. Before any live commerce release, confirm the payment and refund responsibilities, sales-tax handling, regulated categories, and the fee schedule.
+The commerce slice has no database migration. The later browser alerts slice adds one. Before any live commerce release, confirm the payment and refund responsibilities, sales-tax handling, regulated categories, and the fee schedule.
+
+## Redesign and return visits
+
+- Guest landing introduces gigs, hiring, and shop listings using documentary Milwaukee photography. Sign-in, signup, and verification share one layout. The navigation and dashboard emphasize work, saved items, messages, and updates.
+- Saved uses the existing authenticated gig and shop relations. Listings must be active to appear in Saved. The repository does not include the base schema or RPC definitions for favorites and saved jobs, so verify those permissions and data in staging.
+- Browser alerts give members a reason to return when an application, hiring decision, or support response needs attention. Device opt-in and opt-out live in Notifications. The initial rollout adds no marketing campaigns or scheduled sends. The existing reengagement email cron is outside this change.
+- The notification migration removes permissive policies that granted broad client access to notifications and push subscriptions. It preserves earlier read status and adds an owner-only subscription update policy for upserts. On rollback, retain the new read column and restrictive policies. Disable browser alerts or forward fix any old client that depends on the earlier schema.
+- For the pilot, measure whether people reopen a saved item, act on an alert, or complete a gig. Check alert opt-outs alongside return visits before adding more categories of notifications.
 
 ## Verification
 
@@ -65,4 +73,6 @@ The first implementation has no database migration. Before any live commerce rel
 - The first baseline production build was blocked by the sandbox's filesystem and Google Fonts access. There was no test script or checked-in test suite.
 - The updated production build passed with local placeholder configuration and the network available for Inter. Scoped lint passed with the existing hook warning. Four checkout tests passed for authentication, malformed input, non-test keys, inactive and self-owned listings, unsupported listing types, unavailable tiers, seller payout binding, and database-derived price and fee.
 - The locally built app returned 401 for anonymous checkout and 404 for an unknown storefront. Fixture storefront photos loaded at 390 and 1,280 px. The catalog cards stacked on mobile and aligned side by side on desktop, with no horizontal overflow at either width. The gigs route smoke verified the signed-out page shells.
-- A signed-in gigs smoke test, real Stripe test payment, and Supabase policy checks require a functioning staging backend. The recorded checkout checks use local fixtures.
+- Browser fixtures confirmed mobile email validation and sign-in, dashboard navigation, saving a listing, rendering saved gigs and products together, and alert registration and removal after explicit browser consent. The landing photograph loaded at desktop and mobile widths without horizontal overflow.
+- The notification migration ran twice in local Postgres against the previous checked-in schema. It preserved read state, allowed owner updates, and blocked other accounts and anonymous clients from accessing the tested rows. Three notification tests passed for the endpoint allowlist, targeting, and same-origin notification clicks.
+- Real Stripe test payments, live push delivery, and checks against the applied Supabase schema require a functioning staging backend. The recorded checkout checks use local fixtures.

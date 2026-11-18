@@ -40,20 +40,17 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <Link href="/" className="text-2xl font-black text-brand-orange">
-            NexGigs
-          </Link>
-          <h1 className="mt-4 text-2xl font-black text-white">Join NexGigs</h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            Earn money, hire local help, sell and shop — all in one place
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="auth-title">Create an account</h1>
+        <p className="mt-2 text-sm leading-6 text-zinc-400">
+          Already have an account?{" "}
+          <Link href="/login" className="font-semibold text-brand-accent hover:underline">Sign in</Link>
+        </p>
+      </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-brand-red/10 border border-brand-red/30 text-brand-red text-sm">
+          <div role="alert" className="auth-error">
             {error}
           </div>
         )}
@@ -62,15 +59,14 @@ export default function SignupPage() {
           <div className="grid grid-cols-2 gap-3">
             <Input
               id="firstName"
-              label="First Name"
-              placeholder="First name"
+              label="First name"
+              autoComplete="given-name"
               error={errors.firstName?.message}
               {...register("firstName")}
             />
             <Input
               id="lastInitial"
-              label="Last Initial"
-              placeholder="C"
+              label="Last initial"
               maxLength={1}
               error={errors.lastInitial?.message}
               {...register("lastInitial")}
@@ -81,7 +77,7 @@ export default function SignupPage() {
             id="email"
             label="Email"
             type="email"
-            placeholder="you@email.com"
+            autoComplete="email"
             error={errors.email?.message}
             {...register("email")}
           />
@@ -90,10 +86,14 @@ export default function SignupPage() {
             id="password"
             label="Password"
             type="password"
-            placeholder="8+ characters, 1 uppercase, 1 number"
+            autoComplete="new-password"
+            aria-describedby="password-hint"
             error={errors.password?.message}
             {...register("password")}
           />
+          <p id="password-hint" className="text-xs leading-5 text-zinc-400">
+            Use at least 8 characters, including an uppercase letter and a number.
+          </p>
 
           <CityInput
             id="city"
@@ -119,43 +119,28 @@ export default function SignupPage() {
             />
             <Input
               id="zipCode"
-              label="Zip Code"
-              placeholder="53202"
+              label="ZIP code"
+              inputMode="numeric"
+              autoComplete="postal-code"
               maxLength={5}
               error={errors.zipCode?.message}
               {...register("zipCode")}
             />
           </div>
 
-          <p className="text-[11px] text-zinc-500 leading-relaxed">
-            By creating an account, you agree to NexGigs&apos; Terms of Service and Privacy Policy.
-            You acknowledge that NexGigs is a marketplace and does not employ or endorse any user.
-            Representing a business? You can set up your company profile after signing up.
-          </p>
-
           <Button type="submit" size="lg" className="w-full" disabled={loading}>
-            {loading ? "Creating Account..." : "Create Account"}
+            {loading ? "Creating account…" : "Create account"}
           </Button>
-
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-zinc-800" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-background px-2 text-zinc-500">or</span>
-            </div>
-          </div>
-
-          <GoogleButton accountType="gigger" label="Sign up with Google" />
         </form>
-
-        <p className="text-center text-sm text-zinc-500">
-          Already have an account?{" "}
-          <Link href="/login" className="text-brand-orange hover:underline">
-            Log in
-          </Link>
+        <div className="auth-divider">or</div>
+        <GoogleButton accountType="gigger" />
+        <p className="text-xs leading-5 text-zinc-400">
+          By creating an account, you agree to the{" "}
+          <Link href="/terms" className="text-zinc-200 underline underline-offset-2">Terms of Service</Link>
+          {" "}and{" "}
+          <Link href="/privacy" className="text-zinc-200 underline underline-offset-2">Privacy Policy</Link>.
+          NexGigs is a marketplace and does not employ or endorse its users.
         </p>
-      </div>
     </div>
   );
 }

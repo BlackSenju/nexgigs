@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback, lazy, Suspense, useMemo } from "react";
+import Link from "next/link";
 import { JobCard, type JobCardData } from "@/components/jobs/job-card";
 import { JobFilters } from "@/components/jobs/job-filters";
-import { MapPin, Search, Loader2, List, Map as MapIcon, Navigation } from "lucide-react";
+import { Bookmark, MapPin, Search, Loader2, List, Map as MapIcon, Navigation } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { calculateDistance } from "@/lib/distance";
@@ -23,6 +24,8 @@ export default function JobFeedPage() {
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [sortNearMe, setSortNearMe] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locationMessage, setLocationMessage] = useState("");
 
   const fetchJobs = useCallback(async () => {
     setLoading(true);
@@ -135,22 +138,33 @@ export default function JobFeedPage() {
     });
   }, []);
 
-  // Get user's geolocation for distance calculations
-  useEffect(() => {
-    if (!navigator.geolocation) return;
+  function toggleNearby() {
+    setLocationMessage("");
+    if (userLocation) {
+      setSortNearMe((value) => !value);
+      return;
+    }
+    if (!navigator.geolocation) {
+      setLocationMessage("Location is unavailable in this browser.");
+      return;
+    }
+    setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setUserLocation({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
         });
+        setSortNearMe(true);
+        setLocating(false);
       },
       () => {
-        // User denied or geolocation unavailable — silently continue without distance
+        setLocationMessage("We couldn't get your location. You can still browse all gigs.");
+        setLocating(false);
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
     );
-  }, []);
+  }
 
   // Sort jobs by distance when "Near Me" is active
   const displayJobs = useMemo(() => {
@@ -169,49 +183,61 @@ export default function JobFeedPage() {
   }, [jobs, sortNearMe, userLocation]);
 
   return (
-    <div className="px-4 py-4 max-w-2xl mx-auto">
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-10">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">Browse gigs</h1>
+        <Link href="/saved" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-card">
+          <Bookmark aria-hidden="true" className="h-4 w-4" /> Saved
+        </Link>
+      </header>
       {/* Location header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <MapPin className="w-4 h-4 text-brand-orange" />
           <span className="text-sm font-semibold text-white">
             {userCity}, {userState}
           </span>
-          <span className="text-xs text-zinc-500">10 mi</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-zinc-500">
             {loading ? "..." : `${jobs.length} gigs`}
           </span>
-          {userLocation && (
             <button
-              onClick={() => setSortNearMe((prev) => !prev)}
+              type="button"
+              aria-pressed={sortNearMe}
+              onClick={toggleNearby}
+              disabled={locating}
               className={cn(
-                "flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors border",
+                "flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition-colors disabled:opacity-50",
                 sortNearMe
                   ? "bg-brand-orange/10 text-brand-orange border-brand-orange/30"
                   : "text-zinc-400 border-zinc-700 hover:text-white hover:border-zinc-500"
               )}
             >
               <Navigation className="w-3 h-3" />
-              Near Me
+              {locating ? "Finding location…" : "Near me"}
             </button>
-          )}
           <div className="flex rounded-lg border border-zinc-700 overflow-hidden">
             <button
+              type="button"
+              aria-label="List view"
+              aria-pressed={viewMode === "list"}
               onClick={() => setViewMode("list")}
               className={cn(
                 "p-1.5 transition-colors",
-                viewMode === "list" ? "bg-brand-orange text-white" : "text-zinc-400 hover:text-white"
+                viewMode === "list" ? "bg-brand-orange text-brand-black" : "text-zinc-400 hover:text-white"
               )}
             >
               <List className="w-3.5 h-3.5" />
             </button>
             <button
+              type="button"
+              aria-label="Map view"
+              aria-pressed={viewMode === "map"}
               onClick={() => setViewMode("map")}
               className={cn(
                 "p-1.5 transition-colors",
-                viewMode === "map" ? "bg-brand-orange text-white" : "text-zinc-400 hover:text-white"
+                viewMode === "map" ? "bg-brand-orange text-brand-black" : "text-zinc-400 hover:text-white"
               )}
             >
               <MapIcon className="w-3.5 h-3.5" />
@@ -219,13 +245,15 @@ export default function JobFeedPage() {
           </div>
         </div>
       </div>
+      {locationMessage && <p role="status" className="mb-3 text-sm text-zinc-300">{locationMessage}</p>}
 
       {/* Search bar */}
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
         <input
-          type="text"
-          placeholder="Search gigs..."
+          type="search"
+          aria-label="Search gigs"
+          placeholder="Search gigs"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-zinc-800 text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50 focus:ring-1 focus:ring-brand-orange/50"

@@ -8,13 +8,13 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 export const metadata: Metadata = {
   title: "NexGigs — Your City. Your Skill. Your Money.",
   description:
-    "NexGigs is a hyperlocal community gig economy marketplace where everyday people earn money from their skills.",
+    "Find local gigs, hire independent help, and discover products and services from Milwaukee sellers on NexGigs.",
   keywords: ["gig economy", "freelance", "local jobs", "side hustle", "Milwaukee"],
   manifest: "/manifest.json",
   openGraph: {
     title: "NexGigs — Your City. Your Skill. Your Money.",
     description:
-      "Find local gigs or hire skilled people in your community. From haircuts to coding to landscaping.",
+      "Find local gigs, hire independent help, and discover products and services from Milwaukee sellers.",
     type: "website",
     url: "https://nexgigs.com",
   },
@@ -26,11 +26,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FF4D00",
+  themeColor: "#12110F",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({

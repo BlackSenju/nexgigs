@@ -13,13 +13,13 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled}
         className={cn(
-          "inline-flex items-center justify-center rounded-lg font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-orange/50 disabled:opacity-50 disabled:cursor-not-allowed",
+          "inline-flex items-center justify-center rounded-lg font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent disabled:opacity-50 disabled:cursor-not-allowed",
           {
-            "bg-brand-orange text-white hover:bg-orange-600 active:bg-orange-700":
+            "bg-brand-orange text-brand-black hover:bg-brand-accent active:bg-orange-500":
               variant === "primary",
             "bg-card text-white hover:bg-zinc-600 active:bg-zinc-700":
               variant === "secondary",
-            "border border-zinc-600 text-white hover:bg-card active:bg-zinc-700":
+            "border border-zinc-700 text-foreground hover:border-zinc-500 hover:bg-card active:bg-zinc-800":
               variant === "outline",
             "text-zinc-400 hover:text-white hover:bg-card":
               variant === "ghost",
@@ -28,8 +28,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           },
           {
             "px-3 py-1.5 text-sm": size === "sm",
-            "px-4 py-2 text-sm": size === "md",
-            "px-6 py-3 text-base": size === "lg",
+            "min-h-10 px-4 py-2 text-sm": size === "md",
+            "min-h-12 px-5 py-3 text-base": size === "lg",
           },
           className
         )}

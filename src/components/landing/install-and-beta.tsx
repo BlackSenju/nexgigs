@@ -73,52 +73,28 @@ export function InstallAndBeta() {
   if (isStandalone) return null;
 
   return (
-    <section id="install" className="py-20 px-4 border-t border-zinc-800 scroll-mt-20">
-      <div className="mx-auto max-w-5xl">
-        {/* Phase Notice */}
-        <div className="text-center mb-12">
-          <span className="inline-block text-xs font-medium text-brand-orange bg-brand-orange/10 px-3 py-1 rounded-full">
-            🚀 Beta Phase — Milwaukee Launch
-          </span>
-          <h2 className="mt-4 text-3xl sm:text-4xl font-black text-white">
-            Get NexGigs on Your Phone
+    <section id="install" className="px-5 py-12 sm:px-8 sm:py-16">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-6">
+          <h2 className="page-title">
+            NexGigs on your phone
           </h2>
-          <p className="mt-3 text-zinc-400 max-w-2xl mx-auto">
-            Our native app is in testing on the Google Play Store. In the meantime,
-            install NexGigs as a web app for the full experience.
-          </p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
           {/* Install PWA Card */}
-          <div className="p-6 rounded-2xl bg-card border border-zinc-800">
+          <div className="rounded-xl border border-line bg-card p-5 sm:p-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center">
                 <Download className="w-6 h-6 text-brand-orange" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white">Install Now</h3>
-                <p className="text-xs text-zinc-500">Available for everyone</p>
+                <h3 className="text-base font-semibold text-white">Install the web app</h3>
               </div>
             </div>
             <p className="text-sm text-zinc-400 mb-4 leading-relaxed">
-              Install NexGigs as a standalone app on any device. Works just like
-              a native app — fast, offline-ready, home screen icon.
+              Add NexGigs to your home screen from a supported browser.
             </p>
-            <ul className="space-y-2 mb-5 text-xs text-zinc-400">
-              <li className="flex items-center gap-2">
-                <CheckCircle className="w-3.5 h-3.5 text-green-400 flex-shrink-0" />
-                Works on iPhone, Android, and desktop
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle className="w-3.5 h-3.5 text-green-400 flex-shrink-0" />
-                No app store download required
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle className="w-3.5 h-3.5 text-green-400 flex-shrink-0" />
-                Push notifications supported
-              </li>
-            </ul>
             <Button
               onClick={handleInstall}
               className="w-full"
@@ -135,19 +111,17 @@ export function InstallAndBeta() {
           </div>
 
           {/* Beta Tester Card */}
-          <div className="p-6 rounded-2xl bg-gradient-to-br from-brand-orange/5 to-orange-600/5 border border-brand-orange/20">
+          <div className="rounded-xl border border-line bg-card p-5 sm:p-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center">
                 <Smartphone className="w-6 h-6 text-brand-orange" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white">Android Beta Tester</h3>
-                <p className="text-xs text-brand-orange">Early access on Play Store</p>
+                <h3 className="text-base font-semibold text-white">Android beta</h3>
               </div>
             </div>
             <p className="text-sm text-zinc-400 mb-4 leading-relaxed">
-              Get exclusive access to the NexGigs Android app before public launch.
-              Help shape the platform and earn beta tester rewards.
+              Leave your email for an invitation when Android testing is available.
             </p>
 
             {message?.type === "success" ? (
@@ -158,8 +132,10 @@ export function InstallAndBeta() {
             ) : (
               <form onSubmit={handleBetaSignup} className="space-y-3">
                 <Input
+                  id="beta-email"
+                  label="Email"
                   type="email"
-                  placeholder="your@email.com"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required

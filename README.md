@@ -17,6 +17,7 @@ The checked-in SQL contains incremental migrations. A blank Supabase project als
 | `/jobs`, `/jobs/post`, `/gigs` | Browse, post, and manage gigs |
 | `/shop`, `/shop/[id]`, `/shop/sell` | Browse, view, and create listings |
 | `/shop/seller/[id]`, `/store/[slug]` | Seller profile and branded storefront |
+| `/saved`, `/notifications` | Saved gigs and listings, recent updates, and browser alert settings |
 | `/dashboard/storefront`, `/business` | Storefront editor and business tools |
 | `/api/stripe/connect`, `/api/stripe/webhook` | Payout onboarding and Stripe events |
 
@@ -26,7 +27,7 @@ The checked-in SQL contains incremental migrations. A blank Supabase project als
 npm run lint
 npx tsc --noEmit
 npm run build
-node --test tests/shop-checkout.test.cjs
+node --test tests/*.test.cjs
 ```
 
 The production build fetches Inter and generates PWA worker files in `public/`. For a checkout regression check, the Node tests replace Supabase and Stripe with local fixtures.
@@ -36,3 +37,9 @@ The production build fetches Inter and generates PWA worker files in `public/`. 
 The current shop checkout accepts Stripe test keys for existing digital, service, and experience listings. Use a test connected account created through NexGigs onboarding, with transfers and payouts enabled. Set `SHOP_CHECKOUT_RETURN_ORIGIN` for a preview server. Local checkout returns to `http://localhost:3000` by default.
 
 Set `SHOP_MARKETPLACE_FEE_BPS` to configure the proposed marketplace fee. The test default is 1,000 basis points, or 10%. Returning from checkout points the buyer to Stripe for confirmation. Durable order tracking and fulfillment are future work described in [the NexGigs 2.0 audit](docs/NEXGIGS_2_0_AUDIT.md).
+
+## Design and return visits
+
+NexGigs uses Inter, warm charcoal surfaces, and the existing orange mark. The landing and account pages show the [Milwaukee Public Market photograph by Jeramey Jannene](https://commons.wikimedia.org/wiki/File:Milwaukee_Public_Market_Interior.jpg), resized and cropped in the layout under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
+
+The dashboard links to Saved, Inbox, My gigs, and Notifications. Saving a gig or listing gives members a place to pick up later. Browser alerts are opt-in per device in Notifications and link back to the relevant application, hiring, or support page. Configure matching VAPID keys and a running service worker before testing delivery. Apply the [notification access migration](supabase/migrations/20261118000000_scope_notification_access.sql) to staging first, then check owner access, registration, opt-out, and delivery on a supported browser.

@@ -6,11 +6,11 @@ import { Search, PlusCircle, MessageSquare, User, ShoppingBag } from "lucide-rea
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { href: "/jobs", label: "Jobs", icon: Search },
+  { href: "/jobs", label: "Gigs", icon: Search },
   { href: "/shop", label: "Shop", icon: ShoppingBag },
   { href: "/jobs/post", label: "Post", icon: PlusCircle },
-  { href: "/messages", label: "Chat", icon: MessageSquare },
-  { href: "/profile/me", label: "Profile", icon: User },
+  { href: "/messages", label: "Inbox", icon: MessageSquare },
+  { href: "/profile/me", label: "Account", icon: User },
 ];
 
 export function MobileNav() {
@@ -33,21 +33,22 @@ export function MobileNav() {
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-800 bg-background/95 backdrop-blur-md sm:hidden">
-      <div className="flex items-center justify-around py-2">
+    <nav aria-label="App navigation" className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-background pb-[env(safe-area-inset-bottom)] sm:hidden">
+      <div className="grid grid-cols-5 items-center py-1">
         {NAV_ITEMS.map((item) => {
           const active = isItemActive(item);
           return (
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center gap-1 px-3 py-1 transition-colors",
-                active ? "text-brand-orange" : "text-zinc-500 hover:text-zinc-300"
+                "mx-1 flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-xs font-medium transition-colors",
+                active ? "bg-card text-brand-accent" : "text-zinc-400 hover:text-zinc-100"
               )}
             >
-              <item.icon className="w-5 h-5" />
-              <span className="text-xs">{item.label}</span>
+              <item.icon aria-hidden="true" className="h-5 w-5" />
+              <span>{item.label}</span>
             </Link>
           );
         })}

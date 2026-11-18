@@ -72,6 +72,10 @@ export async function toggleFavoriteItem(itemId: string): Promise<{ favorited: b
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { favorited: false, error: "Not authenticated" };
 
+  const { data: item } = await supabase.from("nexgigs_shop_items")
+    .select("id").eq("id", itemId).eq("is_active", true).maybeSingle();
+  if (!item) return { favorited: false, error: "This listing is no longer available" };
+
   const { data, error } = await supabase.rpc("toggle_favorite_item", {
     user_input: user.id,
     item_input: itemId,
@@ -87,13 +91,25 @@ export async function toggleFavoriteItem(itemId: string): Promise<{ favorited: b
 export async function getFavoriteItems() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+  if (!user) return { items: [], error: false };
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("nexgigs_favorites")
-    .select("item:nexgigs_shop_items(*)")
+    .select("item:nexgigs_shop_items!inner(id, title, price, image_url)")
     .eq("user_id", user.id)
+    .eq("item.is_active", true)
     .order("created_at", { ascending: false });
 
-  return data ?? [];
+  return { items: (data ?? []).flatMap(({ item }) => item ?? []), error: Boolean(error) };
+}
+
+export async function isFavoriteItem(itemId: string): Promise<boolean> {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  const { data } = await supabase.from("nexgigs_favorites")
+    .select("item:nexgigs_shop_items!inner(id)")
+    .eq("user_id", user.id).eq("item.id", itemId).maybeSingle();
+  return Boolean(data);
 }

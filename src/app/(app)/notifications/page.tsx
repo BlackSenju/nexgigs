@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
+import { PushPreferences } from "@/components/notifications/push-preferences";
 import {
   getNotifications,
   markNotificationRead,
@@ -46,6 +47,7 @@ const ALLOWED_NOTIFICATION_PREFIXES = [
   "/verify",
   "/settings",
   "/support",
+  "/saved",
 ];
 
 function isSafeInternalLink(link: string): boolean {
@@ -70,6 +72,7 @@ interface Notification {
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   application: Briefcase,
+  job_match: Briefcase,
   hired: Briefcase,
   message: MessageSquare,
   review: Star,
@@ -138,7 +141,7 @@ export default function NotificationsPage() {
       <BackButton fallbackHref="/dashboard" />
 
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-white">Notifications</h1>
+        <h1 className="page-title">Notifications</h1>
         {unreadCount > 0 && (
           <Button
             variant="ghost"
@@ -151,6 +154,8 @@ export default function NotificationsPage() {
           </Button>
         )}
       </div>
+
+      <PushPreferences />
 
       {loading ? (
         <div className="flex justify-center py-20">

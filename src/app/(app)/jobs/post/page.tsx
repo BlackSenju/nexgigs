@@ -139,7 +139,7 @@ export default function PostJobPage() {
   }
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-4">
+    <div className="mx-auto max-w-2xl px-4 py-6 sm:px-8 sm:py-10">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
         {step > 0 ? (
@@ -158,7 +158,7 @@ export default function PostJobPage() {
           </Link>
         )}
         <div className="flex-1">
-          <h1 className="text-lg font-black text-white">Post a Job</h1>
+          <h1 className="page-title">Post a gig</h1>
           <p className="text-xs text-zinc-500">
             Step {step + 1} of {STEPS.length}: {STEPS[step]}
           </p>

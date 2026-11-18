@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Search, ShoppingBag, Loader2, FileText, Package, BookOpen, Calendar, Repeat } from "lucide-react";
+import { Search, ShoppingBag, Loader2, FileText, Package, BookOpen, Calendar, Repeat, Bookmark, Plus } from "lucide-react";
 import Link from "next/link";
-import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { getShopListings } from "@/lib/actions/shop";
 import { cn } from "@/lib/utils";
@@ -72,43 +71,54 @@ export default function ShopPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4">
-      <BackButton fallbackHref="/dashboard" />
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-black text-white">Shop</h1>
-        <Link href="/shop/sell" className="text-sm text-brand-orange hover:underline">
-          + Sell Something
-        </Link>
-      </div>
-
-      <p className="text-sm text-zinc-400 mb-4">
-        Buy and sell digital products, services, experiences, and more from the community.
-      </p>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="page-title">Shop</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-400">Products, services, and experiences from NexGigs sellers.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/saved" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-card">
+            <Bookmark aria-hidden="true" className="h-4 w-4" /> Saved
+          </Link>
+          <Link href="/shop/sell" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-orange px-3 text-sm font-semibold text-brand-black hover:bg-brand-accent">
+            <Plus aria-hidden="true" className="h-4 w-4" /> Create listing
+          </Link>
+        </div>
+      </header>
 
       {/* Search */}
-      <div className="relative mb-3">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+      <form role="search" className="mb-3 flex max-w-2xl gap-2" onSubmit={(event) => {
+        event.preventDefault();
+        void handleSearch();
+      }}>
+        <div className="relative flex-1">
+          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
         <input
-          type="text"
-          placeholder="Search shop..."
+          type="search"
+          aria-label="Search shop listings"
+          placeholder="Search listings"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") handleSearch(); }}
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-zinc-800 text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+          className="min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-10 pr-3 text-sm text-foreground placeholder:text-zinc-400"
         />
-      </div>
+        </div>
+        <Button type="submit" variant="outline">Search</Button>
+      </form>
 
       {/* Type Filters */}
-      <div className="flex gap-1.5 overflow-x-auto pb-3 mb-4 scrollbar-hide">
+      <div className="mb-5 flex flex-wrap gap-2 border-b border-line pb-4" aria-label="Listing types">
         {TYPE_FILTERS.map((filter) => (
           <button
             key={filter.key}
+            type="button"
+            aria-pressed={activeType === filter.key}
             onClick={() => handleTypeFilter(filter.key)}
             className={cn(
-              "flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+              "rounded-md border px-3 py-2 text-xs font-semibold transition-colors",
               activeType === filter.key
-                ? "border-brand-orange bg-brand-orange/10 text-white"
-                : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                ? "border-brand-accent/50 bg-brand-orange/10 text-brand-accent"
+                : "border-line text-zinc-300 hover:border-zinc-500"
             )}
           >
             {filter.label}
@@ -125,10 +135,10 @@ export default function ShopPage() {
 
       {/* Items grid */}
       {!loading && !searching && items.length > 0 && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => (
-            <Link key={item.id} href={`/shop/${item.id}`}>
-              <div className="rounded-xl border border-zinc-800 bg-card overflow-hidden hover:border-zinc-600 transition-colors">
+            <article key={item.id} className="overflow-hidden rounded-xl border border-line bg-card">
+              <Link href={`/shop/${item.id}`} className="group block rounded-xl focus-visible:outline-offset-[-3px]">
                 <div className="relative grid aspect-[4/3] place-items-center bg-zinc-900">
                   <ShoppingBag aria-hidden="true" className="h-8 w-8 text-zinc-600" />
                   {item.image_url && (
@@ -136,32 +146,29 @@ export default function ShopPage() {
                     <img src={item.image_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                   )}
                 </div>
-                <div className="p-3">
+                <div className="p-4 pb-1">
                   <p className="mb-1 text-xs font-medium text-zinc-400">{getTypeLabel(item.listing_type)}</p>
-                  <h3 className="text-sm font-bold text-white leading-tight line-clamp-2">
+                  <h2 className="line-clamp-2 text-base font-semibold leading-tight text-foreground group-hover:underline">
                     {item.title}
-                  </h3>
-                  {item.seller && (
-                    <p className="text-xs text-zinc-500 mt-0.5">
-                      <span
-                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); window.location.href = `/shop/seller/${item.seller!.id}`; }}
-                        className="hover:text-brand-orange transition-colors cursor-pointer"
-                      >
-                        {item.seller.first_name} {item.seller.last_initial}.
-                      </span>
-                      {item.seller.city ? ` · ${item.seller.city}` : ""}
-                    </p>
-                  )}
+                  </h2>
                   <div className="flex items-center justify-between mt-2">
                     <span className="text-base font-black text-white">${item.price}</span>
                     {item.total_sold > 0 && (
                       <span className="text-xs text-zinc-500">{item.total_sold} sold</span>
                     )}
                   </div>
-                  <span className="text-[10px] text-zinc-600">{item.category}</span>
+                  <span className="text-xs text-zinc-400">{item.category}</span>
                 </div>
-              </div>
-            </Link>
+              </Link>
+              {item.seller && (
+                <p className="px-4 pb-4 pt-1 text-sm text-zinc-400">
+                  <Link href={`/shop/seller/${item.seller.id}`} className="rounded text-zinc-300 underline-offset-2 hover:text-brand-accent hover:underline">
+                    {item.seller.first_name} {item.seller.last_initial}.
+                  </Link>
+                  {item.seller.city ? ` · ${item.seller.city}` : ""}
+                </p>
+              )}
+            </article>
           ))}
         </div>
       )}
@@ -170,11 +177,8 @@ export default function ShopPage() {
       {!loading && !searching && items.length === 0 && (
         <div className="py-16 text-center">
           <ShoppingBag className="w-10 h-10 text-zinc-700 mx-auto" />
-          <h3 className="mt-3 text-base font-bold text-white">No listings yet</h3>
-          <p className="mt-1 text-sm text-zinc-500">Be the first to sell something on NexGigs!</p>
-          <Link href="/shop/sell">
-            <Button className="mt-4" size="sm">List Something for Sale</Button>
-          </Link>
+          <h2 className="mt-3 text-base font-semibold text-white">{search || activeType ? "No matching listings" : "No listings yet"}</h2>
+          <p className="mt-1 text-sm text-zinc-400">{search || activeType ? "Try another search or listing type." : "New listings will appear here as sellers add them."}</p>
         </div>
       )}
     </div>

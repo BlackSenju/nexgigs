@@ -1,160 +1,92 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Home,
-  Search,
-  PlusCircle,
-  MessageSquare,
-  User,
-  ShoppingBag,
-  Award,
-  Bell,
-  Settings,
-  Briefcase,
-  Building2,
-  HelpCircle,
-  Sparkles,
+  Award, BarChart3, Bell, Bookmark, BriefcaseBusiness, Building2, CircleHelp,
+  FileText, House, MessageSquare, Search, Settings, Shield, ShoppingBag, Store, User,
+  Users, type LucideIcon,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
-const MAIN_NAV = [
-  { href: "/dashboard", label: "Home", icon: Home },
-  { href: "/jobs", label: "Browse Jobs", icon: Search },
-  { href: "/jobs/post", label: "Post a Job", icon: PlusCircle },
+type NavEntry = { href: string; label: string; icon: LucideIcon };
+
+const marketplace: NavEntry[] = [
+  { href: "/dashboard", label: "Overview", icon: House },
+  { href: "/jobs", label: "Browse gigs", icon: Search },
   { href: "/shop", label: "Shop", icon: ShoppingBag },
-  { href: "/messages", label: "Messages", icon: MessageSquare },
+  { href: "/saved", label: "Saved", icon: Bookmark },
+];
+
+const account: NavEntry[] = [
+  { href: "/gigs", label: "My gigs", icon: BriefcaseBusiness },
+  { href: "/messages", label: "Inbox", icon: MessageSquare },
   { href: "/notifications", label: "Notifications", icon: Bell },
-];
-
-const SECONDARY_NAV = [
-  { href: "/profile/me", label: "My Profile", icon: User },
-  { href: "/rewards", label: "XP Rewards", icon: Award },
-  { href: "/gigs", label: "My Gigs", icon: Briefcase },
+  { href: "/profile/me", label: "My profile", icon: User },
+  { href: "/rewards", label: "Rewards", icon: Award },
   { href: "/settings", label: "Settings", icon: Settings },
-  { href: "/support", label: "Support", icon: HelpCircle },
+  { href: "/support", label: "Support", icon: CircleHelp },
 ];
 
-const BUSINESS_NAV = [
-  { href: "/business", label: "Business Home", icon: Building2 },
-  { href: "/business/talent-pool", label: "Talent Pool", icon: User },
-  { href: "/business/analytics", label: "Analytics", icon: Search },
-  { href: "/business/invoices", label: "Invoices", icon: ShoppingBag },
+const business: NavEntry[] = [
+  { href: "/dashboard/storefront", label: "My storefront", icon: Store },
+  { href: "/business", label: "Business overview", icon: Building2 },
+  { href: "/business/talent-pool", label: "Talent pool", icon: Users },
+  { href: "/business/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/business/invoices", label: "Invoices", icon: FileText },
 ];
 
 export function DesktopSidebar() {
   const pathname = usePathname();
-  const [isPoster, setIsPoster] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [roles, setRoles] = useState({ poster: false, admin: false });
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return;
-      supabase
-        .from("nexgigs_profiles")
-        .select("is_poster, is_admin")
-        .eq("id", user.id)
-        .single()
-        .then(({ data }) => {
-          if (data?.is_poster) setIsPoster(true);
-          if (data?.is_admin) setIsAdmin(true);
-        });
+      const { data } = await supabase.from("nexgigs_profiles")
+        .select("is_poster, is_admin").eq("id", user.id).maybeSingle();
+      setRoles({ poster: Boolean(data?.is_poster), admin: Boolean(data?.is_admin) });
     });
   }, []);
 
+  const groups = [
+    { label: "Marketplace", entries: marketplace },
+    { label: "Your account", entries: account },
+    { label: "Business", entries: roles.poster ? business : business.slice(0, 1) },
+    ...(roles.admin ? [{ label: "Administration", entries: [{ href: "/admin", label: "Admin", icon: Shield }] }] : []),
+  ];
+  const active = groups.flatMap((group) => group.entries)
+    .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
   return (
-    <aside className="hidden lg:block fixed left-0 top-16 bottom-0 w-60 border-r border-zinc-800 bg-background overflow-y-auto">
-      <nav className="p-4 space-y-1">
-        {MAIN_NAV.map((item) => {
-          const active =
-            pathname === item.href ||
-            (item.href !== "/dashboard" && pathname.startsWith(item.href));
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                active
-                  ? "bg-brand-orange/10 text-brand-orange"
-                  : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
-              )}
-            >
-              <item.icon className="w-4 h-4" />
-              {item.label}
-            </Link>
-          );
-        })}
-
-        <div className="h-px bg-zinc-800 my-3" />
-
-        {SECONDARY_NAV.map((item) => {
-          const active = pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                active
-                  ? "bg-brand-orange/10 text-brand-orange"
-                  : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
-              )}
-            >
-              <item.icon className="w-4 h-4" />
-              {item.label}
-            </Link>
-          );
-        })}
-
-        {isPoster && (
-          <>
-            <div className="h-px bg-zinc-800 my-3" />
-            <div className="px-3 py-1 text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
-              Business
-            </div>
-            {BUSINESS_NAV.map((item) => {
-              const active = pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                    active
-                      ? "bg-brand-orange/10 text-brand-orange"
-                      : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
-                  )}
-                >
-                  <item.icon className="w-4 h-4" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </>
-        )}
-
-        {isAdmin && (
-          <>
-            <div className="h-px bg-zinc-800 my-3" />
-            <Link
-              href="/admin"
-              className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                pathname.startsWith("/admin")
-                  ? "bg-brand-orange/10 text-brand-orange"
-                  : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
-              )}
-            >
-              <Sparkles className="w-4 h-4" />
-              Admin
-            </Link>
-          </>
-        )}
+    <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-56 overflow-y-auto border-r border-line bg-background lg:block">
+      <nav aria-label="App navigation" className="space-y-5 p-4">
+        {groups.map(({ label, entries }) => (
+          <div key={label}>
+            <p className="mb-1.5 px-3 text-xs font-semibold text-zinc-400">{label}</p>
+            <ul className="space-y-0.5">
+              {entries.map(({ href, label: name, icon: Icon }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={active === href ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+                      active === href ? "bg-card text-brand-accent" : "text-zinc-300 hover:bg-card hover:text-white",
+                    )}
+                  >
+                    <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    {name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
     </aside>
   );
