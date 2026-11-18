@@ -54,7 +54,7 @@ const HOW_IT_WORKS = [
   {
     step: "03",
     title: "Pay or Earn",
-    description: "Secure escrow payments. Money released when the job is done right.",
+    description: "Stripe processes card payments for gigs booked on NexGigs.",
   },
 ];
 
@@ -196,9 +196,9 @@ export default async function LandingPage({
             </div>
             <div className="text-center">
               <Zap className="w-8 h-8 text-brand-orange mx-auto" />
-              <h3 className="mt-3 text-lg font-bold text-white">Instant Payments</h3>
+              <h3 className="mt-3 text-lg font-bold text-white">Stripe Payments</h3>
               <p className="mt-1 text-sm text-zinc-400">
-                Secure escrow with Stripe. Get paid when the job is done.
+                Get paid through Stripe when the poster confirms completion.
               </p>
             </div>
             <div className="text-center">

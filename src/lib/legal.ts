@@ -18,8 +18,8 @@ export const DISCLAIMERS = {
   /** Shown in safety center */
   safetyDisclaimer: `While NexGigs provides safety tools including ID verification, in-app messaging, GPS tracking, and a panic button, we cannot guarantee your safety in all situations. Always meet in public places when possible, tell someone where you're going, and trust your instincts. If you feel unsafe, leave immediately and contact 911.`,
 
-  /** Shown on payment / escrow */
-  paymentDisclaimer: `Payments are processed by Stripe. NexGigs holds funds in escrow until the poster confirms job completion. NexGigs is not responsible for the quality of work performed. Disputes should be raised within 48 hours of job completion.`,
+  /** Shown on gig payments */
+  paymentDisclaimer: `Stripe authorizes card payments at booking. NexGigs requests capture when the poster confirms completion, while the authorization is valid. NexGigs is not responsible for the quality of work performed. Disputes should be raised within 48 hours of job completion.`,
 
   /** Footer disclaimer */
   platformDisclaimer: `NexGigs is a marketplace platform that connects people seeking services with independent service providers. NexGigs does not employ, recommend, or endorse any service provider and is not responsible for any service provider's actions, conduct, or work product. Users hire service providers at their own risk.`,

@@ -7,7 +7,7 @@ import { BackButton } from "@/components/ui/back-button";
 import {
   ShoppingBag, Loader2, Clock, MapPin, Users,
   FileText, Package, BookOpen, Calendar, Repeat, MessageSquare,
-  Share2, ExternalLink, Trash2, CheckCircle,
+  Share2, ExternalLink, Trash2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -85,12 +85,9 @@ function ShopItemPageInner() {
   const [shareCopied, setShareCopied] = useState(false);
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
-  const [purchased, setPurchased] = useState(false);
+  const checkoutReturned = searchParams.get("checkout_returned") === "true";
 
   useEffect(() => {
-    if (searchParams.get("purchased") === "true") {
-      setPurchased(true);
-    }
     async function load() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
@@ -134,6 +131,7 @@ function ShopItemPageInner() {
   const TypeIcon = TYPE_ICONS[item.listing_type] ?? ShoppingBag;
   const hasTiers = item.price_basic || item.price_standard || item.price_premium;
   const isOwner = currentUserId === item.seller_id;
+  const checkoutSupported = ["digital", "service", "experience"].includes(item.listing_type);
 
   const displayPrice = selectedTier === "basic" && item.price_basic
     ? item.price_basic
@@ -326,27 +324,27 @@ function ShopItemPageInner() {
         </>
       )}
 
-      {/* Purchase success */}
-      {purchased && (
-        <div className="mt-6 p-4 rounded-xl bg-green-900/30 border border-green-700/50 text-center">
-          <CheckCircle className="w-6 h-6 text-green-400 mx-auto" />
-          <p className="mt-2 text-sm font-medium text-green-300">Purchase complete!</p>
-          <p className="text-xs text-zinc-500 mt-1">The seller has been notified.</p>
-        </div>
+      {checkoutReturned && (
+        <p role="status" className="mt-6 rounded-xl border border-zinc-700 p-4 text-center text-sm text-zinc-300">
+          Check your Stripe receipt for payment confirmation.
+        </p>
       )}
 
       {buyError && (
-        <div className="mt-4 p-2 rounded-lg bg-brand-red/10 text-brand-red text-sm">{buyError}</div>
+        <div role="alert" className="mt-4 p-2 rounded-lg bg-brand-red/10 text-brand-red text-sm">{buyError}</div>
       )}
 
       {/* Actions */}
       {!isOwner ? (
         <>
+          {!checkoutSupported && (
+            <p className="mt-6 text-sm text-zinc-400">Message the seller for availability and fulfillment details.</p>
+          )}
           <div className="flex gap-2 mt-6">
-            <Button
+            {checkoutSupported && <Button
               size="lg"
               className="flex-1"
-              disabled={buying || purchased}
+              disabled={buying}
               onClick={async () => {
                 setBuying(true);
                 setBuyError(null);
@@ -369,8 +367,8 @@ function ShopItemPageInner() {
                 }
               }}
             >
-              {buying ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : purchased ? "Purchased" : `Buy Now — $${displayPrice}`}
-            </Button>
+              {buying ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : `Buy Now — $${displayPrice}`}
+            </Button>}
             <Button
               size="lg"
               variant="outline"
@@ -427,10 +425,6 @@ function ShopItemPageInner() {
         </div>
       )}
 
-      {/* Platform note */}
-      <p className="mt-4 text-[10px] text-zinc-600 text-center">
-        All transactions are protected by NexGigs escrow. Payments are held until delivery is confirmed.
-      </p>
     </div>
   );
 }

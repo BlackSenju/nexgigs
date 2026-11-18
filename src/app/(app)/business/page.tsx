@@ -168,7 +168,7 @@ export default function BusinessPage() {
           {[
             { icon: Users, label: "Team Hiring", desc: "Add team members to help manage" },
             { icon: FileText, label: "Invoicing", desc: "Auto-generated invoices" },
-            { icon: CreditCard, label: "Secure Payments", desc: "Escrow-protected transactions" },
+            { icon: CreditCard, label: "Stripe Payments", desc: "Card payments for gigs" },
             { icon: TrendingUp, label: "Analytics", desc: "Track hiring performance" },
             { icon: BarChart3, label: "Talent Pool", desc: "Save your favorite giggers" },
             { icon: Search, label: "Smart Matching", desc: "Find the right skills fast" },

@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NexGigs
 
-## Getting Started
+NexGigs is a local gig and seller marketplace. The app uses Next.js 14, React, TypeScript, Tailwind, Supabase, Stripe Connect, and a PWA service worker.
 
-First, run the development server:
+## Local setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+1. Install Node.js 22 and run `npm ci`.
+2. Copy `.env.local.example` to `.env.local`. Set the Supabase URL and anonymous key for a development project with the NexGigs schema. Set the service role key only for server features that require it. Fill in optional integrations as needed.
+3. Run `npm run dev` and open [http://localhost:3000](http://localhost:3000).
+
+The checked-in SQL contains incremental migrations. A blank Supabase project also needs the base profiles, jobs, shop, and supporting tables. Verify the migration history and resolve duplicate migration version prefixes before using these files to build a new database.
+
+## Main routes
+
+| Route | Purpose |
+| --- | --- |
+| `/jobs`, `/jobs/post`, `/gigs` | Browse, post, and manage gigs |
+| `/shop`, `/shop/[id]`, `/shop/sell` | Browse, view, and create listings |
+| `/shop/seller/[id]`, `/store/[slug]` | Seller profile and branded storefront |
+| `/dashboard/storefront`, `/business` | Storefront editor and business tools |
+| `/api/stripe/connect`, `/api/stripe/webhook` | Payout onboarding and Stripe events |
+
+## Checks
+
+```sh
+npm run lint
+npx tsc --noEmit
+npm run build
+node --test tests/shop-checkout.test.cjs
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The production build fetches Inter and generates PWA worker files in `public/`. For a checkout regression check, the Node tests replace Supabase and Stripe with local fixtures.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Shop payments
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The current shop checkout accepts Stripe test keys for existing digital, service, and experience listings. Use a test connected account created through NexGigs onboarding, with transfers and payouts enabled. Set `SHOP_CHECKOUT_RETURN_ORIGIN` for a preview server. Local checkout returns to `http://localhost:3000` by default.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set `SHOP_MARKETPLACE_FEE_BPS` to configure the proposed marketplace fee. The test default is 1,000 basis points, or 10%. Returning from checkout points the buyer to Stripe for confirmation. Durable order tracking and fulfillment are future work described in [the NexGigs 2.0 audit](docs/NEXGIGS_2_0_AUDIT.md).

@@ -36,7 +36,7 @@ export default function TermsPage() {
         </ul>
 
         <h2 className="text-lg font-bold text-white mt-6">6. Payments and Fees</h2>
-        <p><strong className="text-white">Escrow:</strong> All job payments are held in escrow by Stripe until the Poster confirms job completion. Money is released to the Gigger only after confirmation.</p>
+        <p><strong className="text-white">Job payments:</strong> Stripe authorizes the card payment at booking. When the Poster confirms completion, NexGigs requests capture of the payment. Card authorizations can expire before capture.</p>
         <p><strong className="text-white">Platform fees:</strong> NexGigs charges a commission on completed gigs (3% free tier, 2% pro, 0% elite) and a service fee to Posters (7% free, 5% premium, 3% enterprise).</p>
         <p><strong className="text-white">Shop sales:</strong> A 10% commission is charged on all shop transactions.</p>
         <p><strong className="text-white">Subscriptions:</strong> Paid subscriptions are billed monthly through Stripe. You may cancel at any time. No refunds for partial months.</p>

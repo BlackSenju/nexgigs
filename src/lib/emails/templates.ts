@@ -328,7 +328,7 @@ export function hiredEmail(input: {
         What happens next:
       </h3>
       <ol style="color:#a1a1aa;font-size:13px;line-height:1.8;margin:0 0 16px;padding-left:20px;">
-        <li>Payment is held in escrow — you're protected</li>
+        <li>Stripe captures the authorized payment after the poster confirms completion</li>
         <li>Message ${poster} to coordinate details</li>
         <li>Complete the work and mark it done</li>
         <li>Payment is released to your account</li>
