@@ -140,6 +140,7 @@ export interface StorefrontPublicView {
     id: string;
     title: string;
     description: string | null;
+    image_url: string | null;
     price: number;
     listing_type: string | null;
     recurring_interval: string | null;
@@ -173,7 +174,7 @@ export async function getStorefrontPublicView(slug: string): Promise<{
       .maybeSingle(),
     supabase
       .from("nexgigs_shop_items")
-      .select("id, title, description, price, listing_type, recurring_interval")
+      .select("id, title, description, image_url, price, listing_type, recurring_interval")
       .eq("seller_id", storefront.user_id)
       .eq("is_active", true)
       .order("price", { ascending: true })
@@ -193,6 +194,7 @@ export async function getStorefrontPublicView(slug: string): Promise<{
         id: String(row.id),
         title: String(row.title),
         description: row.description as string | null,
+        image_url: row.image_url as string | null,
         price: Number(row.price),
         listing_type: row.listing_type as string | null,
         recurring_interval: row.recurring_interval as string | null,

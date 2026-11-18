@@ -21,6 +21,7 @@ type ShopItem = {
   id: string;
   title: string;
   price: number;
+  image_url: string | null;
   listing_type: string;
   category: string;
   total_sold: number;
@@ -128,11 +129,15 @@ export default function ShopPage() {
           {items.map((item) => (
             <Link key={item.id} href={`/shop/${item.id}`}>
               <div className="rounded-xl border border-zinc-800 bg-card overflow-hidden hover:border-zinc-600 transition-colors">
-                <div className="aspect-[4/3] bg-zinc-800 flex flex-col items-center justify-center gap-1">
-                  <ShoppingBag className="w-8 h-8 text-zinc-600" />
-                  <span className="text-[10px] text-zinc-600 font-medium">{getTypeLabel(item.listing_type)}</span>
+                <div className="relative grid aspect-[4/3] place-items-center bg-zinc-900">
+                  <ShoppingBag aria-hidden="true" className="h-8 w-8 text-zinc-600" />
+                  {item.image_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.image_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                  )}
                 </div>
                 <div className="p-3">
+                  <p className="mb-1 text-xs font-medium text-zinc-400">{getTypeLabel(item.listing_type)}</p>
                   <h3 className="text-sm font-bold text-white leading-tight line-clamp-2">
                     {item.title}
                   </h3>

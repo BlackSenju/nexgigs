@@ -92,7 +92,8 @@ export default async function StorefrontPage({ params }: PageProps) {
             heroImageUrl={storefront.hero_image_url}
             logoKind={storefront.logo_kind}
             logoValue={storefront.logo_value}
-            primaryCtaHref={ctx.packages.length > 0 ? "#packages" : undefined}
+            primaryCtaHref={ctx.packages.length > 0 && storefront.sections.includes("packages") ? "#packages" : undefined}
+            primaryCtaLabel="Browse catalog"
           />
         );
       case "packages":
