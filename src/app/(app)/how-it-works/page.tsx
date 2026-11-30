@@ -23,7 +23,7 @@ const FOR_POSTERS = [
   { step: "2", title: "Review Applicants", desc: "Giggers will apply with bids. Compare their profiles, ratings, portfolios, and XP levels.", icon: User },
   { step: "3", title: "Hire the Best Fit", desc: "Choose who you want. Stripe authorizes the card payment at booking. The gigger is notified.", icon: CheckCircle },
   { step: "4", title: "Communicate and Track", desc: "Use in-app messaging. For in-person jobs, track the gigger on the map.", icon: MapPin },
-  { step: "5", title: "Confirm and Release Payment", desc: "When the job is done right, confirm completion. Money is released to the gigger.", icon: CreditCard },
+  { step: "5", title: "Confirm and Pay", desc: "When the job is done right, confirm completion. Stripe then charges the authorized card and pays the gigger.", icon: CreditCard },
   { step: "6", title: "Rate Your Experience", desc: "Leave a rating and review. This helps the community know who to trust.", icon: Star },
 ];
 

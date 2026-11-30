@@ -331,7 +331,7 @@ export function hiredEmail(input: {
         <li>Stripe captures the authorized payment after the poster confirms completion</li>
         <li>Message ${poster} to coordinate details</li>
         <li>Complete the work and mark it done</li>
-        <li>Payment is released to your account</li>
+        <li>Stripe sends your payout to your connected account on its normal payout schedule</li>
       </ol>
 
       ${button("Message the Poster", `${BASE_URL}/messages`)}

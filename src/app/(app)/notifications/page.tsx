@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { PushPreferences } from "@/components/notifications/push-preferences";
+import { LocationPreferences } from "@/components/notifications/location-preferences";
 import {
   getNotifications,
   markNotificationRead,
@@ -156,6 +157,7 @@ export default function NotificationsPage() {
       </div>
 
       <PushPreferences />
+      <LocationPreferences />
 
       {loading ? (
         <div className="flex justify-center py-20">
