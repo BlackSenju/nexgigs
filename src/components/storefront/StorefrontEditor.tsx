@@ -80,6 +80,7 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
   const lastSentRef = useRef<string>(JSON.stringify(form));
 
   const isPublished = storefront.status === "published";
+  const isSuspended = storefront.status === "suspended";
 
   // Debounced autosave: when `form` changes, schedule a save.
   useEffect(() => {
@@ -142,9 +143,7 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
     const result = isPublished
       ? await unpublishStorefront()
       : await publishStorefront();
-    if ("upgradeRequired" in result && result.upgradeRequired) {
-      setPublishError(result.error ?? "Upgrade required to publish");
-    } else if (result.error || !result.storefront) {
+    if (result.error || !result.storefront) {
       setPublishError(result.error ?? "Failed to publish");
     } else {
       setStorefront(result.storefront);
@@ -154,9 +153,11 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
     setPublishing(false);
   }, [isPublished, runSave, saveState, router]);
 
+  // Owner-only preview route: shows drafts without exposing them at the
+  // public /store/<slug> URL.
   const previewSrc = useMemo(
-    () => `/store/${storefront.slug}?_=${previewKey}`,
-    [storefront.slug, previewKey],
+    () => `/storefront-preview?_=${previewKey}`,
+    [previewKey],
   );
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -178,18 +179,20 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
 
           <div className="flex items-center gap-2">
             <SaveIndicator state={saveState} error={saveError} />
-            <Link
-              href={`/store/${storefront.slug}`}
-              target="_blank"
-              className="hidden sm:inline-flex items-center gap-1 text-sm text-zinc-300 hover:text-white"
-            >
-              View live
-              <ExternalLink className="w-3.5 h-3.5" />
-            </Link>
+            {isPublished && (
+              <Link
+                href={`/store/${storefront.slug}`}
+                target="_blank"
+                className="hidden sm:inline-flex items-center gap-1 text-sm text-zinc-300 hover:text-white"
+              >
+                View live
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            )}
             <button
               type="button"
               onClick={onPublish}
-              disabled={publishing}
+              disabled={publishing || isSuspended}
               className={
                 "rounded-full px-4 py-2 text-sm font-bold transition-colors disabled:opacity-60 " +
                 (isPublished
@@ -216,6 +219,14 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
             </button>
           </div>
         </div>
+        {isSuspended && (
+          <div className="max-w-screen-2xl mx-auto px-4 pb-2">
+            <div role="status" className="text-xs text-amber-300 flex items-center gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5" />
+              Your storefront is under review and hidden from the public. You can keep editing; contact support to restore it.
+            </div>
+          </div>
+        )}
         {publishError && (
           <div className="max-w-screen-2xl mx-auto px-4 pb-2">
             <div className="text-xs text-red-400 flex items-center gap-1.5">
@@ -365,7 +376,7 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
         {/* Preview pane */}
         <div className="hidden lg:block border-l border-zinc-800 bg-zinc-950 lg:max-h-[calc(100vh-65px)] lg:sticky lg:top-[65px]">
           <div className="px-4 py-2 text-xs text-zinc-500 flex items-center justify-between border-b border-zinc-800/50">
-            <span>Live preview</span>
+            <span>Preview</span>
             {!isPublished && (
               <span className="text-zinc-600">
                 Draft · only you can see this
@@ -384,11 +395,11 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
         {/* Mobile: show a "view" link instead of iframe */}
         <div className="lg:hidden px-4 pb-12">
           <Link
-            href={`/store/${storefront.slug}`}
+            href="/storefront-preview"
             target="_blank"
             className="block w-full text-center rounded-xl bg-zinc-900 ring-1 ring-zinc-800 px-4 py-3 text-sm font-semibold hover:bg-zinc-800"
           >
-            Open live preview ↗
+            Open preview ↗
           </Link>
         </div>
       </div>
