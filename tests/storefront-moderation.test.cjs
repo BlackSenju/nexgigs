@@ -75,6 +75,13 @@ test("owners create drafts and can publish and unpublish, but cannot self-suspen
   );
   await as("authenticated", OWNER, `insert into nexgigs_storefronts (user_id, slug) values ($1, 'oak-soap')`, [OWNER]);
 
+  // Publishing needs the minimum content even through the raw API.
+  await rejects(
+    as("authenticated", OWNER, `update nexgigs_storefronts set status = 'published' where user_id = $1`, [OWNER]),
+    /tagline and about section/,
+  );
+  await as("authenticated", OWNER,
+    `update nexgigs_storefronts set tagline = 'Small-batch soap', about_html = '<p>Oak Creek</p>' where user_id = $1`, [OWNER]);
   await as("authenticated", OWNER, `update nexgigs_storefronts set status = 'published' where user_id = $1`, [OWNER]);
   await as("authenticated", OWNER, `update nexgigs_storefronts set status = 'draft' where user_id = $1`, [OWNER]);
   await rejects(
@@ -85,6 +92,20 @@ test("owners create drafts and can publish and unpublish, but cannot self-suspen
     as("authenticated", OWNER, `update nexgigs_storefronts set user_id = $2 where user_id = $1`, [OWNER, OTHER]),
     /ownership|row-level security/,
   );
+});
+
+test("client requests stay untrusted even with missing or empty JWT claims", async () => {
+  for (const claims of ["{}", ""]) {
+    await db.exec(`reset role; select set_config('request.jwt.claims', '${claims}', false); set role authenticated;`);
+    try {
+      const { rows } = await db.query(`select public.nexgigs_is_privileged_request() as trusted`);
+      assert.equal(rows[0].trusted, false, `claims=${JSON.stringify(claims)}`);
+    } finally {
+      await db.exec(`reset role; select set_config('request.jwt.claims', '', false);`);
+    }
+  }
+  const service = await as("service_role", null, `select public.nexgigs_is_privileged_request() as trusted`);
+  assert.equal(service.rows[0].trusted, true);
 });
 
 test("other members cannot change someone else's storefront", async () => {
@@ -141,4 +162,17 @@ test("renamed stores keep their old URL, and nobody else can take it", async () 
   const { rows } = await asAdmin(
     `select old_slug from nexgigs_storefront_slug_history order by old_slug`);
   assert.deepEqual(rows.map((r) => r.old_slug), ["oak-creek-soap"]);
+});
+
+test("a store can reserve at most 5 old slugs", async () => {
+  for (let i = 1; i <= 8; i++) {
+    await as("authenticated", OTHER, `update nexgigs_storefronts set slug = $2 where user_id = $1`, [OTHER, `cudahy-${i}`]);
+  }
+  const { rows } = await asAdmin(
+    `select h.old_slug from nexgigs_storefront_slug_history h
+     join nexgigs_storefronts s on s.id = h.storefront_id where s.user_id = $1 order by h.old_slug`, [OTHER]);
+  assert.equal(rows.length, 5);
+  assert.deepEqual(rows.map((r) => r.old_slug), ["cudahy-3", "cudahy-4", "cudahy-5", "cudahy-6", "cudahy-7"]);
+  // Slugs that aged out are free again.
+  await as("authenticated", OWNER, `update nexgigs_storefronts set slug = 'cudahy-candles' where user_id = $1`, [OWNER]);
 });

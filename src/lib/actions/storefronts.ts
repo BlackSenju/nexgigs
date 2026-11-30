@@ -269,14 +269,20 @@ export async function checkSlugAvailable(slug: string): Promise<{
   if (error) return { available: false, reason: error.message };
   if (data) return { available: false, reason: "That URL is already taken" };
 
-  // A store's previous URLs redirect to it, so they stay reserved for that store.
+  // A store's previous URLs redirect to it, so they stay reserved for that
+  // store, which may switch back to one of them.
   const { data: previous, error: historyError } = await admin
     .from("nexgigs_storefront_slug_history")
-    .select("id")
+    .select("storefront_id")
     .eq("old_slug", slug)
     .maybeSingle();
   if (historyError) return { available: false, reason: historyError.message };
-  if (previous) return { available: false, reason: "That URL is already taken" };
+  if (previous) {
+    const { storefront: mine } = await getMyStorefront();
+    if (mine?.id !== previous.storefront_id) {
+      return { available: false, reason: "That URL is already taken" };
+    }
+  }
   return { available: true };
 }
 

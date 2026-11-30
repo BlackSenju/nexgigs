@@ -4,14 +4,16 @@
 --    any column on their row, including status. Basic publishing is now free,
 --    so suspension is the only real privilege boundary left, and it must be
 --    enforced here, not only in server actions. Owners may move between draft
---    and published; only the service role (admin tools) may suspend or
+--    and published (once the store has a tagline and about section); only the
+--    service role (admin tools) or a direct database session may suspend or
 --    restore a store. Owners also can't delete a suspended store to start over.
 --
 -- 2. Slug history. When a store's slug changes, the old slug is recorded so
---    /store/<old-slug> can redirect to the current URL. Old slugs stay reserved
---    for the store that used them. The table has no client policies; public
---    lookups go through nexgigs_resolve_storefront_slug(), which only answers
---    for published stores.
+--    /store/<old-slug> can redirect to the current URL, and other stores can't
+--    take it. Each store keeps at most 5 old slugs, so renaming in a loop can't
+--    squat on unlimited names. The table has no client policies; public lookups
+--    go through nexgigs_resolve_storefront_slug(), which only answers for
+--    published stores.
 --
 -- Additive and idempotent. Rollback: drop the triggers, functions and table;
 -- no existing data is changed.
@@ -24,12 +26,11 @@ language sql
 stable
 set search_path = ''
 as $$
-  -- Service-role API calls, and direct database sessions (no JWT role at all,
-  -- e.g. migrations or the SQL editor), are trusted. Browser and server-action
-  -- calls run as anon/authenticated and are not.
-  select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''),
-                  (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
-                  'service_role') = 'service_role';
+  -- Decided by the database role the statement runs as, not by JWT claims, so
+  -- a token without a role claim can't fall through to "trusted". PostgREST
+  -- switches to anon / authenticated for client requests; service_role and
+  -- direct sessions (postgres, migrations, SQL editor) are trusted.
+  select current_user not in ('anon', 'authenticated', 'authenticator');
 $$;
 
 create or replace function public.nexgigs_storefront_guard()
@@ -66,6 +67,11 @@ begin
   if new.status = 'suspended' and old.status <> 'suspended' then
     raise exception 'Only NexGigs can suspend a storefront' using errcode = '42501';
   end if;
+  if new.status = 'published' and old.status <> 'published' and (
+       coalesce(btrim(new.tagline), '') = '' or coalesce(btrim(new.about_html), '') = ''
+     ) then
+    raise exception 'Add a tagline and about section before publishing' using errcode = '23514';
+  end if;
   return new;
 end;
 $$;
@@ -85,10 +91,10 @@ create table if not exists public.nexgigs_storefront_slug_history (
 );
 
 create index if not exists nexgigs_storefront_slug_history_storefront_idx
-  on public.nexgigs_storefront_slug_history (storefront_id);
+  on public.nexgigs_storefront_slug_history (storefront_id, created_at desc);
 
 alter table public.nexgigs_storefront_slug_history enable row level security;
--- No policies on purpose: only the service role and the definer function below read it.
+-- No policies on purpose: only the service role and the definer functions read it.
 
 create or replace function public.nexgigs_storefront_track_slug()
 returns trigger
@@ -97,6 +103,15 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Serialize concurrent claims on the same slugs (rename x->y racing someone
+  -- claiming x). Lock in a fixed order so two renames can't deadlock.
+  if tg_op = 'UPDATE' and new.slug is distinct from old.slug then
+    perform pg_advisory_xact_lock(hashtext('nexgigs_storefront_slug:' || least(old.slug, new.slug)));
+    perform pg_advisory_xact_lock(hashtext('nexgigs_storefront_slug:' || greatest(old.slug, new.slug)));
+  else
+    perform pg_advisory_xact_lock(hashtext('nexgigs_storefront_slug:' || new.slug));
+  end if;
+
   -- A slug that another store used before stays theirs (it redirects to them).
   if exists (
     select 1 from public.nexgigs_storefront_slug_history h
@@ -109,6 +124,16 @@ begin
     insert into public.nexgigs_storefront_slug_history (storefront_id, old_slug)
     values (old.id, old.slug)
     on conflict (old_slug) do nothing;
+
+    -- Keep only the 5 most recent old slugs per store.
+    delete from public.nexgigs_storefront_slug_history h
+    where h.storefront_id = new.id
+      and h.id not in (
+        select k.id from public.nexgigs_storefront_slug_history k
+        where k.storefront_id = new.id
+        order by k.created_at desc, k.id desc
+        limit 5
+      );
   end if;
 
   -- Switching back to one of your own earlier slugs makes it current again.

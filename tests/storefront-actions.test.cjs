@@ -36,7 +36,9 @@ function storefront(overrides = {}) {
  * Minimal PostgREST-style builder. `rows[table]` supplies what reads return;
  * every call is recorded so tests can assert on filters and writes.
  */
-function setup({ user = { id: OWNER }, own = storefront(), bySlug = null, resolved = null, items = [] } = {}) {
+function setup({
+  user = { id: OWNER }, own = storefront(), bySlug = null, resolved = null, items = [], historyOwner = null,
+} = {}) {
   const calls = [];
   function builder(table) {
     const call = { table, filters: {}, op: "select", patch: null };
@@ -50,6 +52,9 @@ function setup({ user = { id: OWNER }, own = storefront(), bySlug = null, resolv
             (!call.filters.status || bySlug.status === call.filters.status);
           return { data: match ? bySlug : null, error: null };
         }
+      }
+      if (table === "nexgigs_storefront_slug_history") {
+        return { data: historyOwner ? { storefront_id: historyOwner } : null, error: null };
       }
       if (table === "nexgigs_profiles") return { data: { business_name: "Oak Soap Co" }, error: null };
       if (table === "nexgigs_shop_items") return { data: items, error: null };
@@ -147,6 +152,15 @@ test("old store URLs redirect to the current slug", async () => {
   const bad = setup();
   assert.ok((await bad.actions.getStorefrontPublicView("Not A Slug!")).error);
   assert.equal(bad.calls.length, 0);
+});
+
+test("old slugs stay reserved for their store, which can switch back to them", async () => {
+  // The caller's own store is "sf-1" (see storefront()).
+  for (const [historyOwner, available] of [["sf-1", true], ["sf-other", false], [null, true]]) {
+    const { actions } = setup({ historyOwner });
+    const result = await actions.checkSlugAvailable("old-name");
+    assert.equal(result.available, available, `old slug held by ${historyOwner}`);
+  }
 });
 
 test("owners preview their own storefront in any status", async () => {
