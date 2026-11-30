@@ -2,9 +2,6 @@ import "server-only";
 
 import type { Point } from "@/lib/shop-discovery";
 
-/** City and ZIP centres change rarely: cache lookups for 30 days. */
-const CACHE_SECONDS = 60 * 60 * 24 * 30;
-
 export interface Place extends Point {
   label: string;
   /** Two-letter state code of the match, when Mapbox reports one. */
@@ -12,9 +9,11 @@ export interface Place extends Point {
 }
 
 /**
- * Resolve a city or ZIP code ("Oak Creek, WI", "53154") to the centre of that
- * place. Street addresses are deliberately not resolved: discovery only ever
- * works at city/ZIP precision. Returns null when unknown or unavailable.
+ * Fallback geocoder for place names our Census table can't resolve
+ * (nexgigs_find_place). Resolves a city or ZIP to the centre of that place;
+ * street addresses are deliberately not resolved. Results are used for one
+ * request and not cached or stored, per Mapbox's temporary geocoding terms.
+ * Returns null when unknown or unavailable.
  */
 export async function lookupPlace(query: string): Promise<Place | null> {
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
@@ -29,7 +28,7 @@ export async function lookupPlace(query: string): Promise<Place | null> {
 
   try {
     const res = await fetch(url, {
-      next: { revalidate: CACHE_SECONDS },
+      cache: "no-store",
       signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return null;

@@ -14,9 +14,13 @@
  *
  * Privacy: distance is measured to the centre of the seller's public city,
  * never to coordinates on their profile.
+ *
+ * With a location set, the same rules run in SQL (nexgigs_search_shop_nearby
+ * in supabase/migrations/20261201000000_shop_city_search.sql) so the radius
+ * filter applies before the result limit; tests check the two agree on the
+ * same inputs. SQL compares unrounded miles against the radius. Without a
+ * location the rules run here.
  */
-import { calculateDistance } from "@/lib/distance";
-
 export const RADIUS_OPTIONS = [5, 10, 25, 50, 100] as const;
 export type RadiusMiles = (typeof RADIUS_OPTIONS)[number];
 export const DEFAULT_RADIUS: RadiusMiles = 25;
@@ -102,38 +106,6 @@ export function placeListing(input: {
   // Local-only listings outside the radius are hidden. Listings with no known
   // fulfillment (older data) only show when the seller is nearby.
   return reach.size === 0 && nearby ? { reach: null, nearby } : null;
-}
-
-/** Ordering when a location is set: nearby first (closest first), then shipping, then online. */
-export function compareForLocation(
-  a: { nearby: boolean; reach: Reach | null; distanceMiles: number | null; createdAt: string },
-  b: { nearby: boolean; reach: Reach | null; distanceMiles: number | null; createdAt: string },
-): number {
-  const rank = (x: typeof a) => (x.nearby && x.reach === "local" ? 0 : x.reach === "ships" ? 1 : x.reach === "online" ? 2 : 3);
-  const byRank = rank(a) - rank(b);
-  if (byRank !== 0) return byRank;
-  if (rank(a) === 0 && a.distanceMiles !== null && b.distanceMiles !== null && a.distanceMiles !== b.distanceMiles) {
-    return a.distanceMiles - b.distanceMiles;
-  }
-  return b.createdAt.localeCompare(a.createdAt);
-}
-
-/** City-to-city distance in whole miles (at least 1), or null if unknown. */
-export function cityDistanceMiles(origin: Point | null, sellerCity: Point | null): number | null {
-  if (!origin || !sellerCity) return null;
-  const miles = calculateDistance(origin.latitude, origin.longitude, sellerCity.latitude, sellerCity.longitude);
-  return Math.max(1, Math.round(miles));
-}
-
-/**
- * Normalised key for a seller's public city. Both city and state are
- * required: a bare "Springfield" could be any of dozens of places, and a
- * wrong match would show a confident but false distance.
- */
-export function cityKey(city: string | null | undefined, state: string | null | undefined): string | null {
-  const c = city?.trim().replace(/\s+/g, " ").toLowerCase();
-  const s = state?.trim().toLowerCase();
-  return c && s ? `${c}, ${s}` : null;
 }
 
 export function isRadius(value: unknown): value is RadiusMiles {
