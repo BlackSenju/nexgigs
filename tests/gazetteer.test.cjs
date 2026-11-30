@@ -14,6 +14,10 @@ const PLACES = [
   "ID\t1608830\t02409480\tBoise City city\t25\tA\t220000000\t0\t84\t0\t43.600000\t-116.230000",
   "TN\t4752006\t02405092\tNashville-Davidson metropolitan government (balance)\t00\tA\t1300000000\t0\t500\t0\t36.170000\t-86.780000",
   "PR\t7207250\t02415000\tBajadero comunidad\t62\tS\t1000\t0\t0\t0\t18.430000\t-66.680000",
+  "KY\t2148006\t01967434\tLouisville/Jefferson County metro government (balance)\t00\tA\t1000\t0\t0\t0\t38.170000\t-85.650000",
+  "TN\t4744170\t02405959\tLynchburg, Moore County metropolitan government\t00\tA\t1000\t0\t0\t0\t35.280000\t-86.370000",
+  "HI\t1571550\t02414000\tUrban Honolulu CDP\t57\tS\t1000\t0\t0\t0\t21.320000\t-157.840000",
+  "CO\t0811810\t02409976\tCañon City city\t25\tA\t1000\t0\t0\t0\t38.441886\t-105.220899",
   "XX\t0000000\t0\tNowhere city\t25\tA\t1\t0\t0\t0\t1\t1",
   "WI\t0000001\t0\tBad Coords city\t25\tA\t1\t0\t0\t0\tnot-a-number\t-87",
   "",
@@ -35,9 +39,22 @@ test("placeName drops the Census legal/statistical description", () => {
   assert.equal(placeName("Village of Four Seasons village"), "Village of Four Seasons");
 });
 
+test("an alias never replaces a real place with that name", () => {
+  const text = [
+    "USPS\tNAME\tALAND\tINTPTLAT\tINTPTLONG",
+    "GA\tAthens-Clarke County unified government (balance)\t1\t33.95\t-83.37",
+    "GA\tAthens city\t1\t34.00\t-84.00",
+  ].join("\n");
+  const athens = parsePlaces(text).filter((r) => r.place_key === "athens, ga");
+  assert.equal(athens.length, 1);
+  assert.equal(athens[0].latitude, 34);
+});
+
 test("placeKey normalises spacing, case, periods and Saint", () => {
   assert.equal(placeKey("  St.  Francis ", "WI"), "st francis, wi");
   assert.equal(placeKey("Saint Francis", "wi"), "st francis, wi");
+  assert.equal(placeKey("Cañon City", "CO"), "canon city, co");
+  assert.equal(placeKey("Utqiaġvik", "AK"), "utqiagvik, ak");
   assert.equal(placeKey("Oak Creek", ""), null);
   assert.equal(placeKey("", "WI"), null);
 });
@@ -46,8 +63,15 @@ test("parsePlaces keeps valid rows and prefers the incorporated place on name cl
   const rows = parsePlaces(PLACES);
   const byKey = Object.fromEntries(rows.map((r) => [r.place_key, r]));
   assert.deepEqual(Object.keys(byKey).sort(), [
-    "bajadero, pr", "boise city, id", "brown deer, wi", "franklin, wi", "nashville-davidson, tn", "oak creek, wi", "st francis, wi",
+    "bajadero, pr", "boise city, id", "boise, id", "brown deer, wi", "canon city, co", "franklin, wi", "honolulu, hi",
+    "louisville, ky", "louisville/jefferson county, ky", "lynchburg, tn", "nashville, tn", "nashville-davidson, tn",
+    "oak creek, wi", "st francis, wi", "urban honolulu, hi",
   ]);
+  assert.equal(byKey["nashville, tn"].label, "Nashville, TN");
+  assert.equal(byKey["nashville, tn"].latitude, byKey["nashville-davidson, tn"].latitude, "an alias shares the real centre");
+  assert.equal(byKey["boise, id"].label, "Boise, ID");
+  assert.equal(byKey["lynchburg, tn"].label, "Lynchburg, TN", "names with a comma keep the part before it");
+  assert.equal(byKey["canon city, co"].label, "Cañon City, CO", "labels keep their accents");
   assert.deepEqual(byKey["oak creek, wi"], {
     place_key: "oak creek, wi", kind: "place", label: "Oak Creek, WI", state: "WI", latitude: 42.8836, longitude: -87.8648,
   });

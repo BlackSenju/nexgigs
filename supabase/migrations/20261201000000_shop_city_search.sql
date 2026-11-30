@@ -73,8 +73,10 @@ revoke insert, update, delete, truncate on public.nexgigs_city_centres from anon
 grant select on public.nexgigs_city_centres to anon, authenticated;
 
 -- Normalised key for a city + two-letter state. Must match placeKey() in
--- scripts/gazetteer.cjs. Null when either part is blank: a bare city name is
--- ambiguous, and a wrong guess would show a false distance.
+-- scripts/gazetteer.cjs: accents folded via NFD ("Cañon" -> "canon"), spacing
+-- collapsed, case and periods dropped, "Saint" -> "st". Null when either part
+-- is blank: a bare city name is ambiguous, and a wrong guess would show a
+-- false distance.
 create or replace function public.nexgigs_place_key(p_city text, p_state text)
 returns text
 language sql
@@ -87,7 +89,11 @@ as $$
       or nullif(btrim(coalesce(p_state, '')), '') is null then null
     else
       regexp_replace(
-        regexp_replace(lower(btrim(regexp_replace(p_city, '\s+', ' ', 'g'))), '\.', '', 'g'),
+        regexp_replace(
+          lower(btrim(regexp_replace(
+            regexp_replace(normalize(p_city, NFD), '[\u0300-\u036f]', '', 'g'),
+            '\s+', ' ', 'g'))),
+          '\.', '', 'g'),
         '^saint ', 'st '
       ) || ', ' || lower(btrim(p_state))
   end
@@ -110,11 +116,13 @@ as $$
   )))
 $$;
 
--- Resolve what a buyer typed: "53154", "Oak Creek, WI", "Oak Creek WI", or
--- "Oak Creek" when only one state has a place by that name. No row when it
--- can't be resolved unambiguously (the app may then try another geocoder,
--- without storing the result).
-create or replace function public.nexgigs_find_place(p_query text)
+-- Resolve what a buyer typed: "53154", "Oak Creek, WI", "Oak Creek WI", or a
+-- bare "Franklin". A bare name resolves when only one state has that place,
+-- or when exactly one match is in p_prefer_state (the buyer's own state, or
+-- the marketplace's home state). No row when it stays ambiguous (the app may
+-- then try another geocoder, without storing the result).
+drop function if exists public.nexgigs_find_place(text);
+create or replace function public.nexgigs_find_place(p_query text, p_prefer_state text default null)
 returns table (label text, latitude double precision, longitude double precision)
 language plpgsql
 stable
@@ -143,7 +151,7 @@ begin
     return;
   end if;
 
-  -- City name only: accept it when exactly one state has that place.
+  -- City name only: one match anywhere, else one match in the preferred state.
   v_key := public.nexgigs_place_key(v_text, 'xx');
   if v_key is null then
     return;
@@ -151,12 +159,15 @@ begin
   return query
     select m.label, m.latitude, m.longitude
     from (
-      select c.label, c.latitude, c.longitude, count(*) over () as matches
+      select c.label, c.latitude, c.longitude,
+        count(*) over () as matches,
+        count(*) filter (where c.state = upper(btrim(p_prefer_state))) over () as preferred_matches,
+        c.state = upper(btrim(coalesce(p_prefer_state, ''))) as preferred
       from public.nexgigs_city_centres c
       where c.kind = 'place'
         and split_part(c.place_key, ', ', 1) = left(v_key, length(v_key) - 4)
     ) m
-    where m.matches = 1;
+    where m.matches = 1 or (m.preferred_matches = 1 and m.preferred);
 end;
 $$;
 
@@ -302,6 +313,6 @@ $$;
 
 revoke all on function public.nexgigs_search_shop_nearby(double precision, double precision, integer, text, text, text, integer) from public;
 grant execute on function public.nexgigs_search_shop_nearby(double precision, double precision, integer, text, text, text, integer) to anon, authenticated;
-grant execute on function public.nexgigs_find_place(text) to anon, authenticated;
+grant execute on function public.nexgigs_find_place(text, text) to anon, authenticated;
 grant execute on function public.nexgigs_place_key(text, text) to anon, authenticated;
 grant execute on function public.nexgigs_miles(double precision, double precision, double precision, double precision) to anon, authenticated;

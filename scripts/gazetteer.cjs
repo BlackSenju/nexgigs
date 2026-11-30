@@ -14,14 +14,26 @@ const STATE_CODES = new Set(
 );
 const ZIP = /^\d{5}$/;
 
-/** Must match public.nexgigs_place_key() in the city search migration. */
+/**
+ * Must match public.nexgigs_place_key() in the city search migration:
+ * accents folded ("Cañon" -> "canon"), spacing collapsed, case and periods
+ * dropped, "Saint" -> "st".
+ */
 function placeKey(city, state) {
   const c = String(city ?? "").trim();
   const s = String(state ?? "").trim();
   if (!c || !s) return null;
-  const normalised = c.replace(/\s+/g, " ").trim().toLowerCase().replace(/\./g, "").replace(/^saint /, "st ");
+  const normalised = c.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ").trim().toLowerCase().replace(/\./g, "").replace(/^saint /, "st ");
   return `${normalised}, ${s.toLowerCase()}`;
 }
+
+/**
+ * Everyday names for places whose Census name differs from what people type.
+ * Added only when no real place already uses the everyday name in that state.
+ */
+const EXPLICIT_ALIASES = { "urban honolulu, hi": "Honolulu", "boise city, id": "Boise" };
+const CONSOLIDATED = /\((balance)\)$|\sgovernment$|\surban county$/;
 
 /**
  * "Oak Creek city" -> "Oak Creek", "Boise City city" -> "Boise City",
@@ -30,7 +42,8 @@ function placeKey(city, state) {
  * Census appends the legal/statistical description in lower case (or "CDP").
  */
 function placeName(gazetteerName) {
-  const words = String(gazetteerName).trim().split(/\s+/);
+  // "Lynchburg, Moore County metropolitan government" -> "Lynchburg"
+  const words = String(gazetteerName).split(",")[0].trim().split(/\s+/);
   if (words.length > 1 && words[words.length - 1] === "CDP") return words.slice(0, -1).join(" ");
   let end = words.length;
   while (end > 1 && (words[end - 1] === "(balance)" || /^[a-z]/.test(words[end - 1]))) end -= 1;
@@ -80,7 +93,30 @@ function parsePlaces(text) {
       (candidate.statistical === current.statistical && candidate.land > current.land);
     if (better) best.set(key, candidate);
   }
-  return Array.from(best.values(), (entry) => entry.row);
+  const rows = Array.from(best.values(), (entry) => entry.row);
+  return [...rows, ...aliasRows(text, best)];
+}
+
+/** "Nashville-Davidson" -> "Nashville", "Louisville/Jefferson County" -> "Louisville", plus EXPLICIT_ALIASES. */
+function aliasRows(text, best) {
+  const aliases = new Map();
+  const add = (row, name) => {
+    const key = placeKey(name, row.state);
+    if (key && !best.has(key) && !aliases.has(key)) {
+      aliases.set(key, { ...row, place_key: key, label: `${name}, ${row.state}` });
+    }
+  };
+  for (const raw of rowsOf(text)) {
+    if (!CONSOLIDATED.test(raw.NAME)) continue;
+    const entry = best.get(placeKey(placeName(raw.NAME), raw.USPS));
+    const short = placeName(raw.NAME).split(/[-/]/)[0].trim();
+    if (entry && short && short !== placeName(raw.NAME)) add(entry.row, short);
+  }
+  for (const [key, name] of Object.entries(EXPLICIT_ALIASES)) {
+    const entry = best.get(key);
+    if (entry) add(entry.row, name);
+  }
+  return Array.from(aliases.values());
 }
 
 function parseZips(text) {

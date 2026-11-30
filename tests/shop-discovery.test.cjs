@@ -87,10 +87,11 @@ const OAK_CREEK = { label: "Oak Creek, WI", latitude: 42.8836, longitude: -87.86
  */
 function setup({
   rows = [], places = { "53154": OAK_CREEK, "Oak Creek, WI": OAK_CREEK }, nearby = { items: [], unplaced_local: 0 },
-  geocoded = {}, limited = false, errors = {},
+  geocoded = {}, limited = false, errors = {}, user = null, profileState = null,
 } = {}) {
   const calls = { queries: [], rpcs: [], geocoder: [], limiterKeys: [] };
   const supabase = {
+    auth: { getUser: async () => ({ data: { user } }) },
     async rpc(name, args) {
       calls.rpcs.push({ name, args });
       if (errors[name]) return { data: null, error: errors[name] };
@@ -107,6 +108,7 @@ function setup({
         or(expr) { query.or = expr; return chain; },
         order() { return chain; },
         limit(n) { query.limit = n; return chain; },
+        async maybeSingle() { return { data: { state: profileState }, error: null }; },
         then(onFulfilled, onRejected) {
           const error = errors.select ?? null;
           return Promise.resolve({ data: error ? null : rows, error }).then(onFulfilled, onRejected);
@@ -154,7 +156,7 @@ test("a typed place is resolved from the city table and searched in SQL", async 
   const { searchShop, calls } = setup({ nearby });
   const result = await searchShop({ near: "  53154 ", radius: 10, fulfillment: "local", listingType: "product", search: " cookies " });
 
-  assert.deepEqual(rpcCall(calls, "nexgigs_find_place").args, { p_query: "53154" });
+  assert.deepEqual(rpcCall(calls, "nexgigs_find_place").args, { p_query: "53154", p_prefer_state: null });
   assert.deepEqual(rpcCall(calls, "nexgigs_search_shop_nearby").args, {
     p_latitude: 42.8836, p_longitude: -87.8648, p_radius_miles: 10, p_fulfillment: "local",
     p_listing_type: "product", p_search: "cookies", p_limit: 50,
@@ -269,4 +271,27 @@ test("before the city table is loaded, a located search falls back to all listin
   assert.doesNotMatch(result.notice, /Some sellers/);
   assert.deepEqual(result.items.map((x) => x.id), ["pickup"]);
   assert.equal(calls.queries.length, 1);
+});
+
+test("bare place names prefer the buyer's own state, then the home state", async () => {
+  const signedIn = setup({ user: { id: "buyer-1" }, profileState: "wi" });
+  await signedIn.searchShop({ near: "Franklin" });
+  assert.equal(rpcCall(signedIn.calls, "nexgigs_find_place").args.p_prefer_state, "WI");
+  assert.deepEqual(signedIn.calls.queries[0].filters, { id: "buyer-1" });
+
+  const previous = process.env.SHOP_HOME_STATE;
+  process.env.SHOP_HOME_STATE = "wi";
+  try {
+    const anonymous = setup();
+    await anonymous.searchShop({ near: "Franklin" });
+    assert.equal(rpcCall(anonymous.calls, "nexgigs_find_place").args.p_prefer_state, "WI");
+
+    const explicit = setup({ user: { id: "buyer-1" }, profileState: "TN" });
+    await explicit.searchShop({ near: "Franklin, TN" });
+    assert.equal(rpcCall(explicit.calls, "nexgigs_find_place").args.p_prefer_state, null, "typed state: no lookup");
+    assert.equal(explicit.calls.queries.filter((q) => q.table === "nexgigs_profiles").length, 0);
+  } finally {
+    if (previous === undefined) delete process.env.SHOP_HOME_STATE;
+    else process.env.SHOP_HOME_STATE = previous;
+  }
 });

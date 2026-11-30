@@ -57,6 +57,8 @@ const CENTRES = [
   ["madison, wi", "place", "Madison, WI", "WI", 43.0747, -89.3843],
   ["springfield, il", "place", "Springfield, IL", "IL", 39.7817, -89.6501],
   ["springfield, mo", "place", "Springfield, MO", "MO", 37.2090, -93.2923],
+  ["franklin, tn", "place", "Franklin, TN", "TN", 35.9251, -86.8689],
+  ["canon city, co", "place", "Cañon City, CO", "CO", 38.4419, -105.2209],
   ["53154", "zip", "ZIP 53154", null, 42.8876, -87.9010],
 ];
 const ORIGIN = { latitude: 42.88, longitude: -87.86 }; // Oak Creek, rounded
@@ -236,6 +238,7 @@ test("find_place resolves ZIPs, 'City, ST', 'City ST' and unambiguous bare names
   assert.equal((await find("St. Francis, WI"))[0].label, "St. Francis, WI");
   assert.equal((await find("Oak Creek"))[0].label, "Oak Creek, WI", "only one state has an Oak Creek here");
   assert.deepEqual(await find("Springfield"), [], "ambiguous across states");
+  assert.equal((await find("Canon City, CO"))[0].label, "Cañon City, CO", "accents are optional");
   assert.equal((await find("Springfield, MO"))[0].label, "Springfield, MO");
   assert.deepEqual(await find("Atlantis"), []);
   assert.deepEqual(await find("%"), []);
@@ -244,7 +247,9 @@ test("find_place resolves ZIPs, 'City, ST', 'City ST' and unambiguous bare names
 
 test("placeKey in the loader matches nexgigs_place_key in SQL", async () => {
   const cases = [["Oak Creek", "WI"], ["  Oak   Creek ", "wi"], ["St. Francis", "WI"], ["Saint Francis", "WI"],
-    ["Coeur d'Alene", "ID"], ["Mt. Pleasant", "WI"], ["", "WI"], ["Oak Creek", ""], [null, "WI"], ["Oak Creek", null]];
+    ["Coeur d'Alene", "ID"], ["Mt. Pleasant", "WI"], ["Cañon City", "CO"], ["Canon City", "co"],
+    ["Utqiaġvik", "AK"], ["Piñon Hills", "CA"], ["La Cañada Flintridge", "CA"],
+    ["", "WI"], ["Oak Creek", ""], [null, "WI"], ["Oak Creek", null]];
   for (const [city, state] of cases) {
     const { rows } = await db.query("select public.nexgigs_place_key($1, $2) as k", [city, state]);
     assert.equal(rows[0].k, placeKey(city, state), `${city} / ${state}`);
@@ -301,6 +306,18 @@ test("the migration refuses to apply when a listing column it reads is missing",
     /needs these columns: nexgigs_shop_items\.session_format/,
   );
   await bare.close();
+});
+
+
+test("a bare name shared by several states resolves in the preferred state only", async () => {
+  const find = async (q, prefer) =>
+    (await as("anon", "select * from public.nexgigs_find_place($1, $2)", [q, prefer])).rows;
+  assert.deepEqual(await find("Franklin", null), [], "WI and TN both have a Franklin");
+  assert.equal((await find("Franklin", "wi"))[0].label, "Franklin, WI");
+  assert.equal((await find("Franklin", "TN"))[0].label, "Franklin, TN");
+  assert.deepEqual(await find("Franklin", "CA"), [], "no Franklin in the preferred state: still ambiguous");
+  assert.deepEqual(await find("Springfield", "WI"), [], "the preference never picks a state with no match");
+  assert.equal((await find("Franklin, TN", "WI"))[0].label, "Franklin, TN", "an explicit state wins");
 });
 
 // Keep last: it empties the city table.

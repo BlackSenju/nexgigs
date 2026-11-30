@@ -126,7 +126,10 @@ async function resolveOrigin(supabase: Supabase, input: Input, notices: string[]
   const near = input.near?.trim().replace(/\s+/g, " ");
   if (!near) return null;
 
-  const { data, error } = await supabase.rpc("nexgigs_find_place", { p_query: near });
+  const { data, error } = await supabase.rpc("nexgigs_find_place", {
+    p_query: near,
+    p_prefer_state: await preferredState(supabase, near),
+  });
   if (error) console.error("Place lookup failed", error.code);
   const match = Array.isArray(data) ? data[0] : null;
   if (match && Number.isFinite(match.latitude) && Number.isFinite(match.longitude)) {
@@ -249,6 +252,25 @@ async function searchEverywhere(
     });
   }
   return { items: items.slice(0, PAGE_SIZE) };
+}
+
+const STATE_CODE = /^[A-Z]{2}$/;
+
+/**
+ * Tie-breaker for bare names like "Franklin" (a place in 28 states): the
+ * signed-in buyer's own profile state, else the marketplace's home state
+ * (SHOP_HOME_STATE, e.g. "WI"). Only looked up when the text has no state.
+ */
+async function preferredState(supabase: Supabase, near: string): Promise<string | null> {
+  if (/^\d{5}(-\d{4})?$/.test(near) || near.includes(",") || / [A-Za-z]{2}$/.test(near)) return null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const { data } = await supabase.from("nexgigs_profiles").select("state").eq("id", user.id).maybeSingle();
+    const own = String(data?.state ?? "").trim().toUpperCase();
+    if (STATE_CODE.test(own)) return own;
+  }
+  const home = String(process.env.SHOP_HOME_STATE ?? "").trim().toUpperCase();
+  return STATE_CODE.test(home) ? home : null;
 }
 
 function clientKey(): string {
