@@ -139,5 +139,5 @@ test("prices the selected package from the database and sends a test destination
   assert.equal(session.payment_intent_data.transfer_data.destination, accountId);
   assert.equal(session.customer_email, "buyer@example.com");
   assert.equal(session.customer, undefined);
-  assert.equal(session.success_url, `http://localhost:3000/shop/${itemId}?checkout_returned=true`);
+  assert.equal(session.success_url, `http://localhost/shop/${itemId}?checkout_returned=true`);
 });

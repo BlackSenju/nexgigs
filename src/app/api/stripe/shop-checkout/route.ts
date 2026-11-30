@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "This seller cannot accept payments yet" }, { status: 409 });
     }
 
-    const origin = process.env.SHOP_CHECKOUT_RETURN_ORIGIN ?? "http://localhost:3000";
+    const origin = process.env.SHOP_CHECKOUT_RETURN_ORIGIN || new URL(request.url).origin;
     const listingUrl = new URL(`/shop/${item.id}`, origin).href;
     const metadata = {
       nexgigs_item_id: item.id,

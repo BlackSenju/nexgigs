@@ -45,7 +45,8 @@ self.addEventListener("notificationclick", function (event) {
       const current = clientList.find((client) => client.url === url.href);
       if (current) return current.focus();
       const existing = clientList.find((client) => new URL(client.url).origin === url.origin);
-      const navigated = existing ? await existing.navigate(url.href) : null;
+      // navigate() rejects for clients this worker does not control; fall back to a new window.
+      const navigated = existing ? await existing.navigate(url.href).catch(() => null) : null;
       if (navigated) return navigated.focus();
       return self.clients.openWindow(url.href);
     })
