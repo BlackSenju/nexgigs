@@ -7,7 +7,7 @@ import { BackButton } from "@/components/ui/back-button";
 import {
   ShoppingBag, Loader2, Clock, MapPin, Users,
   FileText, Package, BookOpen, Calendar, Repeat, MessageSquare,
-  Share2, ExternalLink, Trash2, Bookmark,
+  Share2, ExternalLink, Trash2, Bookmark, Settings2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -15,6 +15,10 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { isFavoriteItem, toggleFavoriteItem } from "@/lib/actions/social";
 import { deleteShopListing } from "@/lib/actions/shop";
+import { dollarsToCents } from "@/lib/shop-quote";
+import { formatCents } from "@/lib/shop-order-status";
+import { METHOD_LABELS, addressSchema, maxQuantity, offeredMethods } from "@/lib/shop-fulfillment";
+import { EMPTY_ADDRESS, FulfillmentPicker, type ProductChoice } from "./fulfillment-picker";
 
 type ShopItem = {
   id: string;
@@ -32,6 +36,13 @@ type ShopItem = {
   condition: string | null;
   shipping_type: string | null;
   shipping_price: number | null;
+  pickup_enabled: boolean | null;
+  local_delivery_enabled: boolean | null;
+  delivery_radius_miles: number | null;
+  delivery_fee_cents: number | null;
+  shipping_enabled: boolean | null;
+  shipping_fee_cents: number | null;
+  stock_quantity: number | null;
   session_duration_minutes: number | null;
   session_format: string | null;
   group_max_size: number | null;
@@ -83,12 +94,14 @@ function ShopItemPageInner() {
   const [loading, setLoading] = useState(true);
   const [selectedTier, setSelectedTier] = useState<"basic" | "standard" | "premium" | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [pickupSpotSaved, setPickupSpotSaved] = useState(true);
   const [shareCopied, setShareCopied] = useState(false);
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
+  const [productChoice, setProductChoice] = useState<ProductChoice>({ method: null, quantity: 1, address: EMPTY_ADDRESS });
   // One ID per checkout attempt, so a double click or a retried request
-  // reopens the same order. A new package or a server error starts afresh.
-  const checkoutRequest = useRef<{ tier: string | null; id: string } | null>(null);
+  // reopens the same order. Any changed choice or a server error starts afresh.
+  const checkoutRequest = useRef<{ key: string; id: string } | null>(null);
 
   // Coming back from Stripe with the browser's back button restores this page
   // from cache with the button still "Processing..."; make it usable again.
@@ -119,8 +132,17 @@ function ShopItemPageInner() {
         user ? isFavoriteItem(itemId).catch(() => false) : false,
       ]);
 
+      // Pickup can only be bought once the seller has saved a spot. If the
+      // check fails, offer it: checkout refuses it with a clear message.
+      let spotSaved = true;
+      if (data?.listing_type === "product" && data.pickup_enabled) {
+        const { data: has, error } = await supabase.rpc("nexgigs_seller_has_pickup_spot", { p_seller_id: data.seller_id });
+        spotSaved = error ? true : Boolean(has);
+      }
+
       if (cancelled) return;
       setCurrentUserId(user?.id ?? null);
+      setPickupSpotSaved(spotSaved);
       setItem(data as ShopItem | null);
       setSaved(favorited);
       setLoading(false);
@@ -165,7 +187,16 @@ function ShopItemPageInner() {
   const TypeIcon = TYPE_ICONS[item.listing_type] ?? ShoppingBag;
   const hasTiers = item.price_basic || item.price_standard || item.price_premium;
   const isOwner = currentUserId === item.seller_id;
-  const checkoutSupported = ["digital", "service", "experience"].includes(item.listing_type);
+  const isProduct = item.listing_type === "product";
+  const offers = offeredMethods(item, pickupSpotSaved);
+  const quantityLimit = maxQuantity(item);
+  const soldOut = isProduct && quantityLimit === 0;
+  const checkoutSupported = ["digital", "service", "experience"].includes(item.listing_type)
+    || (isProduct && offers.length > 0 && !soldOut);
+  // A single option needs no choosing.
+  const chosenMethod = productChoice.method ?? (offers.length === 1 ? offers[0].method : null);
+  const chosenOffer = offers.find((o) => o.method === chosenMethod) ?? null;
+  const quantity = Math.min(productChoice.quantity, Math.max(1, quantityLimit));
 
   const displayPrice = selectedTier === "basic" && item.price_basic
     ? item.price_basic
@@ -174,6 +205,11 @@ function ShopItemPageInner() {
       : selectedTier === "premium" && item.price_premium
         ? item.price_premium
         : item.price;
+  const unitCents = dollarsToCents(displayPrice);
+  // The all-in amount before payment: items plus the chosen delivery charge.
+  const totalCents = unitCents === null ? null
+    : unitCents * (isProduct ? quantity : 1) + (isProduct ? chosenOffer?.feeCents ?? 0 : 0);
+  const buyLabel = totalCents === null ? "Buy Now" : `Buy Now — ${formatCents(totalCents)}`;
 
   return (
     <div className="max-w-lg mx-auto px-4 py-4">
@@ -316,15 +352,20 @@ function ShopItemPageInner() {
             </div>
           </div>
         )}
-        {item.shipping_type && item.shipping_type !== "none" && (
+        {isProduct && offers.length > 0 && (
           <div className="p-2.5 rounded-lg bg-card border border-zinc-800 flex items-center gap-1.5">
             <MapPin className="w-3 h-3 text-zinc-500" />
             <div>
-              <div className="text-[10px] text-zinc-500">Delivery</div>
-              <div className="text-xs text-white font-medium capitalize">
-                {item.shipping_type === "both" ? "Ship or Meetup" : item.shipping_type}
-                {item.shipping_price ? ` (+$${item.shipping_price})` : ""}
-              </div>
+              <div className="text-[10px] text-zinc-500">Get it by</div>
+              <div className="text-xs text-white font-medium">{offers.map((o) => METHOD_LABELS[o.method]).join(" · ")}</div>
+            </div>
+          </div>
+        )}
+        {isProduct && item.stock_quantity !== null && (
+          <div className="p-2.5 rounded-lg bg-card border border-zinc-800">
+            <div className="text-[10px] text-zinc-500">Availability</div>
+            <div className="text-xs text-white font-medium">
+              {item.stock_quantity === 0 ? "Sold out" : `${item.stock_quantity} available`}
             </div>
           </div>
         )}
@@ -382,8 +423,20 @@ function ShopItemPageInner() {
       {/* Actions */}
       {!isOwner ? (
         <>
+          {checkoutSupported && isProduct && (
+            <FulfillmentPicker
+              offers={offers}
+              maxQuantity={quantityLimit}
+              sellerCity={item.seller?.city ?? null}
+              choice={{ ...productChoice, method: chosenMethod, quantity }}
+              onChange={setProductChoice}
+            />
+          )}
           {!checkoutSupported && (
-            <p className="mt-6 text-sm text-zinc-400">Message the seller for availability and fulfillment details.</p>
+            <p className="mt-6 text-sm text-zinc-400">
+              {soldOut ? "Sold out. Message the seller to ask when more are coming."
+                : "Message the seller for availability and fulfillment details."}
+            </p>
           )}
           <div className="flex gap-2 mt-6">
             {checkoutSupported && <Button
@@ -391,16 +444,34 @@ function ShopItemPageInner() {
               className="flex-1"
               disabled={buying}
               onClick={async () => {
-                setBuying(true);
                 setBuyError(null);
-                if (checkoutRequest.current?.tier !== selectedTier) {
-                  checkoutRequest.current = { tier: selectedTier, id: crypto.randomUUID() };
+                let product = {};
+                if (isProduct) {
+                  if (!chosenMethod) {
+                    setBuyError("Choose pickup, delivery or shipping.");
+                    return;
+                  }
+                  const sendsToAddress = chosenMethod === "local_delivery" || chosenMethod === "shipping";
+                  const address = sendsToAddress ? addressSchema.safeParse(productChoice.address) : null;
+                  if (address && !address.success) {
+                    setBuyError("Enter a full US address, with a 5-digit ZIP code.");
+                    return;
+                  }
+                  product = { fulfillmentMethod: chosenMethod, quantity, address: address?.data ?? null };
+                }
+                setBuying(true);
+                const attemptKey = JSON.stringify({ tier: selectedTier, ...product });
+                if (checkoutRequest.current?.key !== attemptKey) {
+                  checkoutRequest.current = { key: attemptKey, id: crypto.randomUUID() };
                 }
                 try {
                   const res = await fetch("/api/stripe/shop-checkout", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ itemId: item.id, tier: selectedTier, requestId: checkoutRequest.current.id }),
+                    body: JSON.stringify({
+                      itemId: item.id, tier: selectedTier, ...product,
+                      expectedTotalCents: totalCents, requestId: checkoutRequest.current.id,
+                    }),
                   });
                   const data = await res.json();
                   if (data.url) {
@@ -418,7 +489,7 @@ function ShopItemPageInner() {
                 }
               }}
             >
-              {buying ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : `Buy Now — $${displayPrice}`}
+              {buying ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : buyLabel}
             </Button>}
             <Button
               size="lg"
@@ -447,6 +518,13 @@ function ShopItemPageInner() {
           <div className="p-3 rounded-xl bg-card border border-zinc-800 text-center">
             <p className="text-sm text-zinc-400">This is your listing</p>
           </div>
+          {isProduct && (
+            <Link href={`/shop/${item.id}/fulfillment`}>
+              <Button variant="outline" className="w-full">
+                <Settings2 className="w-4 h-4 mr-2" /> Pickup, delivery & stock
+              </Button>
+            </Link>
+          )}
           <Button
             variant="outline"
             className="w-full"

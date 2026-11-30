@@ -13,6 +13,11 @@ function transpile(relativePath) {
 const evaluateRoute = compileFunction(transpile("src/app/api/stripe/shop-checkout/route.ts"), ["require", "exports", "process"]);
 const quote = {};
 compileFunction(transpile("src/lib/shop-quote.ts"), ["require", "exports"])(require, quote);
+const orderStatus = {};
+compileFunction(transpile("src/lib/shop-order-status.ts"), ["require", "exports"])(require, orderStatus);
+const fulfillment = {};
+compileFunction(transpile("src/lib/shop-fulfillment.ts"), ["require", "exports"])(
+  (name) => (name === "@/lib/shop-quote" ? quote : require(name)), fulfillment);
 
 const itemId = "5f32b23d-e165-4a31-a136-e5d889813643";
 const orderId = "0a0a0a0a-0000-4000-8000-000000000001";
@@ -26,8 +31,9 @@ function storedOrder(overrides = {}) {
   return {
     order_id: orderId, created: true, payment_status: "awaiting_payment", stripe_checkout_session_id: null,
     checkout_expires_at: new Date(expiresAt * 1000).toISOString(),
-    total_cents: 1235, platform_fee_cents: 93, matches: true,
+    shipping_cents: 0, delivery_cents: 0, total_cents: 1235, platform_fee_cents: 93, matches: true,
     lines: [{ title: "Woodworking lesson", tier: "basic", unit_price_cents: 1235, quantity: 1 }],
+    address: null,
     ...overrides,
   };
 }
@@ -45,7 +51,7 @@ function setup({
   sessionError = null,
   existingSession = { status: "open", url: "https://checkout.stripe.com/existing" },
 } = {}) {
-  const calls = { queries: [], accounts: [], sessions: [], retrieved: [], rpc: [] };
+  const calls = { queries: [], accounts: [], sessions: [], retrieved: [], rpc: [], expired: [] };
   const listing = {
     id: itemId, seller_id: sellerId, title: "Woodworking lesson",
     price: "30.00", price_basic: "12.35", listing_type: "service", ...item,
@@ -92,6 +98,11 @@ function setup({
           if (sessionError) throw sessionError;
           return { id: "cs_test_new", url: "https://checkout.stripe.com/test-session", expires_at: params.expires_at };
         },
+        async expire(id) {
+          calls.expired.push(id);
+          if (id === "cs_test_gone") throw Object.assign(new Error("already expired"), { type: "StripeInvalidRequestError" });
+          return { id, status: "expired" };
+        },
         async retrieve(id) {
           calls.retrieved.push(id);
           return existingSession;
@@ -106,6 +117,8 @@ function setup({
     if (name === "@/lib/supabase/admin") return { createAdminClient: () => admin };
     if (name === "@/lib/stripe") return { stripe };
     if (name === "@/lib/shop-quote") return quote;
+    if (name === "@/lib/shop-fulfillment") return fulfillment;
+    if (name === "@/lib/shop-order-status") return orderStatus;
     return require(name);
   }, route, { env: { STRIPE_SECRET_KEY: key, SHOP_MARKETPLACE_FEE_BPS: fee } });
   return {
@@ -145,7 +158,7 @@ test("rejects inactive, self-owned, unsupported and stale package selections", a
   for (const [item, tier, status] of [
     [{ is_active: false }, null, 404],
     [{ seller_id: buyerId }, null, 400],
-    [{ listing_type: "product" }, null, 409],
+    [{ listing_type: "product" }, null, 400],
     [{ listing_type: "subscription" }, null, 409],
     [{}, "premium", 400],
   ]) {
@@ -181,7 +194,9 @@ test("saves the order first, then builds the test destination charge from the st
   assert.deepEqual(calls.rpc[0].args, {
     p_buyer_id: buyerId, p_seller_id: sellerId, p_idempotency_key: requestId, p_fulfillment_method: "service", p_fee_bps: 750,
     p_lines: [{ item_id: itemId, title: "Woodworking lesson", listing_type: "service", tier: "basic", unit_price_cents: 1235, quantity: 1 }],
+    p_address: null,
   });
+  assert.equal(params_lineCount(calls), 1, "no delivery or shipping line for a service");
   assert.deepEqual(calls.rpc[1].args, { p_order_id: orderId, p_session_id: "cs_test_new" });
 
   assert.equal(calls.sessions.length, 1);
@@ -298,4 +313,113 @@ test("never hands out a session the order didn't record, and stops if the order 
   const unsaved = setup({ orderError: { code: "23514" } });
   assert.equal((await unsaved.checkout()).status, 500);
   assert.deepEqual(unsaved.calls.sessions, []);
+});
+
+function params_lineCount(calls) {
+  return calls.sessions[0]?.params.line_items.length;
+}
+
+const ADDRESS = { recipientName: " Bea B ", line1: "100 E Wisconsin Ave", line2: "", city: "Milwaukee", state: "wi", postalCode: "53202" };
+const STORED_ADDRESS = { recipient_name: "Bea B", line1: "100 E Wisconsin Ave", line2: null, city: "Milwaukee", state: "WI", postal_code: "53202" };
+const productItem = { listing_type: "product", title: "Sourdough loaf", price: "12.00" };
+
+test("a product checkout sends the buyer's method, quantity and address, and charges shipping as its own line", async () => {
+  const order = storedOrder({
+    shipping_cents: 899, total_cents: 3299, platform_fee_cents: 240, address: STORED_ADDRESS,
+    lines: [{ title: "Sourdough loaf", tier: null, unit_price_cents: 1200, quantity: 2 }],
+  });
+  const { calls, checkout } = setup({ item: productItem, order });
+  const response = await checkout({ itemId, requestId, fulfillmentMethod: "shipping", quantity: 2, address: ADDRESS });
+  assert.equal(response.status, 200);
+  assert.equal(calls.rpc[0].args.p_fulfillment_method, "shipping");
+  assert.equal(calls.rpc[0].args.p_lines[0].quantity, 2);
+  assert.deepEqual(calls.rpc[0].args.p_address, STORED_ADDRESS, "trimmed, state upper-cased, blank line dropped");
+
+  const { params } = calls.sessions[0];
+  assert.deepEqual(params.line_items.map((l) => [l.price_data.product_data.name, l.price_data.unit_amount, l.quantity]),
+    [["Sourdough loaf", 1200, 2], ["Shipping", 899, 1]]);
+  assert.deepEqual(params.payment_intent_data.shipping, {
+    name: "Bea B", address: { line1: "100 E Wisconsin Ave", city: "Milwaukee", state: "WI", postal_code: "53202", country: "US" },
+  });
+  assert.equal(params.payment_intent_data.application_fee_amount, 240);
+
+  const delivery = setup({ item: productItem, order: storedOrder({ delivery_cents: 500, address: STORED_ADDRESS }) });
+  await delivery.checkout({ itemId, fulfillmentMethod: "local_delivery", address: ADDRESS });
+  assert.deepEqual(delivery.calls.sessions[0].params.line_items.at(-1).price_data.product_data.name, "Local delivery");
+
+  const pickup = setup({ item: productItem });
+  await pickup.checkout({ itemId, fulfillmentMethod: "pickup", address: ADDRESS });
+  assert.equal(pickup.calls.rpc[0].args.p_address, null, "pickup never stores the buyer's address");
+  assert.equal("shipping" in pickup.calls.sessions[0].params.payment_intent_data, false);
+});
+
+test("product choices are checked before any order is made", async () => {
+  for (const body of [
+    { itemId },
+    { itemId, fulfillmentMethod: "teleport" },
+    { itemId, fulfillmentMethod: "pickup", quantity: 11 },
+    { itemId, fulfillmentMethod: "pickup", quantity: 0 },
+    { itemId, fulfillmentMethod: "shipping" },
+    { itemId, fulfillmentMethod: "local_delivery", address: { ...ADDRESS, state: "PR" } },
+    { itemId, fulfillmentMethod: "shipping", address: { ...ADDRESS, postalCode: "5320" } },
+  ]) {
+    const { calls, checkout } = setup({ item: productItem });
+    assert.equal((await checkout(body)).status, 400, JSON.stringify(body));
+    assert.deepEqual(calls.rpc, [], JSON.stringify(body));
+  }
+  const invalid = setup({ item: productItem });
+  const response = await invalid.checkout({ itemId, fulfillmentMethod: "shipping", address: { ...ADDRESS, state: "ZZ" } });
+  assert.match((await response.json()).error, /US addresses only/);
+
+  const service = setup();
+  assert.equal((await service.checkout({ itemId, quantity: 2 })).status, 400, "services are bought one at a time");
+  assert.equal((await service.checkout({ itemId, fulfillmentMethod: "shipping" })).status, 400);
+});
+
+test("the order function's refusals reach the buyer as plain messages", async () => {
+  for (const [code, status, pattern] of [
+    ["out_of_stock", 409, /enough stock/],
+    ["outside_delivery_area", 409, /outside the seller's delivery area/],
+    ["delivery_area_unknown", 409, /couldn't place that address/],
+    ["pickup_spot_missing", 409, /pickup spot/],
+    ["method_unavailable", 409, /doesn't offer that option/],
+    ["listing_unavailable", 404, /no longer available/],
+    ["something_new", 500, /Could not start checkout/],
+  ]) {
+    const { calls, checkout } = setup({ item: productItem, order: { error: code } });
+    const response = await checkout({ itemId, fulfillmentMethod: "pickup" });
+    assert.equal(response.status, status, code);
+    assert.match((await response.json()).error, pattern, code);
+    assert.deepEqual(calls.sessions, [], code);
+  }
+});
+
+test("a new checkout expires the buyer's earlier Stripe sessions for the item", async () => {
+  const { calls, checkout } = setup({ order: storedOrder({ superseded_session_ids: ["cs_test_old", "cs_test_gone"] }) });
+  const response = await checkout();
+  assert.equal(response.status, 200, "a session that can't be expired doesn't block the new checkout");
+  assert.deepEqual(calls.expired, ["cs_test_old", "cs_test_gone"]);
+
+  const refused = setup({ item: productItem, order: { error: "out_of_stock", superseded_session_ids: ["cs_test_old"] } });
+  assert.equal((await refused.checkout({ itemId, fulfillmentMethod: "pickup" })).status, 409);
+  assert.deepEqual(refused.calls.expired, ["cs_test_old"], "expired even when the new checkout is refused");
+});
+
+test("a new order at a different total than the buyer saw is cancelled, not charged", async () => {
+  const changed = setup({ order: storedOrder({ total_cents: 1500 }) });
+  const response = await changed.checkout({ itemId, tier: "basic", expectedTotalCents: 1235, requestId });
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.equal(body.restart, true);
+  assert.match(body.error, /\$15\.00/);
+  assert.deepEqual(changed.calls.sessions, []);
+  assert.deepEqual(changed.calls.rpc.at(-1), {
+    name: "nexgigs_shop_order_cancel_unstarted", args: { p_order_id: orderId, p_reason: "total_changed" },
+  });
+
+  const same = setup();
+  assert.equal((await same.checkout({ itemId, tier: "basic", expectedTotalCents: 1235, requestId })).status, 200);
+  // A replayed order keeps going: its total was checked when it was made.
+  const replay = setup({ order: storedOrder({ created: false, total_cents: 1500 }) });
+  assert.equal((await replay.checkout({ itemId, tier: "basic", expectedTotalCents: 1235, requestId })).status, 200);
 });

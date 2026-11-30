@@ -8,6 +8,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { BackButton } from "@/components/ui/back-button";
 import { AIJobAssist } from "@/components/ui/ai-assist";
 import { createShopListing } from "@/lib/actions/shop";
+import { DELIVERY_RADIUS_CHOICES } from "@/lib/shop-fulfillment";
 import { uploadShopImage } from "@/lib/actions/uploads";
 import { createClient } from "@/lib/supabase/client";
 import { SERVICE_CATEGORIES } from "@/lib/constants";
@@ -172,6 +173,9 @@ export default function SellPage() {
     shippingType: "none",
     shippingPrice: "",
     meetupEnabled: false,
+    localDelivery: false,
+    deliveryRadius: "10",
+    deliveryFee: "",
     sizes: "" as string, // comma-separated: "S,M,L,XL"
     colors: "" as string, // comma-separated: "Black,White,Red"
     customOptions: "" as string, // comma-separated custom variants
@@ -248,6 +252,11 @@ export default function SellPage() {
       shippingType: form.shippingType,
       shippingPrice: form.shippingPrice ? Number(form.shippingPrice) : 0,
       meetupEnabled: form.meetupEnabled,
+      localDeliveryEnabled: form.listingType === "product" && form.localDelivery,
+      deliveryRadiusMiles: Number(form.deliveryRadius),
+      deliveryFee: form.deliveryFee || "0",
+      // Blank or made to order: stock isn't tracked.
+      stockQuantity: form.madeToOrder || form.quantityAvailable.trim() === "" ? null : Number(form.quantityAvailable),
       sessionDuration: form.sessionDuration ? Number(form.sessionDuration) : undefined,
       sessionFormat: form.sessionFormat,
       groupMaxSize: form.groupMaxSize ? Number(form.groupMaxSize) : undefined,
@@ -279,6 +288,11 @@ export default function SellPage() {
               <Button variant="outline" className="w-full">
                 <ExternalLink className="w-4 h-4 mr-2" /> View your shop
               </Button>
+            </Link>
+          )}
+          {createdItemId && form.listingType === "product" && (
+            <Link href={`/shop/${createdItemId}/fulfillment`}>
+              <Button className="w-full">Set pickup spot, delivery & stock</Button>
             </Link>
           )}
           {createdItemId && (
@@ -652,6 +666,25 @@ export default function SellPage() {
               </div>
               {(form.shippingType === "shipping" || form.shippingType === "both") && (
                 <Input label="Shipping Cost ($)" value={form.shippingPrice} onChange={(e) => updateForm({ shippingPrice: e.target.value })} placeholder="5.00" />
+              )}
+              <label className="flex items-start gap-2 text-xs text-zinc-300">
+                <input type="checkbox" checked={form.localDelivery} onChange={(e) => updateForm({ localDelivery: e.target.checked })} className="mt-0.5 rounded border-zinc-700" />
+                <span>I also deliver locally myself, within a set distance of my city</span>
+              </label>
+              {form.localDelivery && (
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-xs font-medium text-zinc-400">
+                    Delivers within
+                    <select value={form.deliveryRadius} onChange={(e) => updateForm({ deliveryRadius: e.target.value })}
+                      className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-2 text-sm text-white">
+                      {DELIVERY_RADIUS_CHOICES.map((m) => <option key={m} value={m}>{m} miles</option>)}
+                    </select>
+                  </label>
+                  <Input label="Delivery fee ($)" value={form.deliveryFee} onChange={(e) => updateForm({ deliveryFee: e.target.value })} placeholder="5.00" />
+                </div>
+              )}
+              {form.shippingType !== "shipping" && (
+                <p className="text-[11px] text-zinc-500">Buyers see only your city. You&apos;ll add a private pickup spot after publishing, and buyers see it only once they&apos;ve paid.</p>
               )}
 
               {/* Sizes */}

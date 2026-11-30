@@ -4,11 +4,22 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
-import { PACKAGE_TIERS, lineLabel, quoteListing, type PackageTier } from "@/lib/shop-quote";
+import {
+  MAX_PRODUCT_QUANTITY, PACKAGE_TIERS, PHYSICAL_METHODS, lineLabel, quoteListing, type PackageTier,
+} from "@/lib/shop-quote";
+import { CHECKOUT_ERRORS, addressSchema, toStoredAddress } from "@/lib/shop-fulfillment";
+import { formatCents } from "@/lib/shop-order-status";
 
 const checkoutInput = z.object({
   itemId: z.uuid(),
   tier: z.enum(PACKAGE_TIERS).nullish(),
+  // Products only: how the buyer gets it, how many, and where it goes.
+  fulfillmentMethod: z.enum(PHYSICAL_METHODS).nullish(),
+  quantity: z.number().int().min(1).max(MAX_PRODUCT_QUANTITY).nullish(),
+  address: addressSchema.nullish(),
+  // The total the buyer was shown. A new order at a different total (the
+  // seller changed a price or fee meanwhile) is cancelled, not charged.
+  expectedTotalCents: z.number().int().min(1).max(99_999_999).nullish(),
   // One per checkout attempt in the buyer's browser; repeats reuse the order.
   requestId: z.uuid().optional(),
 });
@@ -17,16 +28,53 @@ const checkoutInput = z.object({
 // The order fixes its expiry an hour out; past this margin, start a new order.
 const MIN_SESSION_SECONDS = 31 * 60;
 
-interface StoredOrder {
+interface StoredAddress {
+  recipient_name: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string;
+  postal_code: string;
+}
+
+type StoredOrder = { error: string; superseded_session_ids?: string[] } | {
+  error?: undefined;
+  superseded_session_ids: string[];
   order_id: string;
   created: boolean;
   payment_status: string;
   stripe_checkout_session_id: string | null;
   checkout_expires_at: string;
+  shipping_cents: number;
+  delivery_cents: number;
   total_cents: number;
   platform_fee_cents: number;
   matches: boolean;
   lines: { title: string; tier: PackageTier | null; unit_price_cents: number; quantity: number }[];
+  address: StoredAddress | null;
+};
+
+/** Delivery and shipping charges as their own receipt lines. */
+function chargeLines(order: { shipping_cents: number; delivery_cents: number }) {
+  return ([["Shipping", order.shipping_cents], ["Local delivery", order.delivery_cents]] as const)
+    .filter(([, cents]) => cents > 0)
+    .map(([name, cents]) => ({
+      price_data: { currency: "usd", product_data: { name }, unit_amount: cents },
+      quantity: 1,
+    }));
+}
+
+/**
+ * Expires the Stripe sessions of the buyer's earlier checkouts that this one
+ * replaced. Best effort: those orders are already cancelled, and a payment
+ * that still lands is recorded and flagged by the webhook.
+ */
+async function expireSuperseded(sessionIds: string[] | undefined) {
+  if (!sessionIds?.length) return;
+  const results = await Promise.allSettled(sessionIds.map((id) => stripe.checkout.sessions.expire(id)));
+  results.forEach((r, i) => {
+    if (r.status === "rejected") console.error("Superseded checkout session not expired", sessionIds[i]);
+  });
 }
 
 function unavailable() {
@@ -53,7 +101,10 @@ export async function POST(request: NextRequest) {
 
   const result = checkoutInput.safeParse(await request.json().catch(() => null));
   if (!result.success) {
-    return NextResponse.json({ error: "Invalid listing or package" }, { status: 400 });
+    const addressIssue = result.error.issues.some((issue) => issue.path[0] === "address");
+    return NextResponse.json({
+      error: addressIssue ? CHECKOUT_ERRORS.invalid_address.message : "Invalid listing or package",
+    }, { status: 400 });
   }
 
   // Live shop sales stay off until fulfillment and pilot sign-off.
@@ -63,7 +114,10 @@ export async function POST(request: NextRequest) {
   if (!/^\d{1,5}$/.test(feeSetting) || Number(feeSetting) > 10_000) return unavailable();
   const feeBps = Number(feeSetting);
 
-  const { itemId, tier = null, requestId = randomUUID() } = result.data;
+  const {
+    itemId, tier = null, fulfillmentMethod = null, quantity = null, address = null,
+    expectedTotalCents = null, requestId = randomUUID(),
+  } = result.data;
   const { data: item, error: itemError } = await supabase
     .from("nexgigs_shop_items")
     .select("id, title, price, price_basic, price_standard, price_premium, listing_type, seller_id")
@@ -81,9 +135,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "You can't purchase your own listing" }, { status: 400 });
   }
 
-  const quote = quoteListing(item, tier);
+  const quote = quoteListing(item, tier, { fulfillmentMethod, quantity: quantity ?? undefined });
   if (!quote.ok) {
     return NextResponse.json({ error: quote.error }, { status: quote.status });
+  }
+  const sendsToAddress = quote.fulfillmentMethod === "local_delivery" || quote.fulfillmentMethod === "shipping";
+  if (sendsToAddress && !address) {
+    return NextResponse.json({ error: CHECKOUT_ERRORS.address_required.message }, { status: 400 });
   }
 
   const { data: seller, error: sellerError } = await supabase
@@ -121,16 +179,30 @@ export async function POST(request: NextRequest) {
       p_fulfillment_method: quote.fulfillmentMethod,
       p_fee_bps: feeBps,
       p_lines: [quote.line],
+      // Only stored for delivery and shipping; never kept for other methods.
+      p_address: sendsToAddress && address ? toStoredAddress(address) : null,
     });
     if (orderError || !stored) {
       console.error("Shop order could not be saved", orderError?.code ?? "no data");
       return NextResponse.json({ error: "Could not start checkout" }, { status: 500 });
     }
-    const order = stored as StoredOrder;
+    const outcome = stored as StoredOrder;
+    await expireSuperseded(outcome.superseded_session_ids);
+    if (outcome.error !== undefined) {
+      const known = CHECKOUT_ERRORS[outcome.error];
+      if (!known) console.error("Unexpected shop order error", outcome.error);
+      return NextResponse.json({ error: known?.message ?? "Could not start checkout" }, { status: known?.status ?? 500 });
+    }
+    const order = outcome;
     if (!order.matches) {
       return NextResponse.json({
         error: "This checkout request was already used. Refresh the page and try again.",
       }, { status: 409 });
+    }
+
+    if (order.created && expectedTotalCents !== null && order.total_cents !== expectedTotalCents) {
+      await admin.rpc("nexgigs_shop_order_cancel_unstarted", { p_order_id: order.order_id, p_reason: "total_changed" });
+      return startAgain(`The total is now ${formatCents(order.total_cents)}. Refresh the page to check it, then try again.`);
     }
 
     const origin = process.env.SHOP_CHECKOUT_RETURN_ORIGIN || new URL(request.url).origin;
@@ -172,14 +244,17 @@ export async function POST(request: NextRequest) {
         mode: "payment",
         payment_method_types: ["card"],
         client_reference_id: order.order_id,
-        line_items: order.lines.map((line) => ({
-          price_data: {
-            currency: "usd",
-            product_data: { name: lineLabel(line) },
-            unit_amount: line.unit_price_cents,
-          },
-          quantity: line.quantity,
-        })),
+        line_items: [
+          ...order.lines.map((line) => ({
+            price_data: {
+              currency: "usd",
+              product_data: { name: lineLabel(line) },
+              unit_amount: line.unit_price_cents,
+            },
+            quantity: line.quantity,
+          })),
+          ...chargeLines(order),
+        ],
         expires_at: expiresAt,
         success_url: `${orderUrl}?checkout=returned`,
         cancel_url: new URL(`/shop/${item.id}`, origin).href,
@@ -188,6 +263,20 @@ export async function POST(request: NextRequest) {
           ...(order.platform_fee_cents > 0 ? { application_fee_amount: order.platform_fee_cents } : {}),
           transfer_data: { destination: account.id },
           metadata,
+          // Recorded on the payment for the seller's dispute evidence.
+          ...(order.address ? {
+            shipping: {
+              name: order.address.recipient_name,
+              address: {
+                line1: order.address.line1,
+                ...(order.address.line2 ? { line2: order.address.line2 } : {}),
+                city: order.address.city,
+                state: order.address.state,
+                postal_code: order.address.postal_code,
+                country: "US",
+              },
+            },
+          } : {}),
         },
       }, { idempotencyKey: `nexgigs-shop-order-${order.order_id}` });
     } catch (error) {

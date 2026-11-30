@@ -305,7 +305,7 @@ function resultsHeading(count: number, fulfillment: FulfillmentFilter, originLab
   const n = `${count} ${count === 1 ? "listing" : "listings"}`;
   const within = originLabel ? ` within ${radius} mi of ${originLabel}` : "";
   switch (fulfillment) {
-    case "local": return `${n} for pickup or in person${within}`;
+    case "local": return `${n} for pickup, delivery or in person${within}`;
     case "ships": return `${n} that ship`;
     case "online": return `${n} online or digital`;
     default: return originLabel ? `${n}: pickup and in person${within}, plus items that ship or are online` : n;
@@ -328,7 +328,7 @@ function reachLabel(item: ShopResult): string | null {
   const distance = item.distanceMiles !== null ? ` · about ${item.distanceMiles} mi` : "";
   switch (item.reach) {
     case "local":
-      return `${item.listing_type === "product" ? "Pickup or meetup" : "In person"}${city ? ` · ${city}` : ""}${distance}`;
+      return `${item.listing_type === "product" ? "Pickup, delivery or meetup" : "In person"}${city ? ` · ${city}` : ""}${distance}`;
     case "ships":
       return item.shippingPrice ? `Ships · +${money.format(item.shippingPrice)} shipping` : "Ships";
     case "online":

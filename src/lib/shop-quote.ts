@@ -1,11 +1,17 @@
-// Turns a listing row into the order line and fulfillment method a shop order
-// stores. Pure: the database computes totals and fees from this line, and the
-// Stripe session is built from what the database stored.
+// Turns a listing row and the buyer's choices into the order line and
+// fulfillment method a shop order stores. Pure: the database checks the
+// method, stock and address and computes totals and fees from this line, and
+// the Stripe session is built from what the database stored.
 
 export const PACKAGE_TIERS = ["basic", "standard", "premium"] as const;
 export type PackageTier = (typeof PACKAGE_TIERS)[number];
 
-export type FulfillmentMethod = "digital" | "service" | "pickup" | "local_delivery" | "shipping";
+export const PHYSICAL_METHODS = ["pickup", "local_delivery", "shipping"] as const;
+export type PhysicalMethod = (typeof PHYSICAL_METHODS)[number];
+export type FulfillmentMethod = "digital" | "service" | PhysicalMethod;
+
+/** A buyer can order up to this many of a product at once. */
+export const MAX_PRODUCT_QUANTITY = 10;
 
 export interface QuotableListing {
   id: string;
@@ -15,6 +21,11 @@ export interface QuotableListing {
   price_basic?: number | string | null;
   price_standard?: number | string | null;
   price_premium?: number | string | null;
+}
+
+export interface BuyerChoice {
+  fulfillmentMethod?: FulfillmentMethod | null;
+  quantity?: number | null;
 }
 
 export interface OrderLine {
@@ -33,8 +44,7 @@ export type QuoteResult =
 const TITLE_LIMIT = 200;
 const MAX_UNIT_CENTS = 99_999_999;
 
-// Physical products need a pickup, delivery or shipping choice, which arrives
-// with the fulfillment slice. Until then only these types can be bought.
+// Non-product listings have one way to be delivered and are bought singly.
 const METHOD_BY_TYPE: Record<string, FulfillmentMethod> = {
   digital: "digital",
   service: "service",
@@ -57,11 +67,32 @@ export function dollarsToCents(value: number | string | null | undefined): numbe
   return Number(match[1]) * 100 + Number(fraction.slice(0, 2)) + (Number(fraction[2]) >= 5 ? 1 : 0);
 }
 
-export function quoteListing(listing: QuotableListing, tier: PackageTier | null): QuoteResult {
-  const fulfillmentMethod = METHOD_BY_TYPE[listing.listing_type];
-  if (!fulfillmentMethod) {
-    return { ok: false, status: 409, error: "Checkout is unavailable for this listing" };
+function chooseMethod(listingType: string, choice: BuyerChoice):
+  { ok: true; method: FulfillmentMethod; quantity: number } | { ok: false; status: 400 | 409; error: string } {
+  const quantity = choice.quantity ?? 1;
+  if (listingType === "product") {
+    const method = choice.fulfillmentMethod;
+    if (!method || !(PHYSICAL_METHODS as readonly string[]).includes(method)) {
+      return { ok: false, status: 400, error: "Choose pickup, delivery or shipping" };
+    }
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_PRODUCT_QUANTITY) {
+      return { ok: false, status: 400, error: `Choose a quantity from 1 to ${MAX_PRODUCT_QUANTITY}` };
+    }
+    return { ok: true, method, quantity };
   }
+
+  const method = METHOD_BY_TYPE[listingType];
+  if (!method) return { ok: false, status: 409, error: "Checkout is unavailable for this listing" };
+  if (choice.fulfillmentMethod && choice.fulfillmentMethod !== method) {
+    return { ok: false, status: 400, error: "That option isn't offered for this listing" };
+  }
+  if (quantity !== 1) return { ok: false, status: 400, error: "This listing is bought one at a time" };
+  return { ok: true, method, quantity };
+}
+
+export function quoteListing(listing: QuotableListing, tier: PackageTier | null, choice: BuyerChoice = {}): QuoteResult {
+  const chosen = chooseMethod(listing.listing_type, choice);
+  if (!chosen.ok) return chosen;
 
   const unitPriceCents = dollarsToCents(tier ? listing[`price_${tier}`] : listing.price);
   if (unitPriceCents === null || unitPriceCents < 100 || unitPriceCents > MAX_UNIT_CENTS) {
@@ -75,14 +106,14 @@ export function quoteListing(listing: QuotableListing, tier: PackageTier | null)
   const title = listing.title.trim().slice(0, TITLE_LIMIT) || "Shop listing";
   return {
     ok: true,
-    fulfillmentMethod,
+    fulfillmentMethod: chosen.method,
     line: {
       item_id: listing.id,
       title,
       listing_type: listing.listing_type,
       tier,
       unit_price_cents: unitPriceCents,
-      quantity: 1,
+      quantity: chosen.quantity,
     },
   };
 }

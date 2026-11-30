@@ -33,6 +33,8 @@ type AuditAction =
   | "guild.joined"
   | "shop.item_listed"
   | "shop.item_deleted"
+  | "shop.fulfillment_updated"
+  | "shop.pickup_spot_saved"
   | "shop.order_placed"
   | "shop.reward_redeemed"
   | "subscription.upgraded"

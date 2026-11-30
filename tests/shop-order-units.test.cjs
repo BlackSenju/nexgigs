@@ -19,6 +19,16 @@ function load(relativePath) {
 const { dollarsToCents, quoteListing, lineLabel } = load("src/lib/shop-quote.ts");
 const { orderStatusCopy, disputeNote, sellerPayoutCents } = load("src/lib/shop-order-status.ts");
 const { shopActionFromEvent, applyShopStripeEvent } = load("src/lib/shop-order-events.ts");
+const fulfillmentModule = (() => {
+  const quoteModule = load("src/lib/shop-quote.ts");
+  const { outputText } = ts.transpileModule(readFileSync(resolve(__dirname, "..", "src/lib/shop-fulfillment.ts"), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const exports = {};
+  compileFunction(outputText, ["require", "exports"])((name) => (name === "@/lib/shop-quote" ? quoteModule : require(name)), exports);
+  return exports;
+})();
+const { offeredMethods, maxQuantity } = fulfillmentModule;
 
 const ORDER = "a1b2c3d4-0000-4000-8000-000000000001";
 const listing = (overrides = {}) => ({
@@ -42,7 +52,7 @@ test("listing prices become whole cents", () => {
   }
 });
 
-test("quotes take the price from the listing and only cover types that need no shipping yet", () => {
+test("quotes take the price from the listing and the method from its type", () => {
   assert.deepEqual(quoteListing(listing(), null), {
     ok: true, fulfillmentMethod: "service",
     line: { item_id: "item-1", title: "Woodworking lesson", listing_type: "service", tier: null, unit_price_cents: 3000, quantity: 1 },
@@ -51,7 +61,7 @@ test("quotes take the price from the listing and only cover types that need no s
   assert.equal(quoteListing(listing({ listing_type: "digital" }), null).fulfillmentMethod, "digital");
   assert.equal(quoteListing(listing({ listing_type: "experience" }), null).fulfillmentMethod, "service");
 
-  for (const type of ["product", "subscription", "mystery"]) {
+  for (const type of ["subscription", "mystery"]) {
     assert.deepEqual(quoteListing(listing({ listing_type: type }), null),
       { ok: false, status: 409, error: "Checkout is unavailable for this listing" });
   }
@@ -61,6 +71,23 @@ test("quotes take the price from the listing and only cover types that need no s
     assert.equal(result.status, 400);
   }
   assert.equal(quoteListing(listing({ price: "1.00" }), null).line.unit_price_cents, 100, "$1 is the minimum");
+});
+
+test("products need the buyer's method and a quantity from 1 to 10", () => {
+  const product = listing({ listing_type: "product", price: "12.00" });
+  assert.deepEqual(quoteListing(product, null), { ok: false, status: 400, error: "Choose pickup, delivery or shipping" });
+  assert.equal(quoteListing(product, null, { fulfillmentMethod: "digital" }).ok, false);
+  for (const method of ["pickup", "local_delivery", "shipping"]) {
+    const result = quoteListing(product, null, { fulfillmentMethod: method, quantity: 3 });
+    assert.equal(result.fulfillmentMethod, method);
+    assert.equal(result.line.quantity, 3);
+  }
+  for (const quantity of [0, 11, 2.5, -1]) {
+    assert.equal(quoteListing(product, null, { fulfillmentMethod: "pickup", quantity }).ok, false, String(quantity));
+  }
+  assert.equal(quoteListing(listing(), null, { quantity: 2 }).ok, false, "services are bought singly");
+  assert.equal(quoteListing(listing(), null, { fulfillmentMethod: "pickup" }).ok, false);
+  assert.equal(quoteListing(listing(), null, { fulfillmentMethod: "service" }).ok, true);
 });
 
 test("line titles are trimmed and capped for the snapshot", () => {
@@ -252,4 +279,17 @@ test("disputes alert the team, and non-shop events go to the existing handlers",
   const other = deps([]);
   assert.equal(await applyShopStripeEvent(event("customer.subscription.updated", {}), other.deps), "not_shop");
   assert.deepEqual(other.calls.apply, []);
+});
+
+test("a listing offers pickup only once the seller has saved a pickup spot", () => {
+  const item = {
+    listing_type: "product", pickup_enabled: true, local_delivery_enabled: true, delivery_radius_miles: 10,
+    delivery_fee_cents: 500, shipping_enabled: true, shipping_fee_cents: 799, stock_quantity: 4,
+  };
+  assert.deepEqual(offeredMethods(item).map((o) => o.method), ["pickup", "local_delivery", "shipping"]);
+  assert.deepEqual(offeredMethods(item, false).map((o) => o.method), ["local_delivery", "shipping"]);
+  assert.deepEqual(offeredMethods({ ...item, listing_type: "service" }), []);
+  assert.equal(maxQuantity(item), 4);
+  assert.equal(maxQuantity({ ...item, stock_quantity: null }), 10);
+  assert.equal(maxQuantity({ ...item, stock_quantity: 0 }), 0);
 });

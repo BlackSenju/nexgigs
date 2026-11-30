@@ -8,6 +8,7 @@ import {
   type OrderDisputeStatus, type PaymentStatus,
 } from "@/lib/shop-order-status";
 import { StatusRefresh } from "./status-refresh";
+import { AddressBlock, type AddressLike } from "./address-block";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,8 @@ interface OrderRow {
   checkout_expires_at: string;
   fulfillment_method: string;
   subtotal_cents: number;
+  shipping_cents: number;
+  delivery_cents: number;
   total_cents: number;
   platform_fee_cents: number;
   refunded_cents: number;
@@ -47,7 +50,10 @@ interface OrderRow {
   lines: { id: string; item_id: string | null; title: string; tier: string | null; quantity: number; line_total_cents: number }[];
   buyer: Person | null;
   seller: Person | null;
+  address: (AddressLike & { recipient_name: string }) | null;
 }
+
+interface PickupSpot extends AddressLike { instructions: string | null }
 
 function displayName(person: Person | null, fallback: string) {
   if (!person?.first_name) return fallback;
@@ -71,8 +77,9 @@ export default async function OrderPage({ params, searchParams }: {
     .from("nexgigs_shop_orders")
     .select(`
       id, buyer_id, seller_id, payment_status, dispute_status, needs_review, checkout_expires_at, fulfillment_method,
-      subtotal_cents, total_cents, platform_fee_cents, refunded_cents, created_at, paid_at,
+      subtotal_cents, shipping_cents, delivery_cents, total_cents, platform_fee_cents, refunded_cents, created_at, paid_at,
       lines:nexgigs_shop_order_lines(id, item_id, title, tier, quantity, line_total_cents),
+      address:nexgigs_shop_order_addresses(recipient_name, line1, line2, city, state, postal_code),
       buyer:nexgigs_profiles!buyer_id(first_name, last_initial),
       seller:nexgigs_profiles!seller_id(id, first_name, last_initial)
     `)
@@ -89,6 +96,19 @@ export default async function OrderPage({ params, searchParams }: {
   const dispute = disputeNote(order.dispute_status);
   const payout = role === "seller" ? sellerPayoutCents(order) : null;
   const returned = searchParams.checkout === "returned" && status.pending;
+
+  // The seller always sees their own spot; the buyer only once paid. The
+  // function decides, so the spot never reaches this page otherwise.
+  let pickupSpot: PickupSpot | null = null;
+  if (order.fulfillment_method === "pickup") {
+    const { data: spot, error: spotError } = await supabase.rpc("nexgigs_shop_order_pickup_spot", { p_order_id: order.id });
+    if (spotError) console.error("Pickup spot could not be loaded", order.id, spotError.code);
+    pickupSpot = (spot as PickupSpot | null) ?? null;
+  }
+  const charges = [
+    ["Shipping", order.shipping_cents],
+    ["Local delivery", order.delivery_cents],
+  ].filter(([, cents]) => Number(cents) > 0) as [string, number][];
 
   return (
     <div className="mx-auto max-w-lg space-y-6 px-4 py-6">
@@ -130,6 +150,16 @@ export default async function OrderPage({ params, searchParams }: {
           ))}
         </ul>
         <dl className="space-y-1 border-t border-line px-4 py-3 text-sm">
+          {charges.length > 0 && (
+            <div className="flex justify-between text-zinc-400">
+              <dt>Items</dt><dd className="tabular-nums">{formatCents(order.subtotal_cents)}</dd>
+            </div>
+          )}
+          {charges.map(([label, cents]) => (
+            <div key={label} className="flex justify-between text-zinc-400">
+              <dt>{label}</dt><dd className="tabular-nums">{formatCents(cents)}</dd>
+            </div>
+          ))}
           <div className="flex justify-between font-semibold">
             <dt>Total</dt><dd className="tabular-nums">{formatCents(order.total_cents)}</dd>
           </div>
@@ -150,6 +180,29 @@ export default async function OrderPage({ params, searchParams }: {
           )}
         </dl>
       </section>
+
+      {order.address && (
+        <AddressBlock
+          heading={order.fulfillment_method === "shipping" ? "Ship to" : "Deliver to"}
+          name={order.address.recipient_name}
+          address={order.address}
+        />
+      )}
+      {order.fulfillment_method === "pickup" && ["awaiting_payment", "paid", "partially_refunded"].includes(order.payment_status) && (
+        pickupSpot ? (
+          <AddressBlock
+            heading={role === "seller" ? "Your pickup spot" : "Pickup spot"}
+            address={pickupSpot}
+            note={pickupSpot.instructions}
+          />
+        ) : (
+          <p className="rounded-xl border border-line bg-card p-4 text-sm text-zinc-400">
+            {role === "buyer" && (!order.paid_at || order.needs_review)
+              ? "The pickup spot is shown here once your payment is confirmed."
+              : `Message ${role === "buyer" ? otherParty : "the buyer"} to agree where to meet.`}
+          </p>
+        )
+      )}
 
       <p className="text-sm text-zinc-400">
         {role === "buyer" ? (

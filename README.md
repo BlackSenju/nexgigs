@@ -18,6 +18,7 @@ The checked-in SQL contains incremental migrations. A blank Supabase project als
 | `/shop`, `/shop/[id]`, `/shop/sell` | Browse, view, and create listings |
 | `/shop/seller/[id]`, `/store/[slug]` | Seller profile and branded storefront |
 | `/orders/[id]` | Shop order status for its buyer, and for its seller once paid |
+| `/shop/[id]/fulfillment` | A seller's pickup, delivery, shipping and stock settings for one product |
 | `/saved`, `/notifications` | Saved gigs and listings, recent updates, and browser alert settings |
 | `/dashboard/storefront`, `/business` | Storefront editor and business tools |
 | `/api/stripe/connect`, `/api/stripe/webhook` | Payout onboarding and Stripe events |
@@ -35,7 +36,7 @@ The production build fetches Inter and generates PWA worker files in `public/`. 
 
 ## Shop payments
 
-The current shop checkout accepts Stripe test keys for existing digital, service, and experience listings. Use a test connected account created through NexGigs onboarding, with transfers and payouts enabled. Set `SHOP_CHECKOUT_RETURN_ORIGIN` for a preview server. Local checkout returns to `http://localhost:3000` by default.
+The current shop checkout accepts Stripe test keys for digital, service and experience listings, and for products with pickup, local delivery or shipping turned on. Use a test connected account created through NexGigs onboarding, with transfers and payouts enabled. Set `SHOP_CHECKOUT_RETURN_ORIGIN` for a preview server. Local checkout returns to `http://localhost:3000` by default.
 
 Set `SHOP_MARKETPLACE_FEE_BPS` to configure the proposed marketplace fee. The test default is 1,000 basis points, or 10%.
 
@@ -60,7 +61,23 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook --events checkout.s
 
 Pay with card `4242 4242 4242 4242`, then refund from the Stripe dashboard. Run `stripe events resend <event id>` and the order should not change again. Card `4000 0000 0000 0259` opens a dispute. Hosted webhook endpoints need the same event list.
 
-Still to come: pickup, local delivery, shipping, private addresses and stock (physical products stay unbuyable until then); a seller order list and refunds inside NexGigs; and sales tax, which is not collected (`tax_cents` stays 0 until a tax approach is approved).
+### Pickup, delivery and shipping
+
+The [fulfillment migration](supabase/migrations/20261203000000_shop_fulfillment.sql) gives each product its own settings, edited at `/shop/[id]/fulfillment`. The buyer picks a method and a quantity from 1 to 10, and sees the total before paying. The database checks each choice while it holds a lock on the listing:
+
+| Method | Rule |
+| --- | --- |
+| Pickup | The seller's private pickup spot. The buyer sees it on the order page only once paid, and not while the payment is under review, after a full refund or a lost dispute. The listing shows only the seller's city, and offers pickup only once a spot is saved. |
+| Local delivery | The buyer's ZIP centre, or their city if the ZIP is unknown, must be within the listing's radius (1 to 50 miles) of the seller's city centre. Centre to centre, so an address near the edge can land slightly over or under. The seller delivers. |
+| Shipping | One flat rate per order, to the 50 states and DC. The seller ships. |
+
+Delivery and shipping addresses are stored apart from the order. Only the buyer can read one, and the seller while the order is paid (not under review or fully refunded). The NexGigs fee is charged on the item price, not on delivery or shipping.
+
+Stock is optional per listing. Checkout holds the units, and returns them if the payment fails, the checkout expires or the order is cancelled. Units held by a checkout with no Stripe event go back 10 minutes after its expiry, the next time someone tries to buy. A new checkout for the same item cancels the buyer's earlier unpaid ones and expires their Stripe sessions, so changing the quantity doesn't hold stock twice. If the total changed since the page loaded (the seller edited a price or fee), the new order is cancelled and the buyer is asked to refresh. Refunds don't restock. A payment that arrives after its checkout closed takes the units again, or flags the order for review if they were sold meanwhile.
+
+Existing product listings keep their wizard choice. "Local Pickup", "Meetup" and "Ship or Meetup" allow pickup; "Shipping" and "Ship or Meetup" allow shipping. Their sellers still need to save a pickup spot before pickup can be bought.
+
+Still to come: a seller order list, tracking numbers, buyer order history and refunds inside NexGigs; and sales tax, which is not collected (`tax_cents` stays 0 until a tax approach is approved).
 
 ## Design and return visits
 

@@ -14,6 +14,7 @@ export interface OrderStatusInput {
   checkout_expires_at: string;
   total_cents: number;
   refunded_cents: number;
+  fulfillment_method?: string;
 }
 
 export interface OrderStatusCopy {
@@ -28,6 +29,29 @@ const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD
 export const formatCents = (cents: number) => money.format(cents / 100);
 
 const NO_PAYMENT = "No payment was taken.";
+
+/** What happens next once an order is paid, for each way it can be fulfilled. */
+function paidDetail(method: string | undefined, role: OrderRole, otherParty: string): string {
+  const buyer = role === "buyer";
+  switch (method) {
+    case "pickup":
+      return buyer
+        ? `Collect it from ${otherParty}'s pickup spot below. Message them to agree a time.`
+        : `${otherParty} will collect it from your pickup spot. Message them to agree a time.`;
+    case "local_delivery":
+      return buyer
+        ? `${otherParty} delivers it to the address below and will be in touch about timing.`
+        : `Deliver it to the address below. Message ${otherParty} to agree a time.`;
+    case "shipping":
+      return buyer
+        ? `${otherParty} ships it to the address below.`
+        : `Ship it to the address below, then send ${otherParty} the tracking number in Messages.`;
+    default:
+      return buyer
+        ? `${otherParty} can see your order now.`
+        : `Deliver this order to ${otherParty} as your listing describes. Use Messages if you need details from them.`;
+  }
+}
 
 export function orderStatusCopy(
   order: OrderStatusInput, role: OrderRole, otherParty: string, now = Date.now(),
@@ -55,9 +79,7 @@ export function orderStatusCopy(
     case "paid":
       return {
         label: "Paid",
-        detail: role === "buyer"
-          ? `${otherParty} can see your order now.`
-          : `Deliver this order to ${otherParty} as your listing describes. Use Messages if you need details from them.`,
+        detail: paidDetail(order.fulfillment_method, role, otherParty),
         tone: "success",
         pending: false,
       };
