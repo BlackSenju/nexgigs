@@ -1,11 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyWebhookSignature } from "@/lib/stripe";
+import { stripe, verifyWebhookSignature } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
+import { sendNotification } from "@/lib/notifications";
+import { applyShopStripeEvent, type ShopEventDeps } from "@/lib/shop-order-events";
 import type Stripe from "stripe";
 
 export const runtime = "nodejs";
+
+function shopEventDeps(supabase: ReturnType<typeof createAdminClient>): ShopEventDeps {
+  return {
+    applyEvent: async (args) => supabase.rpc("nexgigs_shop_order_apply_stripe_event", args),
+    retrievePaymentIntentMetadata: async (id) => (await stripe.paymentIntents.retrieve(id)).metadata ?? null,
+    orderTitle: async (orderId) => {
+      const { data } = await supabase.from("nexgigs_shop_order_lines")
+        .select("title").eq("order_id", orderId).limit(1).maybeSingle();
+      return data?.title ?? null;
+    },
+    notify: sendNotification,
+    alert: (message) => notifyDiscord("security_alert", { message, user: "system" }),
+  };
+}
 
 // Disable body parsing — Stripe needs the raw body for signature verification
 export async function POST(request: NextRequest) {
@@ -31,6 +47,15 @@ export async function POST(request: NextRequest) {
   const supabase = createAdminClient();
 
   try {
+    // Shop orders first: the ledger records each event once and may ask for
+    // a refund or dispute to be resent until its payment is recorded. Shop
+    // events stop here so resent ones repeat no alerts or audit rows below.
+    const shop = await applyShopStripeEvent(event, shopEventDeps(supabase));
+    if (shop === "retry") {
+      return NextResponse.json({ error: "Shop order payment not recorded yet" }, { status: 503 });
+    }
+    if (shop === "handled") return NextResponse.json({ received: true });
+
     switch (event.type) {
       // Connect account updates
       case "account.updated": {
@@ -93,6 +118,8 @@ export async function POST(request: NextRequest) {
       case "payment_intent.payment_failed": {
         const pi = event.data.object as Stripe.PaymentIntent;
         const posterId = pi.metadata?.nexgigs_poster_id;
+        // A declined shop card just leaves its checkout open; not a job alert.
+        if (pi.metadata?.nexgigs_type === "shop_purchase") break;
 
         await notifyDiscord("security_alert", {
           message: `Payment failed for job ${pi.metadata?.nexgigs_job_id ?? "unknown"}`,

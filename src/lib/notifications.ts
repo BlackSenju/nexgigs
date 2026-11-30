@@ -21,7 +21,7 @@ export async function sendNotification(input: {
     is_read: false,
   });
   if (error) throw error;
-  if (!["application", "hired", "system"].includes(input.type)) return;
+  if (!["application", "hired", "order", "system"].includes(input.type)) return;
 
   const { data: subscriptions } = await admin.from("nexgigs_push_subscriptions")
     .select("endpoint, p256dh_key, auth_key")

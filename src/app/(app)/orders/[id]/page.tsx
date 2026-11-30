@@ -1,0 +1,169 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Receipt } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
+import {
+  disputeNote, formatCents, orderStatusCopy, sellerPayoutCents,
+  type OrderDisputeStatus, type PaymentStatus,
+} from "@/lib/shop-order-status";
+import { StatusRefresh } from "./status-refresh";
+
+export const dynamic = "force-dynamic";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const TONES = {
+  pending: "border-zinc-700 text-zinc-200",
+  success: "border-emerald-700/60 text-emerald-300",
+  neutral: "border-zinc-700 text-zinc-300",
+  warning: "border-brand-red/50 text-brand-red",
+} as const;
+
+const METHOD_LABELS: Record<string, string> = {
+  digital: "Digital delivery",
+  service: "Service",
+  pickup: "Pickup",
+  local_delivery: "Local delivery",
+  shipping: "Shipping",
+};
+
+interface Person { id?: string; first_name: string | null; last_initial: string | null }
+interface OrderRow {
+  id: string;
+  buyer_id: string;
+  seller_id: string;
+  payment_status: PaymentStatus;
+  dispute_status: OrderDisputeStatus;
+  needs_review: boolean;
+  checkout_expires_at: string;
+  fulfillment_method: string;
+  subtotal_cents: number;
+  total_cents: number;
+  platform_fee_cents: number;
+  refunded_cents: number;
+  created_at: string;
+  paid_at: string | null;
+  lines: { id: string; item_id: string | null; title: string; tier: string | null; quantity: number; line_total_cents: number }[];
+  buyer: Person | null;
+  seller: Person | null;
+}
+
+function displayName(person: Person | null, fallback: string) {
+  if (!person?.first_name) return fallback;
+  return person.last_initial ? `${person.first_name} ${person.last_initial}.` : person.first_name;
+}
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
+
+export default async function OrderPage({ params, searchParams }: {
+  params: { id: string };
+  searchParams: { checkout?: string };
+}) {
+  if (!UUID.test(params.id)) notFound();
+
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  // RLS returns the order only to its buyer, or to its seller once paid.
+  const { data, error } = await supabase
+    .from("nexgigs_shop_orders")
+    .select(`
+      id, buyer_id, seller_id, payment_status, dispute_status, needs_review, checkout_expires_at, fulfillment_method,
+      subtotal_cents, total_cents, platform_fee_cents, refunded_cents, created_at, paid_at,
+      lines:nexgigs_shop_order_lines(id, item_id, title, tier, quantity, line_total_cents),
+      buyer:nexgigs_profiles!buyer_id(first_name, last_initial),
+      seller:nexgigs_profiles!seller_id(id, first_name, last_initial)
+    `)
+    .eq("id", params.id)
+    .maybeSingle();
+
+  if (error) throw new Error("Could not load this order");
+  if (!data) notFound();
+
+  const order = data as unknown as OrderRow;
+  const role = order.buyer_id === user.id ? "buyer" : "seller";
+  const otherParty = role === "buyer" ? displayName(order.seller, "The seller") : displayName(order.buyer, "the buyer");
+  const status = orderStatusCopy(order, role, otherParty);
+  const dispute = disputeNote(order.dispute_status);
+  const payout = role === "seller" ? sellerPayoutCents(order) : null;
+  const returned = searchParams.checkout === "returned" && status.pending;
+
+  return (
+    <div className="mx-auto max-w-lg space-y-6 px-4 py-6">
+      <header>
+        <p className="flex items-center gap-2 text-sm text-zinc-400">
+          <Receipt aria-hidden="true" className="h-4 w-4" />
+          {role === "buyer" ? "Your order" : "Order from your shop"} · {dateFormatter.format(new Date(order.created_at))}
+        </p>
+        <h1 className="page-title mt-1">Order {order.id.slice(0, 8).toUpperCase()}</h1>
+      </header>
+
+      <section role="status" aria-live="polite" className={cn("rounded-xl border p-4", TONES[status.tone])}>
+        <p className="font-semibold">{returned ? "Thanks — Stripe is confirming your payment" : status.label}</p>
+        <p className="mt-1 text-sm text-zinc-300">{status.detail}</p>
+        {dispute && <p className="mt-2 text-sm text-zinc-300">{dispute}</p>}
+      </section>
+      {status.pending && <StatusRefresh />}
+
+      <section aria-labelledby="order-items" className="rounded-xl border border-line bg-card">
+        <h2 id="order-items" className="border-b border-line px-4 py-3 text-sm font-semibold">
+          {METHOD_LABELS[order.fulfillment_method] ?? "Order"} from {role === "buyer" ? otherParty : "your shop"}
+        </h2>
+        <ul className="divide-y divide-line">
+          {order.lines.map((line) => (
+            <li key={line.id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
+              <div className="min-w-0">
+                {line.item_id ? (
+                  <Link href={`/shop/${line.item_id}`} className="break-words font-medium hover:underline">{line.title}</Link>
+                ) : (
+                  <span className="break-words font-medium">{line.title}</span>
+                )}
+                <p className="mt-0.5 text-zinc-400">
+                  {[line.tier && `${line.tier[0].toUpperCase()}${line.tier.slice(1)} package`, `Qty ${line.quantity}`]
+                    .filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              <span className="shrink-0 tabular-nums">{formatCents(line.line_total_cents)}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className="space-y-1 border-t border-line px-4 py-3 text-sm">
+          <div className="flex justify-between font-semibold">
+            <dt>Total</dt><dd className="tabular-nums">{formatCents(order.total_cents)}</dd>
+          </div>
+          {order.refunded_cents > 0 && (
+            <div className="flex justify-between text-zinc-400">
+              <dt>Refunded</dt><dd className="tabular-nums">−{formatCents(order.refunded_cents)}</dd>
+            </div>
+          )}
+          {role === "seller" && (
+            <div className="flex justify-between text-zinc-400">
+              <dt>NexGigs fee</dt><dd className="tabular-nums">{formatCents(order.platform_fee_cents)}</dd>
+            </div>
+          )}
+          {payout !== null && (
+            <div className="flex justify-between text-zinc-400">
+              <dt>Your share, paid out by Stripe</dt><dd className="tabular-nums">{formatCents(payout)}</dd>
+            </div>
+          )}
+        </dl>
+      </section>
+
+      <p className="text-sm text-zinc-400">
+        {role === "buyer" ? (
+          <>Questions about this order? Message {otherParty} from{" "}
+            <Link href="/messages" className="text-brand-accent hover:underline">Messages</Link>.
+            {order.seller?.id && (
+              <> You can also see <Link href={`/shop/seller/${order.seller.id}`} className="text-brand-accent hover:underline">their other listings</Link>.</>
+            )}
+          </>
+        ) : (
+          <>If the buyer asks for a refund, contact{" "}
+            <Link href="/support" className="text-brand-accent hover:underline">NexGigs support</Link>: refunds for shop orders are issued by NexGigs.</>
+        )}
+      </p>
+    </div>
+  );
+}

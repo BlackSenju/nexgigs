@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { BackButton } from "@/components/ui/back-button";
@@ -86,6 +86,17 @@ function ShopItemPageInner() {
   const [shareCopied, setShareCopied] = useState(false);
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
+  // One ID per checkout attempt, so a double click or a retried request
+  // reopens the same order. A new package or a server error starts afresh.
+  const checkoutRequest = useRef<{ tier: string | null; id: string } | null>(null);
+
+  // Coming back from Stripe with the browser's back button restores this page
+  // from cache with the button still "Processing..."; make it usable again.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) setBuying(false); };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -382,16 +393,22 @@ function ShopItemPageInner() {
               onClick={async () => {
                 setBuying(true);
                 setBuyError(null);
+                if (checkoutRequest.current?.tier !== selectedTier) {
+                  checkoutRequest.current = { tier: selectedTier, id: crypto.randomUUID() };
+                }
                 try {
                   const res = await fetch("/api/stripe/shop-checkout", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ itemId: item.id, tier: selectedTier }),
+                    body: JSON.stringify({ itemId: item.id, tier: selectedTier, requestId: checkoutRequest.current.id }),
                   });
                   const data = await res.json();
                   if (data.url) {
+                    // This attempt is done; a later click starts a new checkout.
+                    checkoutRequest.current = null;
                     window.location.href = data.url;
                   } else {
+                    checkoutRequest.current = null;
                     setBuyError(data.error || "Failed to start checkout");
                     setBuying(false);
                   }
