@@ -14,7 +14,7 @@ export const SUBSCRIPTION_TIERS = {
       "Priority placement in search",
       "Instant job alerts",
       "Unlimited portfolio",
-      "2% commission (save 33%)",
+      "3% commission (save 40%)",
       "1 boost per month",
     ],
   },
@@ -26,7 +26,7 @@ export const SUBSCRIPTION_TIERS = {
     commission: 0.01,
     features: [
       "Top placement in all searches",
-      "0% commission (keep everything)",
+      "1% commission (keep 99%)",
       "Elite badge on profile",
       "3 boosts per month",
       "Shop Pro features free",

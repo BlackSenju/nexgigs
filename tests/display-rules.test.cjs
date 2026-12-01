@@ -245,3 +245,16 @@ test("near-me order goes by distance band, not exact miles, with unknown locatio
   assert.equal(bands.distanceBandIndex(0.5), 0);
   assert.equal(bands.distanceBandIndex(500), 6);
 });
+
+// ── Plan copy matches what is charged ───────────────────────────────────────
+
+test("each plan's commission line states the rate the plan actually charges", () => {
+  const { SUBSCRIPTION_TIERS } = load("src/lib/subscription-config.ts");
+  for (const key of ["pro", "elite"]) {
+    const tier = SUBSCRIPTION_TIERS[key];
+    const line = tier.features.find((feature) => /commission/i.test(feature));
+    assert.ok(line, `${key} has a commission line`);
+    const stated = Number(/(\d+(?:\.\d+)?)%\s+commission/.exec(line)[1]);
+    assert.equal(stated, Math.round(tier.commission * 1000) / 10, `${key}: "${line}" vs ${tier.commission}`);
+  }
+});
