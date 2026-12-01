@@ -38,3 +38,7 @@ next-env.d.ts
 
 # Supabase CLI working files
 supabase/.temp/
+
+# Playwright
+e2e/.results/
+playwright-report/

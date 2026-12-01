@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "e2e": "playwright test --project=guest-desktop --project=guest-phone",
+    "e2e:journeys": "playwright test --project=journeys"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.85.0",
@@ -35,6 +37,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.65.1",
     "@types/mapbox-gl": "^3.4.1",
     "@types/node": "^20",
     "@types/react": "^18",
