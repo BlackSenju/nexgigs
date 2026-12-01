@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { calculateDistance } from "@/lib/distance";
 import { DemandAlerts } from "@/components/jobs/demand-alerts";
+import { SERVICE_CATEGORIES } from "@/lib/constants";
+import { sanitizeOrSearch } from "@/lib/postgrest";
 
 const JobMap = lazy(() =>
   import("@/components/jobs/job-map").then((mod) => ({ default: mod.JobMap }))
@@ -48,10 +50,10 @@ export default function JobFeedPage() {
     if (selectedCategory !== "All") {
       query = query.eq("category", selectedCategory);
     }
-    if (searchQuery) {
-      query = query.or(
-        `title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`
-      );
+    // Strip characters that mean something in a filter, so "paint (interior)" searches as text.
+    const safeSearch = sanitizeOrSearch(searchQuery);
+    if (safeSearch) {
+      query = query.or(`title.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%`);
     }
 
     const { data } = await query;
@@ -117,6 +119,15 @@ export default function JobFeedPage() {
   useEffect(() => {
     fetchJobs();
   }, [fetchJobs]);
+
+  // The home page links here with ?q= and ?category=.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q")?.trim().slice(0, 100);
+    const category = params.get("category");
+    if (q) setSearchQuery(q);
+    if (category && SERVICE_CATEGORIES.some(({ name }) => name === category)) setSelectedCategory(category);
+  }, []);
 
   // Load user's city from profile
   useEffect(() => {

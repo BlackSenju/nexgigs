@@ -6,6 +6,9 @@ export const BRAND = {
   red: "#FF1A1A",
 } as const;
 
+/** The city NexGigs launched in; used where a visitor's own city isn't known. */
+export const HOME_CITY = "Milwaukee";
+
 export const SERVICE_CATEGORIES = [
   { name: "Home & Yard", slug: "home-yard", icon: "Home" },
   { name: "Personal Errands", slug: "personal-errands", icon: "ShoppingBag" },

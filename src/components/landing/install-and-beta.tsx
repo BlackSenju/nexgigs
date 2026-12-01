@@ -73,20 +73,18 @@ export function InstallAndBeta() {
   if (isStandalone) return null;
 
   return (
-    <section id="install" className="px-5 py-12 sm:px-8 sm:py-16">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-6">
-          <h2 className="page-title">
-            NexGigs on your phone
-          </h2>
+    <section id="install" className="border-t border-line px-4 py-12 sm:px-8 sm:py-14">
+      <div className="mx-auto max-w-page">
+        <div className="mb-5">
+          <h2 className="section-title">NexGigs on your phone</h2>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
           {/* Install PWA Card */}
-          <div className="rounded-xl border border-line bg-card p-5 sm:p-6">
+          <div className="rounded-card border border-line bg-card p-5 shadow-card sm:p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center">
-                <Download className="w-6 h-6 text-brand-orange" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-control border border-line bg-surface-raised">
+                <Download className="h-5 w-5 text-fg-muted" />
               </div>
               <div>
                 <h3 className="text-base font-semibold text-white">Install the web app</h3>
@@ -97,6 +95,7 @@ export function InstallAndBeta() {
             </p>
             <Button
               onClick={handleInstall}
+              variant="outline"
               className="w-full"
               disabled={!installPrompt && !isIOS && !isAndroid}
             >
@@ -104,17 +103,17 @@ export function InstallAndBeta() {
               {isIOS ? "How to Install on iOS" : "Install NexGigs"}
             </Button>
             {!installPrompt && !isIOS && !isAndroid && (
-              <p className="text-[10px] text-zinc-600 text-center mt-2">
+              <p className="mt-2 text-center text-xs text-fg-subtle">
                 Open this page on your phone to install
               </p>
             )}
           </div>
 
           {/* Beta Tester Card */}
-          <div className="rounded-xl border border-line bg-card p-5 sm:p-6">
+          <div className="rounded-card border border-line bg-card p-5 shadow-card sm:p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center">
-                <Smartphone className="w-6 h-6 text-brand-orange" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-control border border-line bg-surface-raised">
+                <Smartphone className="h-5 w-5 text-fg-muted" />
               </div>
               <div>
                 <h3 className="text-base font-semibold text-white">Android beta</h3>
@@ -144,7 +143,7 @@ export function InstallAndBeta() {
                 {message?.type === "error" && (
                   <p className="text-xs text-brand-red">{message.text}</p>
                 )}
-                <Button type="submit" className="w-full" disabled={submitting}>
+                <Button type="submit" variant="outline" className="w-full" disabled={submitting}>
                   {submitting ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -154,7 +153,7 @@ export function InstallAndBeta() {
                     "Join Beta Testers"
                   )}
                 </Button>
-                <p className="text-[10px] text-zinc-500 text-center">
+                <p className="text-center text-xs text-fg-subtle">
                   Android users only. We&apos;ll email you the Play Store link when testing opens.
                 </p>
               </form>
