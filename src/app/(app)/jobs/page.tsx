@@ -51,6 +51,8 @@ function GigFeed() {
   const [locating, setLocating] = useState(false);
   const [locationNote, setLocationNote] = useState<string | null>(null);
   const requestId = useRef(0);
+  // Bumped by "Try again" so the search below runs again with the same filters.
+  const [attempt, setAttempt] = useState(0);
 
   const nearest = wantsNear && coords !== null;
   useEffect(() => setSearchText(q), [q]);
@@ -84,7 +86,7 @@ function GigFeed() {
       setError("We couldn't load gigs. Try again.");
       setLoading(false);
     });
-  }, [q, category, nearest, coords]);
+  }, [q, category, nearest, coords, attempt]);
 
   function submitSearch(event: React.FormEvent) {
     event.preventDefault();
@@ -223,7 +225,7 @@ function GigFeed() {
       )}
 
       {loading ? <GigListSkeleton /> : error ? (
-        <Notice tone="danger" action={<Button variant="outline" size="sm" onClick={() => router.refresh()}>Try again</Button>}>
+        <Notice tone="danger" action={<Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}>
           {error}
         </Notice>
       ) : gigs.length > 0 ? (
