@@ -17,11 +17,8 @@ export async function POST() {
     return apiError("not_authenticated", "Not authenticated");
   }
 
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("first_name, last_initial, identity_verified, persona_inquiry_id")
-    .eq("id", user.id)
-    .single();
+  // The inquiry id is a private column: a member reads their own through nexgigs_my_profile().
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   if (!profile) {
     return apiError("not_found", "Profile not found");

@@ -11,6 +11,7 @@ import { sendEmail, newApplicationEmail, jobPostedEmail } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sanitizeOrSearch, sanitizeIlike, clampLimit } from "@/lib/postgrest";
 import { safeError } from "@/lib/safe-error";
+import { GIG_PUBLIC_COLUMNS } from "@/lib/gig-feed";
 
 export async function getJobs(filters?: {
   category?: string;
@@ -23,7 +24,7 @@ export async function getJobs(filters?: {
   let query = supabase
     .from("nexgigs_jobs")
     .select(`
-      *,
+      ${GIG_PUBLIC_COLUMNS},
       poster:nexgigs_profiles!poster_id(
         first_name,
         last_initial,
@@ -61,10 +62,10 @@ export async function getJobs(filters?: {
 export async function getJobById(jobId: string) {
   const supabase = createClient();
 
-  const { data: job, error } = await supabase
+  const { data: row, error } = await supabase
     .from("nexgigs_jobs")
     .select(`
-      *,
+      ${GIG_PUBLIC_COLUMNS},
       poster:nexgigs_profiles!poster_id(
         id,
         first_name,
@@ -82,6 +83,8 @@ export async function getJobById(jobId: string) {
     .single();
 
   if (error) return { job: null, error: safeError("jobs.getJobById", error, "We couldn't load that. Please try again.") };
+  // The column list is built at run time, so the row type is stated here.
+  const job = row as unknown as Record<string, unknown> & { poster_id: string | null };
 
   // View tracking is now handled by trackJobView() in analytics.ts
   // Called from the client-side job detail page component
@@ -205,7 +208,8 @@ export async function createJob(input: {
       is_team_job: (input.teamSizeNeeded ?? 1) > 1,
       start_date: input.startDate,
     })
-    .select()
+    // Only the id: the row's location columns can't be read back by a session.
+    .select("id")
     .single();
 
   if (error) return { error: safeError("jobs.createJob", error, "We couldn't save that. Please try again.") };
@@ -451,7 +455,7 @@ export async function getMyGigs() {
     .from("nexgigs_hired_jobs")
     .select(`
       *,
-      job:nexgigs_jobs(*),
+      job:nexgigs_jobs(${GIG_PUBLIC_COLUMNS}),
       poster:nexgigs_profiles!poster_id(first_name, last_initial)
     `)
     .eq("gigger_id", user.id)
@@ -462,7 +466,7 @@ export async function getMyGigs() {
     .from("nexgigs_applications")
     .select(`
       *,
-      job:nexgigs_jobs(*)
+      job:nexgigs_jobs(${GIG_PUBLIC_COLUMNS})
     `)
     .eq("gigger_id", user.id)
     .eq("status", "pending");
@@ -472,7 +476,7 @@ export async function getMyGigs() {
     .from("nexgigs_hired_jobs")
     .select(`
       *,
-      job:nexgigs_jobs(*),
+      job:nexgigs_jobs(${GIG_PUBLIC_COLUMNS}),
       poster:nexgigs_profiles!poster_id(first_name, last_initial)
     `)
     .eq("gigger_id", user.id)
@@ -481,7 +485,7 @@ export async function getMyGigs() {
   // Jobs I posted (exclude soft-deleted)
   const { data: posted } = await supabase
     .from("nexgigs_jobs")
-    .select("*, applications:nexgigs_applications(count)")
+    .select(`${GIG_PUBLIC_COLUMNS}, applications:nexgigs_applications(count)`)
     .eq("poster_id", user.id)
     .neq("status", "cancelled")
     .order("created_at", { ascending: false });

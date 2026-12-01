@@ -1,7 +1,17 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { calculateDistance } from "@/lib/distance";
+import { distanceBand, distanceBandIndex } from "@/lib/distance-band";
+import { milesBetween } from "@/lib/gig-feed";
+import { gigAreas, memberAreas } from "@/lib/private-location";
+import { withinLimits } from "@/lib/request-limits";
+
+/**
+ * Points for closeness, by distance band (nearest first), never by miles.
+ * The score is returned to the poster, so anything finer than the band shown
+ * would hand back the distance the band is there to hide.
+ */
+const BAND_POINTS = [20, 16, 12, 6] as const;
 
 interface MatchResult {
   id: string;
@@ -14,7 +24,8 @@ interface MatchResult {
   gigs_completed: number;
   average_rating: number;
   total_ratings: number;
-  distance: number | null;
+  /** "1–3 mi" and the like, between approximate areas; null when either is unknown. */
+  distanceBand: string | null;
   matchScore: number;
   matchType: "best" | "rising_star" | "new_nearby";
   matchReason: string;
@@ -31,11 +42,18 @@ export async function findInstantMatches(
 
   if (!user) return { matches: [], error: "Not authenticated" };
 
+  // Each lookup compares the gig's area with members' saved areas. Capped so
+  // it can't be repeated from many made-up gigs to narrow down where a
+  // member lives.
+  if (!(await withinLimits([["instantMatchPerUser", user.id]]))) {
+    return { matches: [], error: "Too many match searches. Wait a few minutes and try again." };
+  }
+
   // Get the job details
   const { data: job } = await supabase
     .from("nexgigs_jobs")
     .select(
-      "id, category, city, state, latitude, longitude, poster_id, title"
+      "id, category, city, state, poster_id, title"
     )
     .eq("id", jobId)
     .single();
@@ -91,7 +109,7 @@ export async function findInstantMatches(
       supabase
         .from("nexgigs_profiles")
         .select(
-          "id, first_name, last_initial, avatar_url, city, state, bio, latitude, longitude, created_at"
+          "id, first_name, last_initial, avatar_url, city, state, bio, created_at"
         )
         .in("id", candidateIds),
       supabase
@@ -103,6 +121,12 @@ export async function findInstantMatches(
         .select("user_id, average_rating, total_ratings")
         .in("user_id", candidateIds),
     ]);
+
+  // Where the gig and each candidate are, as approximate areas only. A poster
+  // could otherwise post gigs in several places and work out where a
+  // candidate lives from how the exact distance changes.
+  const [jobAreas, candidateAreas] = await Promise.all([gigAreas([job.id]), memberAreas(candidateIds)]);
+  const jobArea = jobAreas.get(job.id) ?? null;
 
   // Check active job counts (no monopoly)
   const { data: activeJobs } = await supabase
@@ -134,21 +158,10 @@ export async function findInstantMatches(
     const totalRatings = rating?.total_ratings ?? 0;
     const activeCount = activeJobCounts[profile.id] ?? 0;
 
-    // Calculate distance
-    let distance: number | null = null;
-    if (
-      job.latitude &&
-      job.longitude &&
-      profile.latitude &&
-      profile.longitude
-    ) {
-      distance = calculateDistance(
-        Number(job.latitude),
-        Number(job.longitude),
-        Number(profile.latitude),
-        Number(profile.longitude)
-      );
-    }
+    // Distance between the two approximate areas, shown only as a band.
+    const candidateArea = candidateAreas.get(profile.id) ?? null;
+    const distance = jobArea && candidateArea ? milesBetween(jobArea, candidateArea) : null;
+    const band = distanceBand(distance);
 
     // Scoring (0-100)
     let score = 0;
@@ -160,9 +173,9 @@ export async function findInstantMatches(
     // Rating (25 points max)
     score += avgRating * 5;
 
-    // Distance (20 points max — closer is better)
+    // Distance (20 points max — closer is better), scored by band
     if (distance !== null) {
-      score += Math.max(0, 20 - distance * 2);
+      score += BAND_POINTS[distanceBandIndex(distance)] ?? 0;
     } else if (
       profile.city?.toLowerCase() === job.city?.toLowerCase()
     ) {
@@ -193,8 +206,8 @@ export async function findInstantMatches(
     // Generate reason
     const reasons: string[] = [];
     if (skills.length > 0) reasons.push(`${job.category} skills`);
-    if (distance !== null && distance < 3)
-      reasons.push(`${distance.toFixed(1)} mi away`);
+    if (band && distance !== null && distance < 3)
+      reasons.push(`${band} away`);
     else if (profile.city?.toLowerCase() === job.city?.toLowerCase())
       reasons.push("in your city");
     if (avgRating >= 4.5 && totalRatings >= 3)
@@ -214,7 +227,7 @@ export async function findInstantMatches(
       gigs_completed: gigsCompleted,
       average_rating: avgRating,
       total_ratings: totalRatings,
-      distance,
+      distanceBand: band,
       matchScore: Math.max(0, Math.round(score)),
       matchType,
       matchReason: reasons.join(" \u00B7 ") || "matches your job",

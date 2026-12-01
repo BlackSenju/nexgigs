@@ -17,11 +17,8 @@ export async function GET() {
     return apiError("not_authenticated", "Not authenticated");
   }
 
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("stripe_connect_account_id")
-    .eq("id", user.id)
-    .single();
+  // The payout account id is a private column: a member reads their own through nexgigs_my_profile().
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   if (!profile?.stripe_connect_account_id) {
     return apiError("invalid_request", "No Stripe account connected");

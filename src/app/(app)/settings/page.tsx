@@ -20,6 +20,10 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Notice } from "@/components/ui/notice";
 
+/** What this page shows of the member's own row. Their payout id says whether payouts are set up. */
+const SETTINGS_PROFILE_COLUMNS =
+  "id, first_name, last_initial, avatar_url, bio, city, state, neighborhood, business_name, identity_verified, background_checked, is_admin, stripe_connect_account_id";
+
 export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
@@ -54,7 +58,8 @@ export default function SettingsPage() {
           return;
         }
         const [profileRes, skillsRes] = await Promise.all([
-          supabase.from("nexgigs_profiles").select("*").eq("id", user.id).maybeSingle(),
+          // The member's own row: "payouts set up" comes from a private column.
+          supabase.rpc("nexgigs_my_profile").select(SETTINGS_PROFILE_COLUMNS).maybeSingle(),
           supabase.from("nexgigs_skills").select("*").eq("user_id", user.id),
         ]);
         setProfile(profileRes.data);

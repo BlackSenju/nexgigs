@@ -40,7 +40,7 @@ export default function AIProfileBuilderPage() {
       if (!user) return;
 
       const [profileRes, skillsRes] = await Promise.all([
-        supabase.from("nexgigs_profiles").select("*").eq("id", user.id).single(),
+        supabase.from("nexgigs_profiles").select("first_name, last_initial, city, is_gigger, is_poster").eq("id", user.id).single(),
         supabase.from("nexgigs_skills").select("skill_name").eq("user_id", user.id),
       ]);
 

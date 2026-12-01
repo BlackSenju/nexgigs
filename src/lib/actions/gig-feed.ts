@@ -3,8 +3,9 @@
 import { z } from "zod";
 import { SERVICE_CATEGORIES } from "@/lib/constants";
 import { distanceBand } from "@/lib/distance-band";
-import { approximateArea, coarsen, milesBetween, sortGigs, type Point } from "@/lib/gig-feed";
+import { coarsen, milesBetween, sortGigs, type Point } from "@/lib/gig-feed";
 import { sanitizeOrSearch } from "@/lib/postgrest";
+import { gigAreas } from "@/lib/private-location";
 import { createClient } from "@/lib/supabase/server";
 
 const CATEGORY_NAMES = SERVICE_CATEGORIES.map((category) => category.name) as [string, ...string[]];
@@ -59,7 +60,7 @@ type Row = {
   price: number | string | null; price_min: number | string | null; price_max: number | string | null;
   hourly_rate: number | string | null; duration_type: string | null;
   is_urgent: boolean | null; is_remote: boolean | null; applications_count: number | null;
-  created_at: string; latitude: number | string | null; longitude: number | string | null;
+  created_at: string;
   poster_id: string | null;
   poster: { first_name: string; last_initial: string } | { first_name: string; last_initial: string }[] | null;
 };
@@ -71,9 +72,10 @@ const amount = (value: number | string | null) => {
 };
 
 /**
- * Open gigs for the feed. Exact gig coordinates are read here, snapped to an
- * approximate area at once, and never returned or measured against: the
- * visitor gets that area and a distance band to it.
+ * Open gigs for the feed. The visitor's session cannot select a gig's exact
+ * coordinates at all; gigAreas reads them with the service role and hands
+ * back only the approximate area. The visitor gets that area and a distance
+ * band to it.
  * The visitor's own location is coarsened, used for this request and dropped.
  */
 export async function searchGigs(raw: GigFeedInput = {}): Promise<GigFeedResult> {
@@ -88,8 +90,7 @@ export async function searchGigs(raw: GigFeedInput = {}): Promise<GigFeedResult>
     .select(`
       id, title, description, category, city, neighborhood,
       price, price_min, price_max, hourly_rate, duration_type,
-      is_urgent, is_remote, applications_count, created_at,
-      latitude, longitude, poster_id,
+      is_urgent, is_remote, applications_count, created_at, poster_id,
       poster:nexgigs_profiles!poster_id(first_name, last_initial)
     `)
     .eq("status", "open")
@@ -106,6 +107,8 @@ export async function searchGigs(raw: GigFeedInput = {}): Promise<GigFeedResult>
     return { items: [], error: LOAD_ERROR };
   }
   const rows = (data ?? []) as Row[];
+  // Started now, awaited after the poster lookups, so they run side by side.
+  const areasLoading = gigAreas(rows.map((row) => row.id));
   const posterIds = Array.from(new Set(rows.map((row) => row.poster_id).filter((id): id is string => Boolean(id))));
 
   // Plans decide placement and ratings show on the card. Either lookup
@@ -127,11 +130,12 @@ export async function searchGigs(raw: GigFeedInput = {}): Promise<GigFeedResult>
     }
   }
 
+  const areas = await areasLoading;
   const placed = rows.map((row) => {
     // Distance is measured to the snapped area, the same point the map shows.
     // Measuring to the exact coordinates would let someone search from many
     // places and work out the address from where the band changes.
-    const area = approximateArea(row.latitude, row.longitude);
+    const area = areas.get(row.id) ?? null;
     const miles = origin && area ? milesBetween(origin, area) : null;
     return { row, area, miles, plan: plans.get(row.poster_id ?? "") ?? null, createdAt: row.created_at };
   });

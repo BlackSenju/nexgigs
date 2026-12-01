@@ -81,6 +81,8 @@ function fakeSupabase(profile) {
   return {
     auth: { getUser: async () => ({ data: { user: { id: "user-1", email: "a@example.com" } } }) },
     from: () => query,
+    // A member's own billing ids are private columns, read through this function.
+    rpc: (name) => ({ maybeSingle: async () => ({ data: name === "nexgigs_my_profile" ? profile : null }) }),
   };
 }
 

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { BackButton } from "@/components/ui/back-button";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { formatDistance } from "@/lib/distance";
 import { findInstantMatches } from "@/lib/actions/instant-match";
 import {
   Sparkles,
@@ -32,7 +31,7 @@ interface MatchResult {
   gigs_completed: number;
   average_rating: number;
   total_ratings: number;
-  distance: number | null;
+  distanceBand: string | null;
   matchScore: number;
   matchType: "best" | "rising_star" | "new_nearby";
   matchReason: string;
@@ -221,9 +220,7 @@ export default function InstantMatchPage() {
                   <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-zinc-400">
                     <span className="flex items-center gap-1">
                       <MapPin className="w-3 h-3" />
-                      {match.distance !== null
-                        ? formatDistance(match.distance)
-                        : `${match.city}, ${match.state}`}
+                      {match.distanceBand ?? `${match.city}, ${match.state}`}
                     </span>
                     {match.average_rating > 0 && (
                       <span className="flex items-center gap-0.5 text-brand-orange">

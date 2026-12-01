@@ -47,6 +47,8 @@ export const LIMITS = {
   subscribePerUser: { max: 6, windowSeconds: 10 * 60 },
   /** Payout onboarding links requested by one account. */
   connectPerUser: { max: 10, windowSeconds: 10 * 60 },
+  /** Instant-match lookups by one account. Each one compares member locations. */
+  instantMatchPerUser: { max: 12, windowSeconds: 10 * 60 },
 } as const satisfies Record<string, LimitRule>;
 
 export type LimitName = keyof typeof LIMITS;

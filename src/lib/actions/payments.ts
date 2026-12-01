@@ -12,6 +12,7 @@ import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
 import { awardXP, checkMilestones } from "@/lib/actions/xp";
 import { safeError } from "@/lib/safe-error";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Hire a gigger for a job — creates hired_job record and authorizes payment.
@@ -56,20 +57,24 @@ export async function hireGigger(input: {
   if (job.status !== "open") return { error: "Job is not available to hire on" };
 
   // Get poster profile (for Stripe customer)
-  const { data: poster } = await supabase
-    .from("nexgigs_profiles")
-    .select("first_name, last_initial, stripe_customer_id")
-    .eq("id", user.id)
-    .single();
+  const { data: poster } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   if (!poster) return { error: "Profile not found" };
 
-  // Get gigger profile (for Stripe Connect account)
-  const { data: gigger } = await supabase
+  // Get gigger profile (for Stripe Connect account). Someone else's payout
+  // account id is a private column, so only the service role can read it. It
+  // stays on the server: the caller learns only whether payouts are set up.
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (err) {
+    return { error: safeError("payments.hire.admin", err, "Payments are unavailable right now. Please try again.") };
+  }
+  const { data: gigger } = await admin
     .from("nexgigs_profiles")
     .select("first_name, last_initial, stripe_connect_account_id")
     .eq("id", input.giggerId)
-    .single();
+    .maybeSingle();
 
   if (!gigger) return { error: "Gigger not found" };
 
