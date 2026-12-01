@@ -57,6 +57,8 @@ export function JobMap({ gigs, center = DEFAULT_CENTER, zoom = DEFAULT_ZOOM, onG
   const map = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const [mapLoaded, setMapLoaded] = useState(false);
+  // Set when the map can't start (a rejected token, no WebGL, blocked tiles).
+  const [failed, setFailed] = useState(false);
 
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
@@ -64,15 +66,30 @@ export function JobMap({ gigs, center = DEFAULT_CENTER, zoom = DEFAULT_ZOOM, onG
     if (!mapContainer.current || !token || map.current) return;
 
     mapboxgl.accessToken = token;
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: "mapbox://styles/mapbox/dark-v11",
-      center,
-      zoom,
-      maxZoom: MAX_ZOOM,
-    });
+    try {
+      map.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: "mapbox://styles/mapbox/dark-v11",
+        center,
+        zoom,
+        maxZoom: MAX_ZOOM,
+      });
+    } catch (error) {
+      console.error("Gig map could not start", error instanceof Error ? error.name : "Unknown error");
+      setFailed(true);
+      return;
+    }
     map.current.addControl(new mapboxgl.NavigationControl(), "top-right");
-    map.current.on("load", () => setMapLoaded(true));
+    let loaded = false;
+    map.current.on("load", () => { loaded = true; setMapLoaded(true); });
+    // An error before the first load means there is no map to show at all;
+    // later ones (a missed tile) leave a usable map.
+    map.current.on("error", () => {
+      if (loaded) return;
+      map.current?.remove();
+      map.current = null;
+      setFailed(true);
+    });
 
     return () => {
       map.current?.remove();
@@ -115,7 +132,7 @@ export function JobMap({ gigs, center = DEFAULT_CENTER, zoom = DEFAULT_ZOOM, onG
     }
   }, [gigs, mapLoaded, onGigClick]);
 
-  if (!token) {
+  if (!token || failed) {
     return (
       <div className="grid h-full w-full place-items-center rounded-card border border-line bg-card p-6 text-center">
         <p className="text-sm text-fg-muted">The map isn&apos;t available right now. The list below has every gig.</p>
