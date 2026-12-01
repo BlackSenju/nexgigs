@@ -14,6 +14,7 @@ import { notifyAdmin } from "@/lib/admin-notify";
 import { sendEmail, welcomeEmail } from "@/lib/email";
 import { logAuditEvent } from "@/lib/audit";
 import { LOGIN_FAILURE_MESSAGES, loginFailureReason, signupFailureMessage } from "@/lib/login-errors";
+import { safeNextPath } from "@/lib/route-access";
 import { headers } from "next/headers";
 import { clientAddress, withinLimits } from "@/lib/request-limits";
 import { describeError, safeError } from "@/lib/safe-error";
@@ -250,7 +251,8 @@ export async function ensureOAuthProfile(input: {
   return { success: true };
 }
 
-export async function login(input: LoginInput) {
+/** `next` is where the sign-in link was taking them; only paths on this site are followed. */
+export async function login(input: LoginInput, next?: string | null) {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message };
@@ -310,7 +312,7 @@ export async function login(input: LoginInput) {
     logAuditEvent(userId, "auth.login", "user", userId).catch(() => {});
   }
 
-  redirect("/dashboard");
+  redirect(safeNextPath(next));
 }
 
 export async function logout() {

@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 import { login } from "@/lib/actions/auth";
+import { safeNextPath } from "@/lib/route-access";
 import { challengeMFA, verifyMFA } from "@/lib/actions/mfa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,11 @@ import { useRouter } from "next/navigation";
 
 const TEXT_LINK =
   "rounded text-sm font-semibold text-foreground underline underline-offset-4 transition-colors hover:text-fg-muted";
+
+/** Where the sign-in link was taking them (`/login?redirect=/orders/…`). */
+function redirectParam(): string | null {
+  return typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("redirect");
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,7 +42,7 @@ export default function LoginPage() {
   async function onSubmit(data: LoginInput) {
     setLoading(true);
     setError(null);
-    const result = await login(data);
+    const result = await login(data, redirectParam());
 
     if (result?.mfaRequired && result.factorId) {
       // User has MFA — start challenge
@@ -71,7 +77,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/dashboard");
+    router.push(safeNextPath(redirectParam()));
   }
 
   // MFA Challenge step

@@ -1,0 +1,57 @@
+// Which pages need an account, and where to send someone after they sign in.
+// Used by src/middleware.ts (through lib/supabase/middleware.ts) and by the
+// sign-in page. Pages still check the session themselves; this only stops a
+// signed-out visitor from seeing a page that needs an account, and brings
+// them back to it once they sign in.
+
+/**
+ * Pages that need an account. Browsing stays public: home, the shop and its
+ * listings, the gig feed and gig pages, public profiles and storefronts.
+ * A prefix covers everything under it (`/settings` covers `/settings/ai-profile`).
+ */
+export const PROTECTED_PREFIXES = [
+  "/dashboard", "/gigs", "/messages", "/saved", "/orders", "/notifications",
+  "/profile/me", "/settings", "/rewards", "/earnings", "/subscription",
+  "/jobs/post", "/jobs/ai-matches", "/shop/sell", "/storefront-preview",
+  "/business", "/admin", "/ghost-wall", "/safety",
+] as const;
+
+/** Owner-only pages under public paths: a listing's seller settings, a gig's instant match. */
+const PROTECTED_PATTERNS = [/^\/shop\/[^/]+\/fulfillment(\/|$)/, /^\/jobs\/[^/]+\/instant-match(\/|$)/];
+
+const underPrefix = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
+
+export function isProtectedPath(pathname: string): boolean {
+  return PROTECTED_PREFIXES.some((prefix) => underPrefix(pathname, prefix))
+    || PROTECTED_PATTERNS.some((pattern) => pattern.test(pathname));
+}
+
+/** The sign-in and sign-up pages, which a signed-in person has no use for. */
+export function isAuthPage(pathname: string): boolean {
+  return underPrefix(pathname, "/login") || underPrefix(pathname, "/signup");
+}
+
+export const AFTER_SIGN_IN = "/dashboard";
+
+/**
+ * Where to go after signing in: the `redirect` the sign-in link carried, if
+ * it's a path on this site, otherwise the dashboard. Anything that could
+ * leave the site (`https://…`, `//host`, backslashes) or loop back to the
+ * sign-in pages is ignored, so the link can't be used to send people away.
+ */
+export function safeNextPath(value: unknown): string {
+  if (typeof value !== "string" || value.length === 0 || value.length > 500) return AFTER_SIGN_IN;
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return AFTER_SIGN_IN;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(value)) return AFTER_SIGN_IN;
+  let url: URL;
+  try {
+    url = new URL(value, "https://nexgigs.invalid");
+  } catch {
+    return AFTER_SIGN_IN;
+  }
+  if (url.origin !== "https://nexgigs.invalid" || isAuthPage(url.pathname)) return AFTER_SIGN_IN;
+  // Next's internal marker from client-side navigation, never part of a page address.
+  if (url.searchParams.has("_rsc")) url.searchParams.delete("_rsc");
+  return `${url.pathname}${url.search}${url.hash}`;
+}
