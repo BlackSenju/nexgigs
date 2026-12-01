@@ -344,3 +344,45 @@ test("the migration refuses to run against tables it doesn't recognise", async (
   await rejects(bare.exec(readFileSync(resolve(__dirname, "../supabase/migrations/20261202000000_shop_order_ledger.sql"), "utf8")),
     /Shop orders need these columns: nexgigs_shop_items.id, nexgigs_shop_items.seller_id/);
 });
+
+test("an older, empty nexgigs_shop_orders is kept aside and contact exchanges follow the ledger", async () => {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const legacyDb = new PGlite();
+  const LEGACY = `
+    create table public.nexgigs_shop_orders (
+      id uuid primary key default gen_random_uuid(), item_id uuid, buyer_id uuid, seller_id uuid,
+      amount numeric not null, status text default 'pending', created_at timestamptz default now()
+    );
+    alter table public.nexgigs_shop_orders enable row level security;
+    grant all on public.nexgigs_shop_orders to anon, authenticated;
+    create table public.nexgigs_contact_exchanges (
+      id uuid primary key default gen_random_uuid(), requester_id uuid,
+      order_id uuid references public.nexgigs_shop_orders(id) on delete set null
+    );
+  `;
+  await legacyDb.exec(SETUP + LEGACY);
+  const MIGRATION = readFileSync(resolve(__dirname, "../supabase/migrations/20261202000000_shop_order_ledger.sql"), "utf8");
+
+  await legacyDb.exec("insert into public.nexgigs_contact_exchanges (requester_id, order_id) values (gen_random_uuid(), null)");
+  await legacyDb.exec(MIGRATION);
+
+  const { rows: tables } = await legacyDb.query(
+    "select to_regclass('public.nexgigs_shop_orders_legacy') is not null as kept, " +
+    "exists (select 1 from information_schema.columns where table_name = 'nexgigs_shop_orders' and column_name = 'idempotency_key') as ledger");
+  assert.deepEqual(tables[0], { kept: true, ledger: true });
+  const { rows: [fk] } = await legacyDb.query(
+    "select confrelid::regclass::text as target from pg_constraint where conname = 'nexgigs_contact_exchanges_order_id_fkey'");
+  assert.equal(fk.target, "nexgigs_shop_orders");
+  const { rows: [grants] } = await legacyDb.query(
+    "select count(*)::int as n from information_schema.role_table_grants where table_name = 'nexgigs_shop_orders_legacy' and grantee in ('anon', 'authenticated')");
+  assert.equal(grants.n, 0, "the old table is closed to browsers");
+
+  const withRows = new PGlite();
+  await withRows.exec(SETUP + LEGACY + "insert into public.nexgigs_shop_orders (amount) values (5);");
+  await rejects(withRows.exec(MIGRATION), /old nexgigs_shop_orders has rows/);
+
+  const linked = new PGlite();
+  await linked.exec(SETUP + LEGACY.replace("references public.nexgigs_shop_orders(id) on delete set null", "") +
+    "insert into public.nexgigs_contact_exchanges (order_id) values (gen_random_uuid());");
+  await rejects(linked.exec(MIGRATION), /Contact exchanges link to old shop orders/);
+});

@@ -27,6 +27,37 @@ begin
   end if;
 end $$;
 
+-- Production already has an older nexgigs_shop_orders from before the
+-- ledger: never written by the app, no idempotency_key, no rows. It is kept
+-- as nexgigs_shop_orders_legacy rather than dropped, closed to browsers, and
+-- contact exchanges are pointed at the new table below. Refuses to run if the
+-- old table or its contact-exchange links hold anything.
+do $$
+begin
+  if to_regclass('public.nexgigs_shop_orders') is null
+     or exists (select 1 from information_schema.columns
+                where table_schema = 'public' and table_name = 'nexgigs_shop_orders'
+                  and column_name = 'idempotency_key') then
+    return;
+  end if;
+  if exists (select 1 from public.nexgigs_shop_orders) then
+    raise exception 'The old nexgigs_shop_orders has rows; move them before running the order ledger';
+  end if;
+  if to_regclass('public.nexgigs_contact_exchanges') is not null then
+    if exists (select 1 from public.nexgigs_contact_exchanges where order_id is not null) then
+      raise exception 'Contact exchanges link to old shop orders; clear order_id before running the order ledger';
+    end if;
+    alter table public.nexgigs_contact_exchanges drop constraint if exists nexgigs_contact_exchanges_order_id_fkey;
+  end if;
+  alter table public.nexgigs_shop_orders rename to nexgigs_shop_orders_legacy;
+  if exists (select 1 from pg_constraint where conname = 'nexgigs_shop_orders_pkey'
+             and conrelid = 'public.nexgigs_shop_orders_legacy'::regclass) then
+    alter table public.nexgigs_shop_orders_legacy rename constraint nexgigs_shop_orders_pkey to nexgigs_shop_orders_legacy_pkey;
+  end if;
+  alter table public.nexgigs_shop_orders_legacy enable row level security;
+  revoke all on public.nexgigs_shop_orders_legacy from anon, authenticated;
+end $$;
+
 -- ── Tables ──────────────────────────────────────────────────────────────
 
 create table public.nexgigs_shop_orders (
@@ -133,6 +164,19 @@ end $$;
 create trigger nexgigs_shop_order_events_append_only
   before update or delete on public.nexgigs_shop_order_events
   for each row execute function public.nexgigs_shop_order_events_append_only();
+
+-- Contact exchanges (from the gigs side) can name the shop order they came
+-- from; that link now points at the ledger.
+do $$
+begin
+  if to_regclass('public.nexgigs_contact_exchanges') is not null
+     and exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'nexgigs_contact_exchanges' and column_name = 'order_id')
+     and not exists (select 1 from pg_constraint where conname = 'nexgigs_contact_exchanges_order_id_fkey') then
+    alter table public.nexgigs_contact_exchanges add constraint nexgigs_contact_exchanges_order_id_fkey
+      foreign key (order_id) references public.nexgigs_shop_orders(id) on delete set null;
+  end if;
+end $$;
 
 -- ── Access ──────────────────────────────────────────────────────────────
 
