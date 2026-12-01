@@ -12,6 +12,7 @@
 
 import { sendEmail } from "@/lib/email";
 import { notifyDiscord } from "@/lib/discord";
+import { adminAlertsMuted } from "@/lib/admin-alerts";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "";
 
@@ -118,6 +119,10 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
 }
 
 async function sendAdminEmail(n: AdminNotification): Promise<void> {
+  if (adminAlertsMuted()) {
+    console.info(`[admin-notify] ADMIN_ALERTS=off, not emailing "${n.eventType}"`);
+    return;
+  }
   if (!ADMIN_EMAIL) {
     throw new Error("ADMIN_EMAIL env var not set");
   }

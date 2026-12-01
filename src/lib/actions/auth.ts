@@ -13,6 +13,7 @@ import { notifyDiscord } from "@/lib/discord";
 import { notifyAdmin } from "@/lib/admin-notify";
 import { sendEmail, welcomeEmail } from "@/lib/email";
 import { logAuditEvent } from "@/lib/audit";
+import { LOGIN_FAILURE_MESSAGES, loginFailureReason } from "@/lib/login-errors";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function signup(input: SignupInput) {
@@ -277,11 +278,12 @@ export async function login(input: LoginInput) {
   });
 
   if (error) {
+    const reason = loginFailureReason(error);
     await logAuditEvent(null, "auth.failed_login", "user", undefined, {
       email: parsed.data.email,
-      reason: "invalid_credentials",
+      reason,
     });
-    return { error: "Invalid email or password" };
+    return { error: LOGIN_FAILURE_MESSAGES[reason] };
   }
 
   // Check if user has MFA enabled
