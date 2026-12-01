@@ -18,6 +18,8 @@ compileFunction(transpile("src/lib/shop-order-status.ts"), ["require", "exports"
 const fulfillment = {};
 compileFunction(transpile("src/lib/shop-fulfillment.ts"), ["require", "exports"])(
   (name) => (name === "@/lib/shop-quote" ? quote : require(name)), fulfillment);
+const returnOrigin = {};
+compileFunction(transpile("src/lib/stripe-return-origin.ts"), ["require", "exports"])(require, returnOrigin);
 
 const itemId = "5f32b23d-e165-4a31-a136-e5d889813643";
 const orderId = "0a0a0a0a-0000-4000-8000-000000000001";
@@ -119,6 +121,7 @@ function setup({
     if (name === "@/lib/shop-quote") return quote;
     if (name === "@/lib/shop-fulfillment") return fulfillment;
     if (name === "@/lib/shop-order-status") return orderStatus;
+    if (name === "@/lib/stripe-return-origin") return returnOrigin;
     return require(name);
   }, route, { env: { STRIPE_SECRET_KEY: key, SHOP_MARKETPLACE_FEE_BPS: fee } });
   return {

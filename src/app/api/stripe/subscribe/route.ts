@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
 import { SUBSCRIPTION_TIERS, type SubscriptionTier } from "@/lib/subscription-config";
 import { createCustomer } from "@/lib/stripe";
+import { stripePriceIdFor } from "@/lib/subscription-prices";
+import { stripeReturnOrigin } from "@/lib/stripe-return-origin";
 
 /**
  * POST /api/stripe/subscribe
@@ -19,11 +21,9 @@ export async function POST(request: NextRequest) {
   const body = await request.json();
   const tier = body.tier as SubscriptionTier;
 
-  if (!tier || !SUBSCRIPTION_TIERS[tier]) {
+  if (typeof tier !== "string" || !Object.hasOwn(SUBSCRIPTION_TIERS, tier)) {
     return NextResponse.json({ error: "Invalid subscription tier" }, { status: 400 });
   }
-
-  const tierConfig = SUBSCRIPTION_TIERS[tier];
 
   // Get or create Stripe customer
   const { data: profile } = await supabase
@@ -51,6 +51,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const origin = stripeReturnOrigin(request.url);
     // Create Checkout Session
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
@@ -58,12 +59,12 @@ export async function POST(request: NextRequest) {
       payment_method_types: ["card"],
       line_items: [
         {
-          price: tierConfig.stripePriceId,
+          price: stripePriceIdFor(tier),
           quantity: 1,
         },
       ],
-      success_url: `https://nexgigs.com/subscription?success=true&tier=${tier}`,
-      cancel_url: `https://nexgigs.com/subscription?canceled=true`,
+      success_url: `${origin}/subscription?success=true&tier=${tier}`,
+      cancel_url: `${origin}/subscription?canceled=true`,
       metadata: {
         nexgigs_user_id: user.id,
         nexgigs_tier: tier,
@@ -78,7 +79,11 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Checkout failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Stripe and config errors can name keys, price IDs or accounts: log them, show a plain message.
+    console.error("Subscription checkout failed", error);
+    return NextResponse.json(
+      { error: "Checkout failed. Please try again." },
+      { status: 500 }
+    );
   }
 }

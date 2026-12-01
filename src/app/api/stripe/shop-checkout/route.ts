@@ -9,6 +9,7 @@ import {
 } from "@/lib/shop-quote";
 import { CHECKOUT_ERRORS, addressSchema, toStoredAddress } from "@/lib/shop-fulfillment";
 import { formatCents } from "@/lib/shop-order-status";
+import { stripeReturnOrigin } from "@/lib/stripe-return-origin";
 
 const checkoutInput = z.object({
   itemId: z.uuid(),
@@ -205,7 +206,7 @@ export async function POST(request: NextRequest) {
       return startAgain(`The total is now ${formatCents(order.total_cents)}. Refresh the page to check it, then try again.`);
     }
 
-    const origin = process.env.SHOP_CHECKOUT_RETURN_ORIGIN || new URL(request.url).origin;
+    const origin = stripeReturnOrigin(request.url);
     const orderUrl = new URL(`/orders/${order.order_id}`, origin).href;
 
     // A repeated request goes back to the same open session, to the order once

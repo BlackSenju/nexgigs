@@ -6,13 +6,15 @@ import {
   checkAccountStatus,
 } from "@/lib/stripe";
 import { logAuditEvent } from "@/lib/audit";
+import { stripeReturnOrigin } from "@/lib/stripe-return-origin";
 
 /**
  * POST /api/stripe/connect
  * Start Stripe Connect onboarding for a gigger.
  * If they already have an account, generate a new onboarding link.
  */
-export async function POST() {
+export async function POST(request: Request) {
+  const origin = stripeReturnOrigin(request.url);
   const supabase = createClient();
   const {
     data: { user },
@@ -48,7 +50,8 @@ export async function POST() {
 
       // Account exists but onboarding incomplete — generate new link
       const url = await createOnboardingLink(
-        profile.stripe_connect_account_id
+        profile.stripe_connect_account_id,
+        origin
       );
       return NextResponse.json({ onboardingUrl: url });
     }
@@ -58,7 +61,8 @@ export async function POST() {
       user.id,
       user.email!,
       profile.first_name,
-      profile.last_initial
+      profile.last_initial,
+      origin
     );
 
     // Save account ID to profile
@@ -73,9 +77,10 @@ export async function POST() {
 
     return NextResponse.json({ onboardingUrl });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
+    // Stripe errors can name accounts or settings: log them, show a plain message.
+    console.error("Stripe Connect onboarding failed", error);
     return NextResponse.json(
-      { error: `Failed to set up payments: ${message}` },
+      { error: "Failed to set up payments. Please try again." },
       { status: 500 }
     );
   }

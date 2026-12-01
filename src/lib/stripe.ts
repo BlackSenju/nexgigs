@@ -21,15 +21,25 @@ export const stripe = new Proxy({} as Stripe, {
   },
 });
 
+/** Where Stripe's hosted onboarding sends a seller back to, on this site. */
+function onboardingReturnUrls(origin: string) {
+  return {
+    refresh_url: `${origin}/profile/me?stripe=refresh`,
+    return_url: `${origin}/profile/me?stripe=success`,
+  };
+}
+
 /**
  * Create a Stripe Connect Express account for a gigger.
  * Express accounts let Stripe handle onboarding, KYC, and the dashboard.
+ * `origin` is the site to come back to (see stripeReturnOrigin).
  */
 export async function createConnectAccount(
   userId: string,
   email: string,
   firstName: string,
-  lastName: string
+  lastName: string,
+  origin: string
 ): Promise<{ accountId: string; onboardingUrl: string }> {
   const account = await stripe.accounts.create({
     type: "express",
@@ -52,8 +62,7 @@ export async function createConnectAccount(
 
   const accountLink = await stripe.accountLinks.create({
     account: account.id,
-    refresh_url: "https://nexgigs.com/profile/me?stripe=refresh",
-    return_url: "https://nexgigs.com/profile/me?stripe=success",
+    ...onboardingReturnUrls(origin),
     type: "account_onboarding",
   });
 
@@ -65,12 +74,12 @@ export async function createConnectAccount(
  * (if previous link expired or user needs to complete onboarding).
  */
 export async function createOnboardingLink(
-  accountId: string
+  accountId: string,
+  origin: string
 ): Promise<string> {
   const link = await stripe.accountLinks.create({
     account: accountId,
-    refresh_url: "https://nexgigs.com/profile/me?stripe=refresh",
-    return_url: "https://nexgigs.com/profile/me?stripe=success",
+    ...onboardingReturnUrls(origin),
     type: "account_onboarding",
   });
   return link.url;
