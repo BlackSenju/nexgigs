@@ -13,17 +13,17 @@ export function Disclaimer({ text, variant = "info", className }: DisclaimerProp
   return (
     <div
       className={cn(
-        "flex gap-2.5 p-3 rounded-lg text-xs leading-relaxed",
+        "flex gap-3 rounded-control border px-4 py-3 text-xs leading-5 text-fg-muted",
         variant === "warning"
-          ? "bg-yellow-900/20 border border-yellow-700/30 text-yellow-200"
-          : "bg-zinc-800/50 border border-line-strong/50 text-zinc-400",
+          ? "border-warning/30 bg-warning/10"
+          : "border-line-strong bg-surface-raised",
         className
       )}
     >
       {variant === "warning" ? (
-        <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-yellow-500" />
+        <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
       ) : (
-        <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-zinc-500" />
+        <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" />
       )}
       <span>{text}</span>
     </div>

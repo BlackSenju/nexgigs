@@ -323,7 +323,7 @@ Suggest competitive pricing for this listing. Include package tiers if it's a se
       reasoning: "Based on typical marketplace pricing for this category.",
       packages: {
         basic: { price: Math.round(base * 0.6), description: "Basic package" },
-        standard: { price: base, description: "Standard package — most popular" },
+        standard: { price: base, description: "Standard package" },
         premium: { price: Math.round(base * 1.6), description: "Premium package with extras" },
       },
       tips: [

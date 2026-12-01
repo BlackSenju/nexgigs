@@ -33,6 +33,7 @@ export function Combobox({
 }: ComboboxProps) {
   const generatedId = useId();
   const id = givenId ?? generatedId;
+  const errorId = error ? `${id}-error` : undefined;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -58,9 +59,9 @@ export function Combobox({
   }, []);
 
   return (
-    <div className="space-y-1" ref={ref}>
+    <div className="space-y-1.5" ref={ref}>
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium text-zinc-300">
+        <label htmlFor={id} className="field-label">
           {label}
         </label>
       )}
@@ -70,33 +71,40 @@ export function Combobox({
           type="button"
           aria-haspopup="listbox"
           aria-expanded={open}
+          aria-describedby={errorId}
           onClick={() => setOpen(!open)}
           className={cn(
-            "w-full flex items-center justify-between rounded-lg border bg-card px-4 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-orange/50",
-            error ? "border-brand-red" : "border-line-strong focus:border-brand-orange",
-            selected ? "text-white" : "text-zinc-500"
+            "field flex items-center justify-between gap-2 text-left",
+            error && "border-danger",
+            selected ? "text-foreground" : "text-fg-subtle"
           )}
         >
-          {selected ? selected.label : placeholder}
-          <ChevronDown className={cn("w-4 h-4 text-zinc-500 transition-transform", open && "rotate-180")} />
+          <span className="min-w-0 truncate">{selected ? selected.label : placeholder}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn("h-4 w-4 shrink-0 text-fg-subtle transition-transform", open && "rotate-180")}
+          />
         </button>
 
         {open && (
-          <div className="absolute z-50 mt-1 w-full rounded-xl border border-line-strong bg-card shadow-xl max-h-64 overflow-hidden">
-            <div className="p-2 border-b border-line">
+          <div className="absolute z-50 mt-1 max-h-64 w-full overflow-hidden rounded-control border border-line bg-surface-raised shadow-pop">
+            <div className="border-b border-line p-2">
               <div className="relative">
-                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle"
+                />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={searchPlaceholder}
                   autoFocus
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-background border border-line-strong text-white text-xs focus:outline-none focus:border-brand-orange"
+                  className="min-h-9 w-full rounded-control border border-line-strong bg-card py-1.5 pl-8 pr-3 text-sm text-foreground placeholder:text-fg-subtle focus:border-accent-hover focus:outline-none focus:ring-1 focus:ring-accent-hover"
                 />
               </div>
             </div>
-            <div className="overflow-y-auto max-h-52">
+            <div className="max-h-52 overflow-y-auto">
               {filtered.map((option) => (
                 <button
                   key={option.value}
@@ -107,29 +115,29 @@ export function Combobox({
                     setSearch("");
                   }}
                   className={cn(
-                    "w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 transition-colors flex items-center justify-between",
+                    "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-offset-[-2px]",
                     value === option.value
-                      ? "text-brand-orange bg-brand-orange/5"
-                      : "text-zinc-300"
+                      ? "bg-surface-hover text-foreground"
+                      : "text-fg-muted"
                   )}
                 >
                   <div>
                     <div>{option.label}</div>
                     {option.description && (
-                      <div className="text-xs text-zinc-500">{option.description}</div>
+                      <div className="text-xs text-fg-subtle">{option.description}</div>
                     )}
                   </div>
-                  {value === option.value && <Check className="w-4 h-4" />}
+                  {value === option.value && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
                 </button>
               ))}
               {filtered.length === 0 && (
-                <p className="px-3 py-4 text-xs text-zinc-500 text-center">No results found</p>
+                <p className="px-3 py-4 text-center text-sm text-fg-subtle">No results found</p>
               )}
             </div>
           </div>
         )}
       </div>
-      {error && <p className="text-sm text-brand-red">{error}</p>}
+      {error && <p id={errorId} className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

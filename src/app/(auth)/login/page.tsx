@@ -9,8 +9,12 @@ import { challengeMFA, verifyMFA } from "@/lib/actions/mfa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GoogleButton } from "@/components/ui/google-button";
+import { Notice } from "@/components/ui/notice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
+const TEXT_LINK =
+  "rounded text-sm font-semibold text-foreground underline underline-offset-4 transition-colors hover:text-fg-muted";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -76,52 +80,54 @@ export default function LoginPage() {
       <div className="space-y-6">
         <div>
           <h1 className="auth-title">Verify your sign-in</h1>
-          <p className="mt-2 text-sm leading-6 text-zinc-400">
+          <p className="mt-2 text-sm leading-6 text-fg-muted">
             Enter the six-digit code from your authenticator app.
           </p>
         </div>
 
-          {error && (
-            <div role="alert" className="auth-error">
-              {error}
-            </div>
-          )}
+        {error && <Notice tone="danger">{error}</Notice>}
 
-          <form className="space-y-4" onSubmit={(event) => {
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
             event.preventDefault();
             if (!loading && mfaCode.length === 6) void onMFASubmit();
-          }}>
-            <Input
-              id="mfaCode"
-              label="Verification code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="000000"
-              maxLength={6}
-              value={mfaCode}
-              onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
-            />
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full"
-              disabled={loading || mfaCode.length !== 6}
-            >
-              {loading ? "Verifying..." : "Verify"}
-            </Button>
-          </form>
-
-          <button
-            onClick={() => {
-              setMfaStep(false);
-              setMfaCode("");
-              setError(null);
-            }}
-            className="rounded text-sm font-medium text-zinc-300 hover:text-white"
+          }}
+        >
+          <Input
+            id="mfaCode"
+            label="Verification code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="000000"
+            maxLength={6}
+            value={mfaCode}
+            onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
+            className="tabular-nums"
+          />
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            loading={loading}
+            disabled={mfaCode.length !== 6}
           >
-            Back to sign in
-          </button>
+            {loading ? "Verifying…" : "Verify"}
+          </Button>
+        </form>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMfaStep(false);
+            setMfaCode("");
+            setError(null);
+          }}
+          className={TEXT_LINK}
+        >
+          Back to sign in
+        </button>
       </div>
     );
   }
@@ -131,44 +137,40 @@ export default function LoginPage() {
     <div className="space-y-6">
       <div>
         <h1 className="auth-title">Sign in</h1>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">
+        <p className="mt-2 text-sm leading-6 text-fg-muted">
           New to NexGigs?{" "}
-          <Link href="/signup" className="font-semibold text-brand-accent hover:underline">Create an account</Link>
+          <Link href="/signup" className={TEXT_LINK}>Create an account</Link>
         </p>
       </div>
 
-        {error && (
-          <div role="alert" className="auth-error">
-            {error}
-          </div>
-        )}
+      {error && <Notice tone="danger">{error}</Notice>}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <Input
-            id="email"
-            label="Email"
-            type="email"
-            autoComplete="email"
-            error={errors.email?.message}
-            {...register("email")}
-          />
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <Input
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register("email")}
+        />
 
-          <Input
-            id="password"
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            error={errors.password?.message}
-            {...register("password")}
-          />
+        <Input
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...register("password")}
+        />
 
-          <Button type="submit" size="lg" className="w-full" disabled={loading}>
-            {loading ? "Signing in…" : "Sign in"}
-          </Button>
+        <Button type="submit" size="lg" className="w-full" loading={loading}>
+          {loading ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
 
-        </form>
-        <div className="auth-divider">or</div>
-        <GoogleButton />
+      <div className="auth-divider">or</div>
+      <GoogleButton />
     </div>
   );
 }

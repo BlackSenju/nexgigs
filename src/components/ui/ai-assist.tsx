@@ -145,7 +145,7 @@ export function AIJobAssist({
           size="sm"
           onClick={handleGetSuggestions}
           disabled={loading || rewriting || (!title && !description)}
-          className="text-brand-orange hover:text-orange-400"
+          className="text-fg-muted hover:text-foreground"
         >
           {loading ? (
             <><Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> Analyzing...</>
@@ -159,7 +159,7 @@ export function AIJobAssist({
           size="sm"
           onClick={handleRewrite}
           disabled={loading || rewriting || (!title && !description)}
-          className="text-brand-orange hover:text-orange-400"
+          className="text-fg-muted hover:text-foreground"
         >
           {rewriting ? (
             <><Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> Rewriting...</>
@@ -168,7 +168,7 @@ export function AIJobAssist({
           )}
         </Button>
         {usageInfo && usageInfo.limit < 999 && (
-          <span className="flex items-center gap-1 text-xs text-zinc-500 ml-auto">
+          <span className="flex items-center gap-1 text-xs text-fg-subtle ml-auto">
             <Zap className="w-3 h-3" />
             {usageInfo.remaining}/{usageInfo.limit} {usageInfo.feature} today
           </span>
@@ -176,37 +176,37 @@ export function AIJobAssist({
       </div>
 
       {show && (
-        <div className="rounded-xl border border-line-strong bg-zinc-900 p-3 space-y-2 relative">
+        <div className="rounded-xl border border-line-strong bg-surface-raised p-3 space-y-2 relative">
           <button
             onClick={() => setShow(false)}
-            className="absolute top-2 right-2 text-zinc-500 hover:text-white"
+            className="absolute top-2 right-2 text-fg-subtle hover:text-foreground"
           >
             <X className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-1.5 text-xs font-medium text-brand-orange">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
             <Sparkles className="w-3.5 h-3.5" /> AI Assistant
           </div>
 
           {blocked && (
-            <div className="flex gap-2 p-2 rounded-lg bg-brand-red/10 border border-brand-red/30">
-              <AlertTriangle className="w-4 h-4 text-brand-red flex-shrink-0 mt-0.5" />
-              <div className="text-xs text-red-300">{blockReason}</div>
+            <div className="flex gap-2 p-2 rounded-lg bg-danger/10 border border-danger/40">
+              <AlertTriangle className="w-4 h-4 text-danger flex-shrink-0 mt-0.5" />
+              <div className="text-xs text-danger">{blockReason}</div>
             </div>
           )}
 
           {needsUpgrade && (
-            <div className="flex flex-col gap-2 p-3 rounded-lg bg-orange-900/20 border border-orange-700/30">
+            <div className="flex flex-col gap-2 p-3 rounded-lg bg-surface-raised border border-line-strong">
               <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-brand-orange flex-shrink-0" />
-                <span className="text-xs font-medium text-orange-200">Daily limit reached</span>
+                <Zap className="w-4 h-4 text-fg-muted flex-shrink-0" />
+                <span className="text-xs font-medium text-fg-muted">Daily limit reached</span>
               </div>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-fg-muted">
                 Upgrade your plan to unlock more AI-powered suggestions and rewrites.
               </p>
               <a
                 href="/settings?tab=billing"
-                className="inline-flex items-center gap-1 text-xs font-medium text-brand-orange hover:text-orange-300 transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-foreground transition-colors"
               >
                 Upgrade plan <ArrowUpRight className="w-3 h-3" />
               </a>
@@ -214,9 +214,9 @@ export function AIJobAssist({
           )}
 
           {warnings.length > 0 && (
-            <div className="flex gap-2 p-2 rounded-lg bg-yellow-900/20 border border-yellow-700/30">
-              <AlertTriangle className="w-4 h-4 text-yellow-500 flex-shrink-0 mt-0.5" />
-              <div className="text-xs text-yellow-200 space-y-0.5">
+            <div className="flex gap-2 p-2 rounded-lg bg-warning/10 border border-warning/30">
+              <AlertTriangle className="w-4 h-4 text-warning flex-shrink-0 mt-0.5" />
+              <div className="text-xs text-warning space-y-0.5">
                 {warnings.map((w, i) => (
                   <p key={i}>{w}</p>
                 ))}
@@ -227,8 +227,8 @@ export function AIJobAssist({
           {suggestions.length > 0 && (
             <div className="space-y-1.5">
               {suggestions.map((s, i) => (
-                <div key={i} className="flex gap-2 text-xs text-zinc-300">
-                  <CheckCircle className="w-3.5 h-3.5 text-green-400 flex-shrink-0 mt-0.5" />
+                <div key={i} className="flex gap-2 text-xs text-fg-muted">
+                  <CheckCircle className="w-3.5 h-3.5 text-success flex-shrink-0 mt-0.5" />
                   <span>{s}</span>
                 </div>
               ))}
@@ -237,8 +237,8 @@ export function AIJobAssist({
 
           {improvedDesc && onApplySuggestion && (
             <div className="mt-2 pt-2 border-t border-line">
-              <p className="text-xs text-zinc-400 mb-1">Suggested description:</p>
-              <p className="text-xs text-zinc-200 bg-zinc-800 rounded-lg p-2 leading-relaxed">
+              <p className="text-xs text-fg-muted mb-1">Suggested description:</p>
+              <p className="text-xs text-foreground bg-surface-raised rounded-lg p-2 leading-relaxed">
                 {improvedDesc}
               </p>
               <Button
@@ -290,13 +290,13 @@ export function ContentChecker({ content, className }: ContentCheckerProps) {
   return (
     <div className={cn("space-y-1", className)}>
       {blocked && (
-        <div className="flex items-center gap-1.5 text-xs text-brand-red">
+        <div className="flex items-center gap-1.5 text-xs text-danger">
           <AlertTriangle className="w-3 h-3" />
           <span>This content contains prohibited language and cannot be posted.</span>
         </div>
       )}
       {warnings.map((w, i) => (
-        <div key={i} className="flex items-center gap-1.5 text-xs text-yellow-400">
+        <div key={i} className="flex items-center gap-1.5 text-xs text-warning">
           <AlertTriangle className="w-3 h-3" />
           <span>{w}</span>
         </div>
