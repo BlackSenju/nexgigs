@@ -6,8 +6,10 @@ import { cn } from "@/lib/utils";
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
+// `gap-2` spaces an icon from its label. Icons written before the gap existed
+// carry their own margin (`mr-2`); `[&>svg]:mx-0` cancels it so they don't double up.
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-hover disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 [&>svg]:mx-0 [&>svg]:shrink-0 rounded-control font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-hover disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   // The one filled orange control on a screen: the thing we want people to do.

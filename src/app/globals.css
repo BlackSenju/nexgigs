@@ -36,6 +36,10 @@
     --warning: 251 191 36; /* #fbbf24 */
     --danger: 248 113 113; /* #f87171, for text and borders */
     --danger-solid: 220 38 38; /* #dc2626, for filled buttons */
+
+    /* Height of the mobile tab bar (components/layout/mobile-nav.tsx),
+       so fixed bars can sit just above it. */
+    --tabbar-h: 57px;
   }
 
   * {

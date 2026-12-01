@@ -23,8 +23,8 @@ export function StickyActionBar({ summary, children, aboveTabBar = true, classNa
     <div
       className={cn(
         "fixed inset-x-0 z-40 border-t border-line bg-surface-raised/95 px-4 py-3 shadow-pop backdrop-blur",
-        // The app's mobile tab bar is 57px tall plus the phone's safe area.
-        aboveTabBar ? "bottom-[calc(57px+env(safe-area-inset-bottom))]" : "bottom-0 pb-safe",
+        // --tabbar-h is the app's mobile tab bar height (globals.css).
+        aboveTabBar ? "bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))]" : "bottom-0 pb-safe",
         "sm:static sm:z-auto sm:rounded-card sm:border sm:bg-card sm:p-4 sm:shadow-card sm:backdrop-blur-none",
         className,
       )}

@@ -4,6 +4,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
   forwardRef,
+  useId,
 } from "react";
 import { cn } from "@/lib/utils";
 
@@ -14,11 +15,17 @@ interface FieldExtras {
   hint?: ReactNode;
 }
 
-/** Label, hint and error around a control, wired up for screen readers. */
-function describe(id: string | undefined, error: string | undefined, hint: ReactNode, described?: string) {
-  const errorId = error && id ? `${id}-error` : undefined;
-  const hintId = hint && id ? `${id}-hint` : undefined;
+/**
+ * Ids that tie a control to its label, hint and error for screen readers.
+ * The hint is hidden while an error shows, so it is only referenced without one.
+ */
+function useFieldIds(given: string | undefined, error: string | undefined, hint: ReactNode, described?: string) {
+  const generated = useId();
+  const id = given ?? generated;
+  const errorId = error ? `${id}-error` : undefined;
+  const hintId = hint && !error ? `${id}-hint` : undefined;
   return {
+    id,
     errorId,
     hintId,
     describedBy: [described, hintId, errorId].filter(Boolean).join(" ") || undefined,
@@ -35,7 +42,7 @@ function FieldShell({ id, label, error, hint, errorId, hintId, children }: Field
     <div className="space-y-1.5">
       {label && <label htmlFor={id} className="field-label">{label}</label>}
       {children}
-      {hint && !error && <p id={hintId} className="text-xs text-fg-subtle">{hint}</p>}
+      {hintId && <p id={hintId} className="text-xs text-fg-subtle">{hint}</p>}
       {error && <p id={errorId} className="text-sm text-danger">{error}</p>}
     </div>
   );
@@ -44,8 +51,8 @@ function FieldShell({ id, label, error, hint, errorId, hintId, children }: Field
 type InputProps = InputHTMLAttributes<HTMLInputElement> & FieldExtras;
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, hint, id, "aria-describedby": described, ...props }, ref) => {
-    const { errorId, hintId, describedBy } = describe(id, error, hint, described);
+  ({ className, label, error, hint, id: givenId, "aria-describedby": described, ...props }, ref) => {
+    const { id, errorId, hintId, describedBy } = useFieldIds(givenId, error, hint, described);
     return (
       <FieldShell id={id} label={label} error={error} hint={hint} errorId={errorId} hintId={hintId}>
         <input
@@ -65,8 +72,8 @@ Input.displayName = "Input";
 type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & FieldExtras;
 
 const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, label, error, hint, id, rows = 4, "aria-describedby": described, ...props }, ref) => {
-    const { errorId, hintId, describedBy } = describe(id, error, hint, described);
+  ({ className, label, error, hint, id: givenId, rows = 4, "aria-describedby": described, ...props }, ref) => {
+    const { id, errorId, hintId, describedBy } = useFieldIds(givenId, error, hint, described);
     return (
       <FieldShell id={id} label={label} error={error} hint={hint} errorId={errorId} hintId={hintId}>
         <textarea
@@ -87,8 +94,8 @@ Textarea.displayName = "Textarea";
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & FieldExtras;
 
 const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ className, label, error, hint, id, children, "aria-describedby": described, ...props }, ref) => {
-    const { errorId, hintId, describedBy } = describe(id, error, hint, described);
+  ({ className, label, error, hint, id: givenId, children, "aria-describedby": described, ...props }, ref) => {
+    const { id, errorId, hintId, describedBy } = useFieldIds(givenId, error, hint, described);
     return (
       <FieldShell id={id} label={label} error={error} hint={hint} errorId={errorId} hintId={hintId}>
         <select

@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 
@@ -54,7 +55,17 @@ export function ConfirmDialog({
         )}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
-          <Button type="button" variant={confirmVariant} onClick={onConfirm} loading={busy}>{confirmLabel}</Button>
+          {/* aria-disabled, not disabled, so focus stays inside the dialog while it works. */}
+          <Button
+            type="button"
+            variant={confirmVariant}
+            aria-disabled={busy}
+            aria-busy={busy}
+            onClick={() => { if (!busy) onConfirm(); }}
+          >
+            {busy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
+            {confirmLabel}
+          </Button>
         </div>
       </div>
     </dialog>

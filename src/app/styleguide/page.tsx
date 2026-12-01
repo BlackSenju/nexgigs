@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Plus, ShoppingBag } from "lucide-react";
 import { BrandLink } from "@/components/layout/brand-link";
 import { ListingCard, ListingGrid } from "@/components/shop/listing-card";
@@ -60,6 +61,10 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 }
 
 export default function StyleguidePage() {
+  // An internal reference with sample content (including a sample rating), so
+  // it is never served on the live site.
+  if (process.env.VERCEL_ENV === "production") notFound();
+
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-page px-4 py-10 sm:px-8">

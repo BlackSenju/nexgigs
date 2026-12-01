@@ -1,5 +1,17 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// The design tokens added in tailwind.config.ts, so `rounded-card` and
+// `rounded-none` (say) are understood to set the same property.
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      rounded: [{ rounded: ["control", "card"] }],
+      shadow: [{ shadow: ["card", "pop"] }],
+      "font-size": [{ text: ["display"] }],
+    },
+  },
+});
 
 /**
  * Joins class names; when two Tailwind classes set the same property the

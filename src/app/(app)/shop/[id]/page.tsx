@@ -225,7 +225,7 @@ function ShopItemPageInner() {
         <BackButton fallbackHref="/shop" />
         {currentUserId && !isOwner ? (
           <Button variant="outline" size="sm" aria-label="Save listing" aria-pressed={saved} onClick={handleSave} disabled={saving}>
-            <Bookmark aria-hidden="true" className={cn("mr-2 h-4 w-4", saved && "fill-current text-brand-accent")} />
+            <Bookmark aria-hidden="true" className={cn("h-4 w-4", saved && "fill-current text-brand-accent")} />
             {saved ? "Saved" : "Save"}
           </Button>
         ) : !currentUserId ? (
