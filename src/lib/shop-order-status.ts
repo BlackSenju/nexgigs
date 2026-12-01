@@ -17,6 +17,25 @@ export interface OrderStatusInput {
   refunded_cents: number;
   fulfillment_method?: string;
   fulfillment_status?: FulfillmentStatus;
+  /**
+   * The amount of the latest refund if it didn't go through (Stripe accepted
+   * it, then the buyer's card couldn't take it back). See bouncedRefundCents.
+   */
+  bounced_refund_cents?: number | null;
+}
+
+/**
+ * A refund that bounced and hasn't been sorted out: the order is held for
+ * NexGigs support (needs_review) and the newest refund failed. Returns its
+ * amount, or null. Refunds are compared newest first by created_at.
+ */
+export function bouncedRefundCents(
+  needsReview: boolean,
+  refunds: { amount_cents: number; status: string; created_at: string }[],
+): number | null {
+  if (!needsReview || refunds.length === 0) return null;
+  const latest = refunds.reduce((a, b) => (b.created_at > a.created_at ? b : a));
+  return latest.status === "failed" ? latest.amount_cents : null;
 }
 
 /** The seller's button, and the word for the finished state, per fulfillment method. */
@@ -89,6 +108,24 @@ function paidDetail(method: string | undefined, role: OrderRole, otherParty: str
 export function orderStatusCopy(
   order: OrderStatusInput, role: OrderRole, otherParty: string, now = Date.now(),
 ): OrderStatusCopy {
+  if (order.needs_review && order.bounced_refund_cents) {
+    const amount = formatCents(order.bounced_refund_cents);
+    // Support finishes it (the database refuses seller refunds while the
+    // order is held): a second refund to the same card would bounce too.
+    return role === "buyer"
+      ? {
+        label: "Your refund didn't go through",
+        detail: `Stripe couldn't put ${amount} back on your card, usually because it expired or was closed. NexGigs support has been told and will work with you on getting the money back. If your card changed, contact support.`,
+        tone: "warning",
+        pending: false,
+      }
+      : {
+        label: "A refund didn't go through",
+        detail: `Stripe couldn't put ${amount} back on ${otherParty}'s card. NexGigs support has been told and will work out the refund with you both, so don't refund this order again. It stays on hold until support has looked at it.`,
+        tone: "warning",
+        pending: false,
+      };
+  }
   if (order.needs_review && !["refunded", "partially_refunded"].includes(order.payment_status)) {
     return {
       label: "Payment under review",

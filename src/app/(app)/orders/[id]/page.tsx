@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { MessageCircle, Receipt } from "lucide-react";
+import { LifeBuoy, MessageCircle, Receipt } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import {
-  disputeNote, formatCents, fulfillmentWords, orderStatusCopy, sellerCanAct, sellerPayoutCents,
+  bouncedRefundCents, disputeNote, formatCents, fulfillmentWords, orderStatusCopy, sellerCanAct, sellerPayoutCents,
   type FulfillmentStatus, type OrderDisputeStatus, type PaymentStatus,
 } from "@/lib/shop-order-status";
 import { refundableCents, type RefundRow } from "@/lib/shop-refunds";
@@ -107,7 +107,12 @@ export default async function OrderPage({ params, searchParams }: {
   const order = data as unknown as OrderRow;
   const role = order.buyer_id === user.id ? "buyer" : "seller";
   const otherParty = role === "buyer" ? displayName(order.seller, "The seller") : displayName(order.buyer, "the buyer");
-  const status = orderStatusCopy(order, role, otherParty);
+  const refunds = [...(order.refunds ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const bounced = bouncedRefundCents(order.needs_review, refunds);
+  // A refund Stripe declined straight away changed nothing, so it stays out of
+  // the list; only the newest one, when it bounced and holds the order, shows.
+  const shownRefunds = refunds.filter((r, i) => r.status !== "failed" || (bounced !== null && i === refunds.length - 1));
+  const status = orderStatusCopy({ ...order, bounced_refund_cents: bounced }, role, otherParty);
   const dispute = disputeNote(order.dispute_status);
   const payout = role === "seller" ? sellerPayoutCents(order) : null;
   // "Paid" wording only once Stripe has confirmed money moved; an unpaid,
@@ -124,7 +129,6 @@ export default async function OrderPage({ params, searchParams }: {
     pickupSpot = (spot as PickupSpot | null) ?? null;
   }
   const actions = role === "seller" ? sellerCanAct(order) : null;
-  const refunds = [...(order.refunds ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const leftToRefund = refundableCents(order.total_cents, order.refunded_cents, refunds);
   // One review per order; PostgREST may hand it back as a one-item list.
   const review = (Array.isArray(order.review) ? order.review[0] : order.review) ?? null;
@@ -161,6 +165,12 @@ export default async function OrderPage({ params, searchParams }: {
 
       {order.paid_at && (
         <div className="flex flex-wrap gap-2">
+          {bounced !== null && (
+            <ButtonLink href="/support">
+              <LifeBuoy aria-hidden="true" className="h-4 w-4" />
+              Contact support
+            </ButtonLink>
+          )}
           <ButtonLink href={`/messages?order=${order.id}`} variant="outline">
             <MessageCircle aria-hidden="true" className="h-4 w-4" />
             {role === "buyer" ? `Message ${otherParty}` : "Message the buyer"}
@@ -261,29 +271,34 @@ export default async function OrderPage({ params, searchParams }: {
       )}
       {role === "seller" && review && (
         <section aria-labelledby="order-review" className="space-y-2 rounded-card border border-line bg-card p-4 shadow-card sm:p-5">
-          <h2 id="order-review" className="text-sm font-semibold">{otherParty}&apos;s review</h2>
+          <h2 id="order-review" className="scroll-mt-24 text-sm font-semibold">{otherParty}&apos;s review</h2>
           <Stars rating={review.rating} />
           {review.comment && <p className="break-words text-sm leading-6 text-fg-muted">{review.comment}</p>}
         </section>
       )}
 
-      {refunds.some((r) => r.status !== "failed") && (
+      {shownRefunds.length > 0 && (
         <section aria-labelledby="order-refunds" className="rounded-card border border-line bg-card shadow-card">
-          <h2 id="order-refunds" className="border-b border-line px-4 py-3 text-sm font-semibold">Refunds</h2>
+          <h2 id="order-refunds" className="scroll-mt-24 border-b border-line px-4 py-3 text-sm font-semibold">Refunds</h2>
           <ul className="divide-y divide-line">
-            {refunds.filter((r) => r.status !== "failed").map((refund) => (
+            {shownRefunds.map((refund) => (
               <li key={refund.id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
                 <div className="min-w-0">
                   <p className="font-medium">
-                    {refund.cancels_order ? "Cancelled by the seller" : "Refund from the seller"}
+                    {refund.status === "failed"
+                      ? (refund.cancels_order ? "Cancellation refund" : "Refund from the seller")
+                      : (refund.cancels_order ? "Cancelled by the seller" : "Refund from the seller")}
                     {refund.status === "requested" && <span className="text-fg-muted"> · waiting on Stripe</span>}
+                    {refund.status === "failed" && <span className="text-warning"> · didn&apos;t go through</span>}
                   </p>
                   <p className="mt-0.5 text-fg-muted">
                     {dateFormatter.format(new Date(refund.created_at))}
                     {refund.reason && <> · <span className="break-words">{refund.reason}</span></>}
                   </p>
                 </div>
-                <span className="shrink-0 tabular-nums">{formatCents(refund.amount_cents)}</span>
+                <span className={cn("shrink-0 tabular-nums", refund.status === "failed" && "text-fg-muted line-through")}>
+                  {formatCents(refund.amount_cents)}
+                </span>
               </li>
             ))}
           </ul>

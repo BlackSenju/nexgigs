@@ -109,7 +109,7 @@ test("a failed refund is recorded, NexGigs is alerted and both people are told, 
   assert.equal(calls.alerts.length, 1);
   assert.match(calls.alerts[0], /\$5\.00 on shop order/);
   assert.deepEqual(calls.notified.map((n) => n.userId), ["buyer", "seller"]);
-  assert.ok(calls.notified.every((n) => n.link === `/orders/${ORDER}`));
+  assert.ok(calls.notified.every((n) => n.link === `/orders/${ORDER}#order-refunds`), "both open on the refunds list");
 
   const again = fakeDeps({ outcome: "unchanged", order_id: ORDER });
   assert.equal(await applyShopRefundFailure(refundEvent(), again.deps), "handled");

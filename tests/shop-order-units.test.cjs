@@ -12,7 +12,9 @@ function load(relativePath) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const exports = {};
-  compileFunction(outputText, ["require", "exports"])(require, exports);
+  // "@/lib/x" imports resolve to src/lib/x.ts.
+  const localRequire = (name) => (name.startsWith("@/") ? load(`src/${name.slice(2)}.ts`) : require(name));
+  compileFunction(outputText, ["require", "exports"])(localRequire, exports);
   return exports;
 }
 
@@ -205,7 +207,8 @@ test("a recorded payment notifies the buyer and seller once", async () => {
   });
   assert.deepEqual(calls.notify.map((n) => [n.userId, n.type, n.title, n.link]), [
     ["buyer", "order", "Payment confirmed", `/orders/${ORDER}`],
-    ["seller", "order", "New paid order", `/orders/${ORDER}`],
+    // The seller lands on their buttons; the buyer on the order itself.
+    ["seller", "order", "New paid order", `/orders/${ORDER}#seller-actions`],
   ]);
   assert.match(calls.notify[1].body, /Woodworking lesson/);
   assert.deepEqual(calls.alerts, []);

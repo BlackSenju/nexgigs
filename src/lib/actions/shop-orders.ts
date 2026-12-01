@@ -21,6 +21,7 @@ import { fulfillmentWords, formatCents } from "@/lib/shop-order-status";
 import { REFUND_REASON_MAX, refundOutcome } from "@/lib/shop-refunds";
 import { REVIEW_COMMENT_MAX } from "@/lib/shop-reviews";
 import { moderateContent } from "@/lib/moderation";
+import { orderLink, type OrderSection } from "@/lib/notification-links";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -53,10 +54,12 @@ async function orderTitle(orderId: string): Promise<string> {
   return data?.title ?? "your order";
 }
 
-async function tellBuyer(buyerId: string | undefined, orderId: string, title: string, body: string) {
+async function tellBuyer(
+  buyerId: string | undefined, orderId: string, title: string, body: string, section?: OrderSection,
+) {
   if (!buyerId) return;
   try {
-    await sendNotification({ userId: buyerId, type: "order", title, body, link: `/orders/${orderId}` });
+    await sendNotification({ userId: buyerId, type: "order", title, body, link: orderLink(orderId, section) });
   } catch (error) {
     // The order change is saved; a missed notification must not undo it.
     safeError("shop-orders.notify", error);
@@ -78,7 +81,8 @@ export async function markOrderFulfilled(orderId: string): Promise<Result> {
   if (result.outcome === "applied") {
     const done = fulfillmentWords(result.fulfillment_method).done.toLowerCase();
     const title = await orderTitle(orderId);
-    await tellBuyer(result.buyer_id, orderId, `Order ${done}`, `The seller marked ${title} ${done}.`);
+    // Opens on the review form: a fulfilled order is the one the buyer can review.
+    await tellBuyer(result.buyer_id, orderId, `Order ${done}`, `The seller marked ${title} ${done}.`, "review");
     await logAuditEvent(user.id, "shop.order_fulfilled", "shop_order", orderId);
   }
   revalidatePath(`/orders/${orderId}`);
@@ -183,7 +187,7 @@ export async function refundOrder(input: RefundInput): Promise<Result> {
   if (result.cancelled) {
     const title = await orderTitle(orderId);
     await tellBuyer(request.buyer_id, orderId, "Order cancelled",
-      `The seller cancelled ${title}. ${amount} is being refunded to your card.`);
+      `The seller cancelled ${title}. ${amount} is being refunded to your card.`, "refunds");
     await logAuditEvent(user.id, "shop.order_cancelled", "shop_order", orderId, { amount_cents: request.amount_cents });
   } else {
     await logAuditEvent(user.id, "shop.order_refund_requested", "shop_order", orderId, { amount_cents: request.amount_cents });
@@ -237,7 +241,7 @@ export async function submitOrderReview(input: ReviewInput): Promise<Result> {
     try {
       await sendNotification({
         userId: result.seller_id, type: "review", title: `New ${rating}-star review`,
-        body: `A buyer reviewed ${title}.`, link: `/orders/${orderId}`,
+        body: `A buyer reviewed ${title}.`, link: orderLink(orderId, "review"),
       });
     } catch (notifyError) {
       safeError("shop-orders.review-notify", notifyError);

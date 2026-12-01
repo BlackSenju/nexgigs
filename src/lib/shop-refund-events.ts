@@ -5,6 +5,7 @@
 // then tells both people and NexGigs.
 import type Stripe from "stripe";
 import { formatCents } from "@/lib/shop-order-status";
+import { orderLink } from "@/lib/notification-links";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FAILURE_EVENTS = new Set(["refund.failed", "refund.updated", "charge.refund.updated"]);
@@ -79,7 +80,8 @@ export async function applyShopRefundFailure(event: Stripe.Event, deps: RefundFa
   // make Stripe resend an event that is already recorded.
   try {
     const title = (await deps.orderTitle(result.order_id)) ?? "your order";
-    const link = `/orders/${result.order_id}`;
+    // Opens on the refunds list, where the one that didn't go through is shown.
+    const link = orderLink(result.order_id, "refunds");
     if (result.buyer_id) {
       await deps.notify({
         userId: result.buyer_id, type: "order", link, title: "A refund didn't go through",

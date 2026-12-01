@@ -60,7 +60,7 @@ export function ReviewForm({ orderId, sellerName, existing, canEdit }: Props) {
 
   return (
     <section aria-labelledby="order-review" className="space-y-3 rounded-card border border-line bg-card p-4 shadow-card sm:p-5">
-      <h2 id="order-review" className="text-sm font-semibold">
+      <h2 id="order-review" className="scroll-mt-24 text-sm font-semibold">
         {existing ? "Your review" : `How was your order from ${sellerName}?`}
       </h2>
 

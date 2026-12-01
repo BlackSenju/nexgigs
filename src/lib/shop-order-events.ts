@@ -2,6 +2,7 @@
 // itself lives in SQL (nexgigs_shop_order_apply_stripe_event), which records
 // each Stripe event ID once; this module only translates and follows up.
 import type Stripe from "stripe";
+import { orderLink, type OrderSection } from "@/lib/notification-links";
 
 export type ShopPaymentActionName = "paid" | "payment_failed" | "expired" | "refund" | "dispute";
 export type DisputeStatus = "open" | "won" | "lost";
@@ -154,15 +155,27 @@ const MESSAGES: Record<string, { buyer?: [string, string]; seller?: [string, str
   },
 };
 
+/**
+ * Where each person lands when they tap the notification: a new sale opens on
+ * the seller's buttons, a refund on the refunds list.
+ */
+function sectionFor(toStatus: string, role: "buyer" | "seller"): OrderSection | undefined {
+  if (toStatus === "paid") return role === "seller" ? "actions" : undefined;
+  return "refunds";
+}
+
 async function notifyParties(deps: ShopEventDeps, result: ApplyResult) {
-  const messages = result.to_status && result.to_status !== result.from_status
-    ? MESSAGES[result.to_status] : undefined;
-  if (!messages || !result.order_id) return;
+  const toStatus = result.to_status && result.to_status !== result.from_status ? result.to_status : undefined;
+  const messages = toStatus ? MESSAGES[toStatus] : undefined;
+  if (!toStatus || !messages || !result.order_id) return;
   const title = (await deps.orderTitle(result.order_id)) ?? "your order";
-  const link = `/orders/${result.order_id}`;
-  for (const [userId, message] of [[result.buyer_id, messages.buyer], [result.seller_id, messages.seller]] as const) {
+  const parties = [["buyer", result.buyer_id, messages.buyer], ["seller", result.seller_id, messages.seller]] as const;
+  for (const [role, userId, message] of parties) {
     if (!userId || !message) continue;
-    await deps.notify({ userId, type: "order", title: message[0], body: message[1].replace("{title}", title), link });
+    await deps.notify({
+      userId, type: "order", title: message[0], body: message[1].replace("{title}", title),
+      link: orderLink(result.order_id, sectionFor(toStatus, role)),
+    });
   }
 }
 

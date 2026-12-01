@@ -81,7 +81,7 @@ export function SellerActions({ orderId, actionLabel, canFulfill, canRefund, can
 
   return (
     <section aria-labelledby="seller-actions" className="space-y-3 rounded-card border border-line bg-card p-4 shadow-card sm:p-5">
-      <h2 id="seller-actions" className="text-sm font-semibold">Manage this order</h2>
+      <h2 id="seller-actions" className="scroll-mt-24 text-sm font-semibold">Manage this order</h2>
 
       <div className="flex flex-wrap gap-2">
         {canFulfill && (
