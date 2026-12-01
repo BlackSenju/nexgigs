@@ -21,12 +21,9 @@ export async function requestContactExchange(input: {
 
   if (user.id === input.targetId) return { error: "Cannot exchange with yourself" };
 
-  // Get requester contact info
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("contact_phone, contact_email_public, contact_social, share_phone_enabled, share_email_enabled, share_social_enabled")
-    .eq("id", user.id)
-    .single();
+  // Get requester contact info. Contact fields are private columns, so a
+  // member's own are read through nexgigs_my_profile().
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   if (!profile) return { error: "Profile not found" };
 
@@ -77,11 +74,7 @@ export async function approveContactExchange(exchangeId: string) {
   if (!exchange) return { error: "Exchange not found or not authorized" };
 
   // Get target (current user) contact info
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("contact_phone, contact_email_public, contact_social")
-    .eq("id", user.id)
-    .single();
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   // Update with target's info and mark approved
   const { error } = await supabase

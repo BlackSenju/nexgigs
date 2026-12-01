@@ -2950,6 +2950,76 @@ export type Database = {
         Args: { p_lat1: number; p_lat2: number; p_lng1: number; p_lng2: number }
         Returns: number
       }
+      nexgigs_my_jobs_private: {
+        Args: never
+        Returns: {
+          address: string
+          id: string
+          latitude: number
+          longitude: number
+          zip_code: string
+        }[]
+      }
+      nexgigs_my_profile: {
+        Args: never
+        Returns: {
+            avatar_url: string | null
+            background_checked: boolean | null
+            bio: string | null
+            business_description: string | null
+            business_logo_url: string | null
+            business_name: string | null
+            business_type: string | null
+            business_verified: boolean | null
+            business_website: string | null
+            checkr_candidate_id: string | null
+            checkr_completed_at: string | null
+            checkr_report_id: string | null
+            checkr_status: string | null
+            city: string
+            contact_email_public: string | null
+            contact_phone: string | null
+            contact_social: string | null
+            created_at: string | null
+            emergency_contact_name: string | null
+            emergency_contact_phone: string | null
+            first_name: string
+            followers_count: number | null
+            following_count: number | null
+            hiring_categories: string[] | null
+            id: string
+            identity_verified: boolean | null
+            is_admin: boolean | null
+            is_business: boolean | null
+            is_gigger: boolean | null
+            is_poster: boolean | null
+            languages: string[] | null
+            last_initial: string
+            latitude: number | null
+            longitude: number | null
+            neighborhood: string | null
+            onboarding_checklist_dismissed: boolean | null
+            onboarding_tour_completed: boolean | null
+            onboarding_welcomed: boolean | null
+            persona_inquiry_id: string | null
+            persona_verified_at: string | null
+            share_email_enabled: boolean | null
+            share_phone_enabled: boolean | null
+            share_social_enabled: boolean | null
+            state: string
+            stripe_connect_account_id: string | null
+            stripe_customer_id: string | null
+            team_size: string | null
+            verification_tier: string | null
+            zip_code: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "nexgigs_profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       nexgigs_place_key: {
         Args: { p_city: string; p_state: string }
         Returns: string

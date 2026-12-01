@@ -17,6 +17,9 @@ import { sendEmail, welcomeEmail } from "@/lib/email";
  * create one server-side using the admin client. This guarantees that
  * any user landing on the dashboard always has a profile.
  */
+/** What the overview shows. Named, because a session can't select every column. */
+const OVERVIEW_PROFILE_COLUMNS = "first_name, city, state, is_poster";
+
 async function ensureProfileExists(userId: string, email: string, fullName: string | null) {
   let admin;
   try {
@@ -84,7 +87,7 @@ async function ensureProfileExists(userId: string, email: string, fullName: stri
   // Re-read the freshly created profile
   const { data } = await admin
     .from("nexgigs_profiles")
-    .select("*")
+    .select(OVERVIEW_PROFILE_COLUMNS)
     .eq("id", userId)
     .maybeSingle();
   return data;
@@ -101,7 +104,7 @@ export default async function DashboardPage() {
   // Use maybeSingle so missing rows return null instead of erroring
   let { data: profile } = await supabase
     .from("nexgigs_profiles")
-    .select("*")
+    .select(OVERVIEW_PROFILE_COLUMNS)
     .eq("id", user.id)
     .maybeSingle();
 

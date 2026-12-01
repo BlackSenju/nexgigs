@@ -122,7 +122,7 @@ export default function MyProfilePage() {
 
         // Use maybeSingle() so missing rows return null instead of erroring
         const [profileRes, skillsRes, portfolioRes, xpRes, ratingRes, reviewsRes, shopRes, activeRes, completedRes, postedRes] = await Promise.all([
-          supabase.from("nexgigs_profiles").select("*").eq("id", user.id).maybeSingle(),
+          supabase.from("nexgigs_profiles").select("id, first_name, last_initial, avatar_url, bio, city, state, identity_verified, background_checked").eq("id", user.id).maybeSingle(),
           supabase.from("nexgigs_skills").select("*").eq("user_id", user.id),
           supabase.from("nexgigs_portfolio").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
           supabase.from("nexgigs_user_xp").select("*").eq("user_id", user.id).maybeSingle(),

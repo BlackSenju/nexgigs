@@ -159,7 +159,16 @@ export async function POST(request: NextRequest) {
     return apiError("invalid_request", CHECKOUT_ERRORS.address_required.message);
   }
 
-  const { data: seller, error: sellerError } = await supabase
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return unavailable();
+  }
+
+  // The seller's payout account id is a private column, so the buyer's
+  // session can't read it. The service role does, and it stays on the server.
+  const { data: seller, error: sellerError } = await admin
     .from("nexgigs_profiles")
     .select("stripe_connect_account_id")
     .eq("id", sellerId)
@@ -171,13 +180,6 @@ export async function POST(request: NextRequest) {
   const connectId = seller?.stripe_connect_account_id;
   if (!connectId) {
     return apiError("conflict", "This seller cannot accept payments yet");
-  }
-
-  let admin: ReturnType<typeof createAdminClient>;
-  try {
-    admin = createAdminClient();
-  } catch {
-    return unavailable();
   }
 
   try {

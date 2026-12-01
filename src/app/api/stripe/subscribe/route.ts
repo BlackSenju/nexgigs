@@ -31,12 +31,9 @@ export async function POST(request: NextRequest) {
     return apiError("invalid_request", "Invalid subscription tier");
   }
 
-  // Get or create Stripe customer
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("stripe_customer_id, first_name, last_initial")
-    .eq("id", user.id)
-    .single();
+  // Get or create Stripe customer. The customer id is a private column: a
+  // member reads their own through nexgigs_my_profile().
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   let customerId = profile?.stripe_customer_id;
 
