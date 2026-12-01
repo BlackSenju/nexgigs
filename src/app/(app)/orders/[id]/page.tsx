@@ -97,6 +97,9 @@ export default async function OrderPage({ params, searchParams }: {
   const status = orderStatusCopy(order, role, otherParty);
   const dispute = disputeNote(order.dispute_status);
   const payout = role === "seller" ? sellerPayoutCents(order) : null;
+  // "Paid" wording only once Stripe has confirmed money moved; an unpaid,
+  // failed, expired or cancelled checkout shows a plain total.
+  const paymentTaken = ["paid", "refunded", "partially_refunded"].includes(order.payment_status);
   const returned = searchParams.checkout === "returned" && status.pending;
 
   // The seller always sees their own spot; the buyer only once paid. The
@@ -168,7 +171,7 @@ export default async function OrderPage({ params, searchParams }: {
             </div>
           ))}
           <div className="flex justify-between font-semibold text-foreground">
-            <dt>{role === "buyer" ? "Total you paid" : "Buyer paid"}</dt><dd className="tabular-nums">{formatCents(order.total_cents)}</dd>
+            <dt>{!paymentTaken ? "Total" : role === "buyer" ? "Total you paid" : "Buyer paid"}</dt><dd className="tabular-nums">{formatCents(order.total_cents)}</dd>
           </div>
           {order.refunded_cents > 0 && (
             <div className="flex justify-between text-fg-muted">
