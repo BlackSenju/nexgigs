@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
 import { safeError } from "@/lib/safe-error";
+import { GIG_PUBLIC_COLUMNS } from "@/lib/gig-feed";
 
 /**
  * Update business profile fields on nexgigs_profiles.
@@ -100,7 +101,7 @@ export async function getBusinessListings(businessId: string) {
 
   const { data, error } = await supabase
     .from("nexgigs_jobs")
-    .select("*, applications:nexgigs_applications(count)")
+    .select(`${GIG_PUBLIC_COLUMNS}, applications:nexgigs_applications(count)`)
     .eq("poster_id", businessId)
     .eq("status", "open")
     .order("created_at", { ascending: false })

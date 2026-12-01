@@ -238,7 +238,8 @@ test("the tight sign-in limit is per email and address, so a stranger can't lock
 test("the gig feed measures distance to the snapped area, never to stored coordinates", () => {
   const action = readFileSync(resolve(ROOT, "src/lib/actions/gig-feed.ts"), "utf8");
   assert.ok(action.includes("milesBetween(origin, area)"));
-  // The only use of the raw columns after the query is the snap itself.
-  const uses = action.split("\n").filter((line) => /row\.(latitude|longitude)/.test(line));
-  assert.deepEqual(uses.map((line) => line.trim()), ["const area = approximateArea(row.latitude, row.longitude);"]);
+  // The feed never holds stored coordinates: its own session can't select
+  // them, and the area comes from the service-role helper already snapped.
+  assert.ok(action.includes("const area = areas.get(row.id) ?? null;"));
+  assert.deepEqual(action.split("\n").filter((line) => /row\.(latitude|longitude)|approximateArea/.test(line)), []);
 });

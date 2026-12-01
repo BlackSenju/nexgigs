@@ -81,7 +81,8 @@ export async function getOnboardingStatus(): Promise<OnboardingStatus | null> {
   if (!user) return null;
 
   const [profileRes, skillsRes] = await Promise.all([
-    supabase.from("nexgigs_profiles").select("*").eq("id", user.id).single(),
+    // The member's own row, which includes whether payouts are set up.
+    supabase.rpc("nexgigs_my_profile").maybeSingle(),
     supabase.from("nexgigs_skills").select("id").eq("user_id", user.id).limit(1),
   ]);
 

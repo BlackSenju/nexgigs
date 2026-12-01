@@ -65,24 +65,29 @@ function setup({
     id: itemId, seller_id: sellerId, title: "Woodworking lesson",
     price: "30.00", price_basic: "12.35", listing_type: "service", ...item,
   };
+  // The buyer's session reads the listing. The seller's payout account id is
+  // a private column, so only the service role may read it.
+  const tableReader = (client) => function from(table) {
+    const filters = {};
+    calls.queries.push({ table, filters, client });
+    return {
+      select() { return this; },
+      eq(name, value) { filters[name] = value; return this; },
+      async maybeSingle() {
+        if (table === "nexgigs_shop_items") {
+          return { data: listing.is_active === false && filters.is_active ? null : listing, error: null };
+        }
+        if (client !== "service_role") return { data: null, error: { code: "42501", message: "permission denied for table nexgigs_profiles" } };
+        return { data: { stripe_connect_account_id: connectId }, error: null };
+      },
+    };
+  };
   const supabase = {
     auth: { getUser: async () => ({ data: { user } }) },
-    from(table) {
-      const filters = {};
-      calls.queries.push({ table, filters });
-      return {
-        select() { return this; },
-        eq(name, value) { filters[name] = value; return this; },
-        async maybeSingle() {
-          const data = table === "nexgigs_shop_items"
-            ? (listing.is_active === false && filters.is_active ? null : listing)
-            : { stripe_connect_account_id: connectId };
-          return { data, error: null };
-        },
-      };
-    },
+    from: tableReader("session"),
   };
   const admin = {
+    from: tableReader("service_role"),
     async rpc(name, args) {
       calls.rpc.push({ name, args });
       if (name === "nexgigs_shop_order_create") return orderError ? { data: null, error: orderError } : { data: order, error: null };

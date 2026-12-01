@@ -30,11 +30,8 @@ export async function POST(request: Request) {
     return rateLimited(10 * 60, "Too many payout setup attempts. Wait a few minutes and try again.");
   }
 
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("first_name, last_initial, stripe_connect_account_id")
-    .eq("id", user.id)
-    .single();
+  // The payout account id is a private column: a member reads their own through nexgigs_my_profile().
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   if (!profile) {
     return apiError("not_found", "Profile not found");
@@ -103,11 +100,7 @@ export async function GET() {
     return apiError("not_authenticated", "Not authenticated");
   }
 
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("stripe_connect_account_id")
-    .eq("id", user.id)
-    .single();
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   if (!profile?.stripe_connect_account_id) {
     return NextResponse.json({ status: "not_connected" });

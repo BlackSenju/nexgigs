@@ -25,11 +25,9 @@ export function LocationPreferences() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return "guest";
-      const { data: profile } = await supabase
-        .from("nexgigs_profiles")
-        .select("latitude, longitude, city")
-        .eq("id", user.id)
-        .maybeSingle();
+      // A saved location is a private column: a member reads their own
+      // through nexgigs_my_profile().
+      const { data: profile } = await supabase.rpc("nexgigs_my_profile").select("latitude, longitude, city").maybeSingle();
       if (!cancelled) setCity((profile?.city as string | null) ?? null);
       if (profile?.latitude != null && profile?.longitude != null) return "on";
       return "geolocation" in navigator ? "off" : "unsupported";
