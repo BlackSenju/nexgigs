@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Bell, Bookmark, BriefcaseBusiness, Building2, ChevronRight, MapPin, MessageSquare, Plus, Search, ShoppingBag, Store, Users } from "lucide-react";
+import { Bell, Bookmark, BriefcaseBusiness, Building2, ChevronRight, MapPin, MessageSquare, Plus, Receipt, Search, ShoppingBag, Store, Users } from "lucide-react";
 import { EarningsTracker } from "@/components/earnings/earnings-tracker";
 import { getUnreadCount } from "@/lib/actions/notifications";
 import { getOnboardingStatus } from "@/lib/actions/onboarding";
@@ -135,6 +135,7 @@ export default async function DashboardPage() {
     { href: "/notifications", label: "Notifications", description: unread ? `${unread} unread update${unread === 1 ? "" : "s"}` : "See application, hiring, and account updates.", icon: Bell },
     { href: "/gigs", label: "My gigs", description: "Follow the work you applied for or took on.", icon: BriefcaseBusiness },
     { href: "/messages", label: "Inbox", description: "Pick up a conversation where you left off.", icon: MessageSquare },
+    { href: "/orders", label: "Orders", description: "Track what you bought in the shop and what you sold.", icon: Receipt },
   ];
 
   const tools = [

@@ -2104,6 +2104,69 @@ export type Database = {
           },
         ]
       }
+      nexgigs_shop_order_refunds: {
+        Row: {
+          actor: string
+          amount_cents: number
+          cancels_order: boolean
+          created_at: string
+          failure_reason: string | null
+          id: string
+          idempotency_key: string
+          order_id: string
+          reason: string | null
+          requested_by: string
+          status: string
+          stripe_refund_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          actor: string
+          amount_cents: number
+          cancels_order?: boolean
+          created_at?: string
+          failure_reason?: string | null
+          id?: string
+          idempotency_key: string
+          order_id: string
+          reason?: string | null
+          requested_by: string
+          status?: string
+          stripe_refund_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          actor?: string
+          amount_cents?: number
+          cancels_order?: boolean
+          created_at?: string
+          failure_reason?: string | null
+          id?: string
+          idempotency_key?: string
+          order_id?: string
+          reason?: string | null
+          requested_by?: string
+          status?: string
+          stripe_refund_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexgigs_shop_order_refunds_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "nexgigs_shop_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nexgigs_shop_order_refunds_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "nexgigs_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexgigs_shop_orders: {
         Row: {
           buyer_id: string
@@ -2115,6 +2178,7 @@ export type Database = {
           dispute_status: string
           fee_bps: number
           fulfillment_method: string
+          fulfilled_at: string | null
           fulfillment_status: string
           id: string
           idempotency_key: string
@@ -2142,6 +2206,7 @@ export type Database = {
           dispute_status?: string
           fee_bps: number
           fulfillment_method: string
+          fulfilled_at?: string | null
           fulfillment_status?: string
           id?: string
           idempotency_key: string
@@ -2169,6 +2234,7 @@ export type Database = {
           dispute_status?: string
           fee_bps?: number
           fulfillment_method?: string
+          fulfilled_at?: string | null
           fulfillment_status?: string
           id?: string
           idempotency_key?: string
@@ -3083,8 +3149,33 @@ export type Database = {
         }
         Returns: Json
       }
+      nexgigs_shop_order_mark_fulfilled: {
+        Args: { p_order_id: string }
+        Returns: Json
+      }
       nexgigs_shop_order_pickup_spot: {
         Args: { p_order_id: string }
+        Returns: Json
+      }
+      nexgigs_shop_order_refund_request: {
+        Args: {
+          p_actor: string
+          p_actor_id: string
+          p_amount_cents: number | null
+          p_cancel: boolean
+          p_idempotency_key: string
+          p_order_id: string
+          p_reason: string | null
+        }
+        Returns: Json
+      }
+      nexgigs_shop_order_refund_result: {
+        Args: {
+          p_failure_reason: string | null
+          p_refund_id: string
+          p_status: string
+          p_stripe_refund_id: string | null
+        }
         Returns: Json
       }
       nexgigs_shop_release_stale_holds: {

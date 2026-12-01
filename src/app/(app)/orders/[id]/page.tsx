@@ -5,11 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import {
-  disputeNote, formatCents, orderStatusCopy, sellerPayoutCents,
-  type OrderDisputeStatus, type PaymentStatus,
+  disputeNote, formatCents, fulfillmentWords, orderStatusCopy, sellerCanAct, sellerPayoutCents,
+  type FulfillmentStatus, type OrderDisputeStatus, type PaymentStatus,
 } from "@/lib/shop-order-status";
+import { refundableCents, type RefundRow } from "@/lib/shop-refunds";
 import { StatusRefresh } from "./status-refresh";
 import { AddressBlock, type AddressLike } from "./address-block";
+import { SellerActions } from "./seller-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +39,8 @@ interface OrderRow {
   buyer_id: string;
   seller_id: string;
   payment_status: PaymentStatus;
+  fulfillment_status: FulfillmentStatus;
+  fulfilled_at: string | null;
   dispute_status: OrderDisputeStatus;
   needs_review: boolean;
   checkout_expires_at: string;
@@ -53,6 +57,7 @@ interface OrderRow {
   buyer: Person | null;
   seller: Person | null;
   address: (AddressLike & { recipient_name: string }) | null;
+  refunds: (RefundRow & { id: string; reason: string | null; cancels_order: boolean; created_at: string })[];
 }
 
 interface PickupSpot extends AddressLike { instructions: string | null }
@@ -78,10 +83,11 @@ export default async function OrderPage({ params, searchParams }: {
   const { data, error } = await supabase
     .from("nexgigs_shop_orders")
     .select(`
-      id, buyer_id, seller_id, payment_status, dispute_status, needs_review, checkout_expires_at, fulfillment_method,
+      id, buyer_id, seller_id, payment_status, fulfillment_status, fulfilled_at, dispute_status, needs_review, checkout_expires_at, fulfillment_method,
       subtotal_cents, shipping_cents, delivery_cents, total_cents, platform_fee_cents, refunded_cents, created_at, paid_at,
       lines:nexgigs_shop_order_lines(id, item_id, title, tier, quantity, line_total_cents),
       address:nexgigs_shop_order_addresses(recipient_name, line1, line2, city, state, postal_code),
+      refunds:nexgigs_shop_order_refunds(id, amount_cents, reason, status, cancels_order, created_at),
       buyer:nexgigs_profiles!buyer_id(first_name, last_initial),
       seller:nexgigs_profiles!seller_id(id, first_name, last_initial)
     `)
@@ -110,6 +116,9 @@ export default async function OrderPage({ params, searchParams }: {
     if (spotError) console.error("Pickup spot could not be loaded", order.id, spotError.code);
     pickupSpot = (spot as PickupSpot | null) ?? null;
   }
+  const actions = role === "seller" ? sellerCanAct(order) : null;
+  const refunds = [...(order.refunds ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const leftToRefund = refundableCents(order.total_cents, order.refunded_cents, refunds);
   const charges = [
     ["Shipping", order.shipping_cents],
     ["Local delivery", order.delivery_cents],
@@ -123,6 +132,9 @@ export default async function OrderPage({ params, searchParams }: {
           {role === "buyer" ? "Your order" : "Order from your shop"} · {dateFormatter.format(new Date(order.created_at))}
         </p>
         <h1 className="page-title mt-1">Order {order.id.slice(0, 8).toUpperCase()}</h1>
+        <Link href={role === "buyer" ? "/orders" : "/orders?view=sales"} className="mt-1 inline-block text-sm text-fg-muted underline underline-offset-2 hover:text-foreground">
+          {role === "buyer" ? "All your orders" : "All your sales"}
+        </Link>
       </header>
 
       <section role="status" aria-live="polite" className={cn("rounded-card border p-4 sm:p-5", TONES[status.tone].box)}>
@@ -136,6 +148,17 @@ export default async function OrderPage({ params, searchParams }: {
         {dispute && <p className="mt-2 text-sm leading-6 text-fg-muted">{dispute}</p>}
       </section>
       {status.pending && <StatusRefresh />}
+
+      {actions && (
+        <SellerActions
+          orderId={order.id}
+          actionLabel={fulfillmentWords(order.fulfillment_method).action}
+          canFulfill={actions.fulfill}
+          canRefund={actions.refund}
+          canCancel={actions.cancel}
+          refundableCents={leftToRefund}
+        />
+      )}
 
       <section aria-labelledby="order-items" className="rounded-card border border-line bg-card shadow-card">
         <h2 id="order-items" className="border-b border-line px-4 py-3 text-sm font-semibold">
@@ -214,17 +237,42 @@ export default async function OrderPage({ params, searchParams }: {
         )
       )}
 
+      {refunds.some((r) => r.status !== "failed") && (
+        <section aria-labelledby="order-refunds" className="rounded-card border border-line bg-card shadow-card">
+          <h2 id="order-refunds" className="border-b border-line px-4 py-3 text-sm font-semibold">Refunds</h2>
+          <ul className="divide-y divide-line">
+            {refunds.filter((r) => r.status !== "failed").map((refund) => (
+              <li key={refund.id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {refund.cancels_order ? "Cancelled by the seller" : "Refund from the seller"}
+                    {refund.status === "requested" && <span className="text-fg-muted"> · waiting on Stripe</span>}
+                  </p>
+                  <p className="mt-0.5 text-fg-muted">
+                    {dateFormatter.format(new Date(refund.created_at))}
+                    {refund.reason && <> · <span className="break-words">{refund.reason}</span></>}
+                  </p>
+                </div>
+                <span className="shrink-0 tabular-nums">{formatCents(refund.amount_cents)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <p className="text-sm leading-6 text-fg-muted">
         {role === "buyer" ? (
-          <>Questions about this order? Message {otherParty} from{" "}
+          <>Questions about this order, or need a refund? Message {otherParty} from{" "}
             <Link href="/messages" className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">Messages</Link>.
+            {" "}If you can&apos;t sort it out together,{" "}
+            <Link href="/support" className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">contact NexGigs support</Link>.
             {order.seller?.id && (
               <> You can also see <Link href={`/shop/seller/${order.seller.id}`} className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">their other listings</Link>.</>
             )}
           </>
         ) : (
-          <>If the buyer asks for a refund, contact{" "}
-            <Link href="/support" className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">NexGigs support</Link>: refunds for shop orders are issued by NexGigs.</>
+          <>Refunds go back to the buyer&apos;s card through Stripe. If something about this payment looks wrong,{" "}
+            <Link href="/support" className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">contact NexGigs support</Link>.</>
         )}
       </p>
     </div>

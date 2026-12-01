@@ -6,6 +6,7 @@ export type PaymentStatus =
   | "awaiting_payment" | "paid" | "failed" | "expired" | "cancelled" | "refunded" | "partially_refunded";
 export type OrderDisputeStatus = "none" | "open" | "won" | "lost";
 export type OrderRole = "buyer" | "seller";
+export type FulfillmentStatus = "unfulfilled" | "fulfilled" | "cancelled";
 
 export interface OrderStatusInput {
   payment_status: PaymentStatus;
@@ -15,6 +16,38 @@ export interface OrderStatusInput {
   total_cents: number;
   refunded_cents: number;
   fulfillment_method?: string;
+  fulfillment_status?: FulfillmentStatus;
+}
+
+/** The seller's button, and the word for the finished state, per fulfillment method. */
+const FULFILLMENT_WORDS: Record<string, { action: string; done: string }> = {
+  digital: { action: "Mark as delivered", done: "Delivered" },
+  service: { action: "Mark as done", done: "Done" },
+  pickup: { action: "Mark as picked up", done: "Picked up" },
+  local_delivery: { action: "Mark as delivered", done: "Delivered" },
+  shipping: { action: "Mark as shipped", done: "Shipped" },
+};
+const FULFILLMENT_DEFAULT = { action: "Mark as fulfilled", done: "Fulfilled" };
+
+export const fulfillmentWords = (method: string | undefined) =>
+  (method && FULFILLMENT_WORDS[method]) || FULFILLMENT_DEFAULT;
+
+/**
+ * Whether the seller can still act on a paid order: mark it fulfilled,
+ * refund it, or cancel it. Mirrors the checks in
+ * 20261207000000_shop_order_seller_actions.sql; the database has the final say.
+ */
+export function sellerCanAct(order: OrderStatusInput & { paid_at: string | null }) {
+  const open = order.paid_at !== null
+    && ["paid", "partially_refunded"].includes(order.payment_status)
+    && order.dispute_status !== "open"
+    && !order.needs_review
+    && order.fulfillment_status !== "cancelled";
+  return {
+    fulfill: open && order.fulfillment_status === "unfulfilled",
+    refund: open,
+    cancel: open && order.fulfillment_status === "unfulfilled",
+  };
 }
 
 export interface OrderStatusCopy {
@@ -61,6 +94,30 @@ export function orderStatusCopy(
       label: "Payment under review",
       detail: "Stripe reported a payment that doesn't match this order, so it's being checked before anything is fulfilled.",
       tone: "warning",
+      pending: false,
+    };
+  }
+  if (order.fulfillment_status === "cancelled") {
+    const refunded = order.payment_status === "refunded";
+    return {
+      label: "Cancelled",
+      detail: refunded
+        ? `The order was cancelled and ${formatCents(order.refunded_cents)} was refunded.`
+        : "The order was cancelled. The refund is on its way and shows here once Stripe confirms it.",
+      tone: "neutral",
+      pending: false,
+    };
+  }
+  if (order.fulfillment_status === "fulfilled" && ["paid", "partially_refunded"].includes(order.payment_status)) {
+    const partly = order.payment_status === "partially_refunded"
+      ? ` ${formatCents(order.refunded_cents)} of ${formatCents(order.total_cents)} was refunded.`
+      : "";
+    return {
+      label: fulfillmentWords(order.fulfillment_method).done,
+      detail: (role === "buyer"
+        ? `${otherParty} marked this order ${fulfillmentWords(order.fulfillment_method).done.toLowerCase()}. If something's wrong, message them.`
+        : `You marked this order ${fulfillmentWords(order.fulfillment_method).done.toLowerCase()}.`) + partly,
+      tone: "success",
       pending: false,
     };
   }
