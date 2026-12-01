@@ -1,43 +1,69 @@
+import Link from "next/link";
+import { Loader2 } from "lucide-react";
+import { type ButtonHTMLAttributes, type ComponentProps, forwardRef } from "react";
 import { cn } from "@/lib/utils";
-import { ButtonHTMLAttributes, forwardRef } from "react";
+
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+export type ButtonSize = "sm" | "md" | "lg";
+
+const BASE =
+  "inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-hover disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+
+const VARIANTS: Record<ButtonVariant, string> = {
+  // The one filled orange control on a screen: the thing we want people to do.
+  primary: "bg-accent text-accent-fg hover:bg-accent-hover active:bg-accent-press",
+  secondary: "bg-surface-raised text-foreground hover:bg-surface-hover active:bg-line-strong",
+  outline: "border border-line-strong text-foreground hover:border-fg-subtle hover:bg-card active:bg-surface-raised",
+  ghost: "text-fg-muted hover:bg-card hover:text-foreground",
+  danger: "bg-danger-solid text-white hover:bg-red-500 active:bg-red-700",
+};
+
+const SIZES: Record<ButtonSize, string> = {
+  sm: "min-h-9 px-3 text-sm",
+  md: "min-h-11 px-4 text-sm",
+  lg: "min-h-12 px-5 text-base",
+};
+
+/** The button look as class names, for elements that aren't a `<button>`. */
+export function buttonClasses({
+  variant = "primary",
+  size = "md",
+  className,
+}: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
+  return cn(BASE, VARIANTS[variant], SIZES[size], className);
+}
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger";
-  size?: "sm" | "md" | "lg";
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Shows a spinner and blocks clicks while work is in flight. */
+  loading?: boolean;
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "primary", size = "md", disabled, ...props }, ref) => {
-    return (
-      <button
-        ref={ref}
-        disabled={disabled}
-        className={cn(
-          "inline-flex items-center justify-center rounded-lg font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent disabled:opacity-50 disabled:cursor-not-allowed",
-          {
-            "bg-brand-orange text-brand-black hover:bg-brand-accent active:bg-orange-500":
-              variant === "primary",
-            "bg-card text-white hover:bg-zinc-600 active:bg-zinc-700":
-              variant === "secondary",
-            "border border-zinc-700 text-foreground hover:border-zinc-500 hover:bg-card active:bg-zinc-800":
-              variant === "outline",
-            "text-zinc-400 hover:text-white hover:bg-card":
-              variant === "ghost",
-            "bg-brand-red text-white hover:bg-red-600":
-              variant === "danger",
-          },
-          {
-            "px-3 py-1.5 text-sm": size === "sm",
-            "min-h-10 px-4 py-2 text-sm": size === "md",
-            "min-h-12 px-5 py-3 text-base": size === "lg",
-          },
-          className
-        )}
-        {...props}
-      />
-    );
-  }
+  ({ className, variant, size, loading = false, disabled, children, ...props }, ref) => (
+    <button
+      ref={ref}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={buttonClasses({ variant, size, className })}
+      {...props}
+    >
+      {loading && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
+      {children}
+    </button>
+  ),
 );
-
 Button.displayName = "Button";
-export { Button };
+
+/** A link that looks like a button. Use this instead of a button inside a link. */
+function ButtonLink({
+  variant,
+  size,
+  className,
+  ...props
+}: ComponentProps<typeof Link> & { variant?: ButtonVariant; size?: ButtonSize }) {
+  return <Link className={buttonClasses({ variant, size, className })} {...props} />;
+}
+
+export { Button, ButtonLink };

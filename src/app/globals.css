@@ -5,6 +5,39 @@
 @import "mapbox-gl/dist/mapbox-gl.css";
 
 @layer base {
+  /*
+   * Design tokens, as space-separated RGB so Tailwind can apply opacity
+   * (`bg-accent/10`). Names and rules are documented in tailwind.config.ts.
+   */
+  :root {
+    /* Surfaces: page, card, raised (menus, sticky bars), hover */
+    --bg: 10 10 10; /* #0a0a0a */
+    --surface: 20 20 20; /* #141414 */
+    --surface-raised: 28 28 28; /* #1c1c1c */
+    --surface-hover: 38 38 38; /* #262626 */
+
+    /* Hairlines */
+    --line: 42 42 42; /* #2a2a2a */
+    --line-strong: 64 64 64; /* #404040 */
+
+    /* Text: primary, secondary, tertiary (all pass 4.5:1 on bg and surface) */
+    --fg: 250 250 250; /* #fafafa */
+    --fg-muted: 168 168 168; /* #a8a8a8 */
+    --fg-subtle: 138 138 138; /* #8a8a8a */
+
+    /* The single accent, with its hover and pressed steps */
+    --accent: 255 77 0; /* #FF4D00 */
+    --accent-hover: 255 106 38; /* #FF6A26 */
+    --accent-press: 230 69 0; /* #E64500 */
+    --on-accent: 10 10 10; /* near-black text on orange: 6.6:1 */
+
+    /* Status */
+    --success: 74 222 128; /* #4ade80 */
+    --warning: 251 191 36; /* #fbbf24 */
+    --danger: 248 113 113; /* #f87171, for text and borders */
+    --danger-solid: 220 38 38; /* #dc2626, for filled buttons */
+  }
+
   * {
     box-sizing: border-box;
     margin: 0;
@@ -20,31 +53,60 @@
   }
 
   ::selection {
-    background-color: rgba(255, 77, 0, 0.3);
+    background-color: rgb(var(--accent) / 0.3);
     color: white;
   }
 
   :focus-visible {
-    outline: 2px solid #ff8050;
+    outline: 2px solid rgb(var(--accent-hover));
     outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer components {
+  /* Type scale. One display, three headings, body, caption. */
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-foreground sm:text-3xl;
+  }
+
+  .section-title {
+    @apply text-lg font-semibold tracking-tight text-foreground sm:text-xl;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.08em] text-fg-subtle;
+  }
+
   .auth-title {
     @apply text-3xl font-bold tracking-tight text-foreground sm:text-4xl;
   }
 
   .auth-error {
-    @apply rounded-lg border border-red-400/40 bg-red-950/40 px-4 py-3 text-sm text-red-200;
+    @apply rounded-control border border-danger/40 bg-danger-solid/15 px-4 py-3 text-sm text-red-200;
   }
 
   .auth-divider {
-    @apply flex items-center gap-3 text-xs text-zinc-400 before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line;
+    @apply flex items-center gap-3 text-xs text-fg-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line;
   }
 
-  .page-title {
-    @apply text-2xl font-bold tracking-tight text-foreground sm:text-3xl;
+  /* Text fields share one look; see components/ui/input.tsx. */
+  .field {
+    @apply min-h-11 w-full rounded-control border border-line-strong bg-card px-3.5 py-2.5 text-base text-foreground transition-colors placeholder:text-fg-subtle focus:border-accent-hover focus:outline-none focus:ring-1 focus:ring-accent-hover disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm;
+  }
+
+  .field-label {
+    @apply block text-sm font-medium text-fg-muted;
   }
 }
 
@@ -54,5 +116,18 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+
+  /* Horizontal chip rows scroll without showing a scrollbar. */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Keeps fixed bottom bars clear of the phone's home indicator. */
+  .pb-safe {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 }

@@ -1,7 +1,12 @@
 import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
+/**
+ * Joins class names; when two Tailwind classes set the same property the
+ * later one wins, so a `className` passed to a component overrides its default.
+ */
 export function cn(...inputs: ClassValue[]) {
-  return clsx(inputs);
+  return twMerge(clsx(inputs));
 }
 
 export function formatPrice(amount: number): string {
@@ -9,11 +14,6 @@ export function formatPrice(amount: number): string {
     style: "currency",
     currency: "USD",
   }).format(amount);
-}
-
-export function formatDistance(miles: number): string {
-  if (miles < 1) return `${Math.round(miles * 5280)} ft`;
-  return `${miles.toFixed(1)} mi`;
 }
 
 export function getInitials(firstName: string, lastInitial: string): string {
