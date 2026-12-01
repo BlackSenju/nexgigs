@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 import { DollarSign } from "lucide-react";
 
@@ -23,8 +23,10 @@ export function CurrencyInput({
   placeholder = "0.00",
   min = 10,
   max = 10000,
-  id,
+  id: givenId,
 }: CurrencyInputProps) {
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
   const [focused, setFocused] = useState(false);
 
   function handleChange(raw: string) {
@@ -69,17 +71,12 @@ export function CurrencyInput({
         />
       </div>
       {belowMin && (
-        <p className="text-xs text-brand-red">Minimum bid is ${min}</p>
+        <p className="text-xs text-brand-red">The minimum is ${min}</p>
       )}
       {aboveMax && (
-        <p className="text-xs text-brand-red">Maximum bid is ${max.toLocaleString()}</p>
+        <p className="text-xs text-brand-red">The maximum is ${max.toLocaleString()}</p>
       )}
       {error && <p className="text-xs text-brand-red">{error}</p>}
-      {!error && !belowMin && !aboveMax && value && (
-        <p className="text-xs text-zinc-500">
-          You will receive ~${(numValue * 0.97).toFixed(2)} after 3% platform fee
-        </p>
-      )}
     </div>
   );
 }

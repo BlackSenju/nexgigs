@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronDown, Search, Check } from "lucide-react";
 
@@ -29,8 +29,10 @@ export function Combobox({
   placeholder = "Select...",
   searchPlaceholder = "Search...",
   error,
-  id,
+  id: givenId,
 }: ComboboxProps) {
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -64,7 +66,10 @@ export function Combobox({
       )}
       <div className="relative">
         <button
+          id={id}
           type="button"
+          aria-haspopup="listbox"
+          aria-expanded={open}
           onClick={() => setOpen(!open)}
           className={cn(
             "w-full flex items-center justify-between rounded-lg border bg-card px-4 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-orange/50",

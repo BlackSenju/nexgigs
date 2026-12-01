@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import { cn } from "@/lib/utils";
 import { US_STATES } from "@/lib/us-states";
 import { ChevronDown, Search } from "lucide-react";
@@ -13,7 +13,9 @@ interface StateSelectProps {
   id?: string;
 }
 
-export function StateSelect({ value, onChange, label, error, id }: StateSelectProps) {
+export function StateSelect({ value, onChange, label, error, id: givenId }: StateSelectProps) {
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -46,7 +48,10 @@ export function StateSelect({ value, onChange, label, error, id }: StateSelectPr
       )}
       <div className="relative">
         <button
+          id={id}
           type="button"
+          aria-haspopup="listbox"
+          aria-expanded={open}
           onClick={() => setOpen(!open)}
           className={cn(
             "w-full flex items-center justify-between rounded-lg border bg-card px-4 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-orange/50",
@@ -67,6 +72,7 @@ export function StateSelect({ value, onChange, label, error, id }: StateSelectPr
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  aria-label="Search states"
                   placeholder="Search states..."
                   autoFocus
                   className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-background border border-line-strong text-white text-xs focus:outline-none focus:border-brand-orange"

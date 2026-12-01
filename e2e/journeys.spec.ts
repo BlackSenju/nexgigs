@@ -58,7 +58,10 @@ test("sign up: a new person can create an account", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(`E2e-${runId}-${Math.random().toString(36).slice(2, 10)}!`);
   await page.getByLabel("City").fill("Milwaukee");
-  await page.getByLabel("State").selectOption("WI").catch(async () => { await page.getByLabel("State").fill("WI"); });
+  // State is a searchable dropdown, not a native select.
+  await page.getByLabel("State").click();
+  await page.getByLabel("Search states").fill("Wisconsin");
+  await page.getByRole("button", { name: /^WI\s*Wisconsin$/ }).click();
   await page.getByLabel("ZIP code").fill("53202");
   await page.getByRole("button", { name: /Create account|Sign up|Join/ }).click();
 
@@ -75,7 +78,8 @@ test("list: a seller with payouts set up can publish a listing and sees what the
   await page.goto("/shop/sell");
   await page.getByRole("button", { name: /Digital Product/ }).click();
 
-  await page.getByRole("button", { name: "Select a category..." }).click();
+  // Category is a searchable dropdown too; its label opens it.
+  await page.getByLabel("Category").click();
   await page.getByRole("button", { name: "Business & Professional" }).click();
   await page.getByLabel("Title").fill(listingTitle);
   await page.locator("textarea").first().fill("Created by the end-to-end test. Safe to delete.");
