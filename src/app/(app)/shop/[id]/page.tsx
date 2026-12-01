@@ -14,6 +14,7 @@ import { FeeBreakdown } from "@/components/ui/fee-breakdown";
 import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { Rating } from "@/components/ui/rating";
+import { ShopReviews } from "@/components/shop/shop-reviews";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { deleteShopListing, getShopFeeBps } from "@/lib/actions/shop";
@@ -556,6 +557,8 @@ function ShopItemPageInner() {
               ))}
             </dl>
           </section>
+
+          <ShopReviews itemId={item.id} />
         </div>
       </div>
     </div>

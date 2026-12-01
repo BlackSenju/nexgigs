@@ -2167,6 +2167,58 @@ export type Database = {
           },
         ]
       }
+      nexgigs_shop_order_reviews: {
+        Row: {
+          buyer_id: string
+          comment: string | null
+          created_at: string
+          order_id: string
+          rating: number
+          seller_id: string
+          updated_at: string
+        }
+        Insert: {
+          buyer_id: string
+          comment?: string | null
+          created_at?: string
+          order_id: string
+          rating: number
+          seller_id: string
+          updated_at?: string
+        }
+        Update: {
+          buyer_id?: string
+          comment?: string | null
+          created_at?: string
+          order_id?: string
+          rating?: number
+          seller_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexgigs_shop_order_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "nexgigs_shop_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nexgigs_shop_order_reviews_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "nexgigs_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nexgigs_shop_order_reviews_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "nexgigs_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexgigs_shop_orders: {
         Row: {
           buyer_id: string
@@ -3177,6 +3229,34 @@ export type Database = {
           p_stripe_refund_id: string | null
         }
         Returns: Json
+      }
+      nexgigs_shop_order_refund_failed: {
+        Args: {
+          p_reason: string | null
+          p_refund_id: string | null
+          p_stripe_refund_id: string | null
+        }
+        Returns: Json
+      }
+      nexgigs_shop_order_review_submit: {
+        Args: { p_comment: string | null; p_order_id: string; p_rating: number }
+        Returns: Json
+      }
+      nexgigs_shop_order_conversation: {
+        Args: { p_order_id: string }
+        Returns: Json
+      }
+      nexgigs_shop_reviews: {
+        Args: { p_item_id?: string | null; p_limit?: number; p_seller_id?: string | null }
+        Returns: Json
+      }
+      nexgigs_open_conversation: {
+        Args: { p_other_user_id: string }
+        Returns: string
+      }
+      nexgigs_mark_conversation_read: {
+        Args: { p_conversation_id: string }
+        Returns: undefined
       }
       nexgigs_shop_release_stale_holds: {
         Args: { p_item_id: string }

@@ -5,6 +5,7 @@ import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications";
 import { applyShopStripeEvent, type ShopEventDeps } from "@/lib/shop-order-events";
+import { applyShopRefundFailure, type RefundFailureDeps } from "@/lib/shop-refund-events";
 import type Stripe from "stripe";
 import { safeError } from "@/lib/safe-error";
 import { apiError } from "@/lib/api-response";
@@ -27,6 +28,15 @@ function shopEventDeps(supabase: ReturnType<typeof createAdminClient>): ShopEven
     },
     notify: sendNotification,
     alert: (message) => notifyDiscord("security_alert", { message, user: "system" }),
+  };
+}
+
+function refundFailureDeps(supabase: ReturnType<typeof createAdminClient>, shop: ShopEventDeps): RefundFailureDeps {
+  return {
+    markFailed: async (args) => supabase.rpc("nexgigs_shop_order_refund_failed", args),
+    orderTitle: shop.orderTitle,
+    notify: shop.notify,
+    alert: shop.alert,
   };
 }
 
@@ -57,7 +67,12 @@ export async function POST(request: NextRequest) {
     // Shop orders first: the ledger records each event once and may ask for
     // a refund or dispute to be resent until its payment is recorded. Shop
     // events stop here so resent ones repeat no alerts or audit rows below.
-    const shop = await applyShopStripeEvent(event, shopEventDeps(supabase));
+    const deps = shopEventDeps(supabase);
+    // A shop refund Stripe accepted and then couldn't complete.
+    if (await applyShopRefundFailure(event, refundFailureDeps(supabase, deps)) === "handled") {
+      return NextResponse.json({ received: true });
+    }
+    const shop = await applyShopStripeEvent(event, deps);
     if (shop === "retry") {
       return apiError("unavailable", "Shop order payment not recorded yet");
     }

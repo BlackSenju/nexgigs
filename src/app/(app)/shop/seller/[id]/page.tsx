@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ListingCard, ListingGrid, type ListingCardData } from "@/components/shop/listing-card";
+import { ShopReviews } from "@/components/shop/shop-reviews";
 import { Avatar } from "@/components/ui/avatar";
 import { BackButton } from "@/components/ui/back-button";
 import { Badge } from "@/components/ui/badge";
@@ -227,6 +228,8 @@ export default function SellerShopPage() {
           />
         )}
       </section>
+
+      <ShopReviews sellerId={seller.id} className="mt-10" />
     </PageContainer>
   );
 }

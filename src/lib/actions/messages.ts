@@ -2,10 +2,10 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { logAuditEvent } from "@/lib/audit";
 import { moderateMessage } from "@/lib/moderation";
 import { sendEmail, newMessageEmail } from "@/lib/email";
 import { safeError } from "@/lib/safe-error";
+import { withinLimit } from "@/lib/request-limits";
 
 /**
  * Get all conversations for the current user.
@@ -80,12 +80,9 @@ export async function getMessages(conversationId: string) {
     .order("created_at", { ascending: true })
     .limit(100);
 
-  // Mark messages as read
-  const isP1 = convo.participant_1_id === user.id;
-  await supabase
-    .from("nexgigs_conversations")
-    .update(isP1 ? { participant_1_unread: 0 } : { participant_2_unread: 0 })
-    .eq("id", conversationId);
+  // Clears this person's unread count and marks the other side's messages read.
+  const { error: readError } = await supabase.rpc("nexgigs_mark_conversation_read", { p_conversation_id: conversationId });
+  if (readError) safeError("messages.markRead", readError);
 
   return { messages: messages ?? [], userId: user.id };
 }
@@ -136,20 +133,9 @@ export async function sendMessage(conversationId: string, content: string) {
   // Return message with moderation warnings (message still sends, but user sees warning)
   const messageWithWarnings = { ...message, warnings };
 
-  // Update conversation preview and unread count
+  // The conversation's preview and unread count are updated by a database
+  // trigger on new messages (20261208000000_shop_order_messages_reviews.sql).
   const isP1 = convo.participant_1_id === user.id;
-  const preview = content.trim().slice(0, 100);
-
-  await supabase
-    .from("nexgigs_conversations")
-    .update({
-      last_message_preview: preview,
-      last_message_at: new Date().toISOString(),
-      ...(isP1
-        ? { participant_2_unread: 1 }
-        : { participant_1_unread: 1 }),
-    })
-    .eq("id", conversationId);
 
   // Email notification to the recipient — fire-and-forget async so it
   // doesn't slow down the send. Awaited inside the IIFE so it doesn't
@@ -238,43 +224,82 @@ async function sendNewMessageEmail(input: {
   await sendEmail(recipientEmail, email.subject, email.html);
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Errors the SQL functions raise on purpose, with sentences meant for people.
+const PLAIN_ERRORS = new Set(["22023", "P0002", "42501"]);
+const TOO_MANY = "You've started a lot of conversations in the last few minutes. Wait a little, then try again.";
+
+function sqlError(scope: string, error: { code?: string; message?: string } | null, fallback: string): string {
+  if (error?.code && PLAIN_ERRORS.has(error.code) && error.message) return error.message;
+  return safeError(scope, error, fallback);
+}
+
 /**
- * Start a new conversation (or return existing one).
+ * The conversation you already have with a member, if any, and their name.
+ * Changes nothing, so a link can call it on page load.
  */
-export async function startConversation(otherUserId: string, jobId?: string) {
+export async function findConversationWith(otherUserId: string): Promise<{ conversationId?: string; otherName?: string; error?: string }> {
+  if (typeof otherUserId !== "string" || !UUID.test(otherUserId)) return { error: "That member wasn't found" };
+
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to send messages" };
+  if (user.id === otherUserId) return { error: "You can't message yourself" };
 
-  if (!user) return { error: "Not authenticated" };
-  if (user.id === otherUserId) return { error: "Cannot message yourself" };
+  const [{ data: existing }, { data: profile }] = await Promise.all([
+    supabase.from("nexgigs_conversations").select("id")
+      .or(`and(participant_1_id.eq.${user.id},participant_2_id.eq.${otherUserId}),and(participant_1_id.eq.${otherUserId},participant_2_id.eq.${user.id})`)
+      .order("created_at").limit(1).maybeSingle(),
+    supabase.from("nexgigs_profiles").select("first_name, last_initial").eq("id", otherUserId).maybeSingle(),
+  ]);
+  if (!profile) return { error: "That member wasn't found" };
+  const otherName = profile.first_name
+    ? `${profile.first_name}${profile.last_initial ? ` ${profile.last_initial}.` : ""}` : "this member";
+  return { conversationId: existing?.id, otherName };
+}
 
-  // Check for existing conversation between these users
-  const { data: existing } = await supabase
-    .from("nexgigs_conversations")
-    .select("id")
-    .or(
-      `and(participant_1_id.eq.${user.id},participant_2_id.eq.${otherUserId}),and(participant_1_id.eq.${otherUserId},participant_2_id.eq.${user.id})`
-    )
-    .maybeSingle();
+/**
+ * Start a conversation with another member, or return the one you already
+ * have. The database finds it in either direction and makes at most one.
+ */
+export async function startConversation(otherUserId: string): Promise<{ conversationId?: string; error?: string }> {
+  if (typeof otherUserId !== "string" || !UUID.test(otherUserId)) return { error: "That member wasn't found" };
 
-  if (existing) return { conversationId: existing.id };
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to send messages" };
+  if (user.id === otherUserId) return { error: "You can't message yourself" };
+  if (!(await withinLimit("conversationStartPerUser", user.id))) return { error: TOO_MANY };
 
-  // Create new conversation
-  const { data: convo, error } = await supabase
-    .from("nexgigs_conversations")
-    .insert({
-      participant_1_id: user.id,
-      participant_2_id: otherUserId,
-      job_id: jobId ?? null,
-    })
-    .select()
-    .single();
+  const { data, error } = await supabase.rpc("nexgigs_open_conversation", { p_other_user_id: otherUserId });
+  if (error || typeof data !== "string") {
+    return { error: sqlError("messages.startConversation", error, "We couldn't open that conversation. Please try again.") };
+  }
+  return { conversationId: data };
+}
 
-  if (error) return { error: safeError("messages.startConversation", error, "We couldn't save that. Please try again.") };
+/**
+ * The conversation between the buyer and seller of a paid shop order, with
+ * a first line naming the order so the other person knows what it's about.
+ */
+export async function openOrderConversation(orderId: string): Promise<{ conversationId?: string; draft?: string; error?: string }> {
+  if (typeof orderId !== "string" || !UUID.test(orderId)) return { error: "Order not found" };
 
-  await logAuditEvent(user.id, "message.sent", "conversation", convo.id);
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to send messages" };
+  if (!(await withinLimit("conversationStartPerUser", user.id))) return { error: TOO_MANY };
 
-  return { conversationId: convo.id };
+  const { data, error } = await supabase.rpc("nexgigs_shop_order_conversation", { p_order_id: orderId });
+  const result = (data ?? {}) as { conversation_id?: string; role?: "buyer" | "seller" };
+  if (error || !result.conversation_id) {
+    return { error: sqlError("messages.orderConversation", error, "We couldn't open that conversation. Please try again.") };
+  }
+
+  // RLS lets both people on the order read its lines.
+  const { data: line } = await supabase.from("nexgigs_shop_order_lines")
+    .select("title").eq("order_id", orderId).order("id").limit(1).maybeSingle();
+  const what = line?.title ? `“${line.title}”` : "my order";
+  const draft = result.role === "seller" ? `About your order of ${what}: ` : `About my order of ${what}: `;
+  return { conversationId: result.conversation_id, draft };
 }

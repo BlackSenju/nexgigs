@@ -1,7 +1,7 @@
 "use server";
 
 // What a seller does with a paid shop order: mark it fulfilled, refund it,
-// or cancel it. The rules live in SQL
+// or cancel it; and the buyer's review once it's fulfilled. The rules live in SQL
 // (20261207000000_shop_order_seller_actions.sql); these actions check who is
 // asking, call Stripe for refunds, and tell the buyer.
 //
@@ -19,6 +19,8 @@ import { safeError } from "@/lib/safe-error";
 import { withinLimit } from "@/lib/request-limits";
 import { fulfillmentWords, formatCents } from "@/lib/shop-order-status";
 import { REFUND_REASON_MAX, refundOutcome } from "@/lib/shop-refunds";
+import { REVIEW_COMMENT_MAX } from "@/lib/shop-reviews";
+import { moderateContent } from "@/lib/moderation";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -194,4 +196,54 @@ export async function refundOrder(input: RefundInput): Promise<Result> {
       ? `Order cancelled. ${amount} is on its way back to the buyer.`
       : `${amount} is on its way back to the buyer. Refunds usually reach their card in 5–10 business days.`,
   };
+}
+
+export interface ReviewInput {
+  orderId: string;
+  /** 1 to 5 stars. */
+  rating: number;
+  comment: string;
+}
+
+/**
+ * The buyer's review of a fulfilled order, or a change to it. Reviews are
+ * public on the listing and the seller's storefront.
+ */
+export async function submitOrderReview(input: ReviewInput): Promise<Result> {
+  const { orderId, rating } = input ?? ({} as ReviewInput);
+  if (typeof orderId !== "string" || !UUID.test(orderId)) return { ok: false, error: "Order not found" };
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { ok: false, error: "Pick from 1 to 5 stars" };
+  const comment = typeof input.comment === "string" ? input.comment.trim() : "";
+  if (comment.length > REVIEW_COMMENT_MAX) {
+    return { ok: false, error: `Keep your review under ${REVIEW_COMMENT_MAX.toLocaleString("en-US")} characters` };
+  }
+  if (comment && moderateContent(comment).blocked) {
+    return { ok: false, error: "Your review includes words NexGigs doesn't allow. Edit it and try again." };
+  }
+
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Sign in to leave a review" };
+  if (!(await withinLimit("reviewPerUser", user.id))) return { ok: false, error: TOO_MANY };
+
+  const { data, error } = await supabase.rpc("nexgigs_shop_order_review_submit", {
+    p_order_id: orderId, p_rating: rating, p_comment: comment || null,
+  });
+  if (error) return { ok: false, error: sqlError("shop-orders.review", error) };
+
+  const result = (data ?? {}) as { outcome?: "created" | "updated"; seller_id?: string };
+  if (result.outcome === "created" && result.seller_id) {
+    const title = await orderTitle(orderId);
+    try {
+      await sendNotification({
+        userId: result.seller_id, type: "review", title: `New ${rating}-star review`,
+        body: `A buyer reviewed ${title}.`, link: `/orders/${orderId}`,
+      });
+    } catch (notifyError) {
+      safeError("shop-orders.review-notify", notifyError);
+    }
+  }
+  await logAuditEvent(user.id, "shop.order_reviewed", "shop_order", orderId, { rating });
+  revalidatePath(`/orders/${orderId}`);
+  return { ok: true, message: result.outcome === "updated" ? "Review updated." : "Thanks for your review." };
 }

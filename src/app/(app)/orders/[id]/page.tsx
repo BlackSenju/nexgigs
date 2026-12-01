@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Receipt } from "lucide-react";
+import { MessageCircle, Receipt } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import {
@@ -12,6 +13,8 @@ import { refundableCents, type RefundRow } from "@/lib/shop-refunds";
 import { StatusRefresh } from "./status-refresh";
 import { AddressBlock, type AddressLike } from "./address-block";
 import { SellerActions } from "./seller-actions";
+import { ReviewForm, Stars } from "./review-form";
+import { reviewWindowOpen } from "@/lib/shop-reviews";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +61,10 @@ interface OrderRow {
   seller: Person | null;
   address: (AddressLike & { recipient_name: string }) | null;
   refunds: (RefundRow & { id: string; reason: string | null; cancels_order: boolean; created_at: string })[];
+  review: OrderReview | OrderReview[] | null;
 }
+
+interface OrderReview { rating: number; comment: string | null }
 
 interface PickupSpot extends AddressLike { instructions: string | null }
 
@@ -88,6 +94,7 @@ export default async function OrderPage({ params, searchParams }: {
       lines:nexgigs_shop_order_lines(id, item_id, title, tier, quantity, line_total_cents),
       address:nexgigs_shop_order_addresses(recipient_name, line1, line2, city, state, postal_code),
       refunds:nexgigs_shop_order_refunds(id, amount_cents, reason, status, cancels_order, created_at),
+      review:nexgigs_shop_order_reviews(rating, comment),
       buyer:nexgigs_profiles!buyer_id(first_name, last_initial),
       seller:nexgigs_profiles!seller_id(id, first_name, last_initial)
     `)
@@ -119,6 +126,9 @@ export default async function OrderPage({ params, searchParams }: {
   const actions = role === "seller" ? sellerCanAct(order) : null;
   const refunds = [...(order.refunds ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const leftToRefund = refundableCents(order.total_cents, order.refunded_cents, refunds);
+  // One review per order; PostgREST may hand it back as a one-item list.
+  const review = (Array.isArray(order.review) ? order.review[0] : order.review) ?? null;
+  const canReview = role === "buyer" && reviewWindowOpen(order);
   const charges = [
     ["Shipping", order.shipping_cents],
     ["Local delivery", order.delivery_cents],
@@ -148,6 +158,15 @@ export default async function OrderPage({ params, searchParams }: {
         {dispute && <p className="mt-2 text-sm leading-6 text-fg-muted">{dispute}</p>}
       </section>
       {status.pending && <StatusRefresh />}
+
+      {order.paid_at && (
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink href={`/messages?order=${order.id}`} variant="outline">
+            <MessageCircle aria-hidden="true" className="h-4 w-4" />
+            {role === "buyer" ? `Message ${otherParty}` : "Message the buyer"}
+          </ButtonLink>
+        </div>
+      )}
 
       {actions && (
         <SellerActions
@@ -237,6 +256,17 @@ export default async function OrderPage({ params, searchParams }: {
         )
       )}
 
+      {role === "buyer" && (
+        <ReviewForm orderId={order.id} sellerName={otherParty} existing={review} canEdit={canReview} />
+      )}
+      {role === "seller" && review && (
+        <section aria-labelledby="order-review" className="space-y-2 rounded-card border border-line bg-card p-4 shadow-card sm:p-5">
+          <h2 id="order-review" className="text-sm font-semibold">{otherParty}&apos;s review</h2>
+          <Stars rating={review.rating} />
+          {review.comment && <p className="break-words text-sm leading-6 text-fg-muted">{review.comment}</p>}
+        </section>
+      )}
+
       {refunds.some((r) => r.status !== "failed") && (
         <section aria-labelledby="order-refunds" className="rounded-card border border-line bg-card shadow-card">
           <h2 id="order-refunds" className="border-b border-line px-4 py-3 text-sm font-semibold">Refunds</h2>
@@ -262,8 +292,10 @@ export default async function OrderPage({ params, searchParams }: {
 
       <p className="text-sm leading-6 text-fg-muted">
         {role === "buyer" ? (
-          <>Questions about this order, or need a refund? Message {otherParty} from{" "}
-            <Link href="/messages" className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">Messages</Link>.
+          <>Questions about this order, or need a refund?{" "}
+            {order.paid_at ? (
+              <Link href={`/messages?order=${order.id}`} className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">Message {otherParty}</Link>
+            ) : <>Message {otherParty}</>}.
             {" "}If you can&apos;t sort it out together,{" "}
             <Link href="/support" className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">contact NexGigs support</Link>.
             {order.seller?.id && (

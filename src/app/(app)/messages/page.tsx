@@ -4,11 +4,16 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Search, Send, ArrowLeft, User, Loader2, Sparkles } from "lucide-react";
 import { ContentChecker } from "@/components/ui/ai-assist";
+import { Notice } from "@/components/ui/notice";
+import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import {
+  findConversationWith,
   getConversations,
   getMessages,
+  openOrderConversation,
   sendMessage,
+  startConversation,
 } from "@/lib/actions/messages";
 
 interface Conversation {
@@ -27,7 +32,43 @@ interface Message {
   created_at: string;
 }
 
-export default function MessagesPage() {
+/**
+ * Links into this page: ?to=<member id> from a profile, listing or
+ * storefront; ?conversation=<id> from a message email; ?order=<order id>
+ * from an order page.
+ */
+interface MessagesSearchParams { to?: string; conversation?: string; order?: string }
+
+interface LinkTarget {
+  id?: string;
+  draft?: string;
+  /** A member you have no conversation with yet: one is made only when you choose to start it. */
+  recipient?: { id: string; name: string };
+  error?: string;
+}
+
+/** Finds the conversation a link asks for, and any first line for it. */
+async function openFromLink(params: MessagesSearchParams): Promise<LinkTarget> {
+  try {
+    if (params.order) {
+      // Only the buyer and seller of a paid order can open this one.
+      const result = await openOrderConversation(params.order);
+      return { id: result.conversationId, draft: result.draft, error: result.error };
+    }
+    if (params.to) {
+      const result = await findConversationWith(params.to);
+      if (result.error) return { error: result.error };
+      if (result.conversationId) return { id: result.conversationId };
+      return { recipient: { id: params.to, name: result.otherName ?? "this member" } };
+    }
+    if (params.conversation) return { id: params.conversation };
+    return {};
+  } catch {
+    return { error: "We couldn't open that conversation. Refresh the page to try again." };
+  }
+}
+
+export default function MessagesPage({ searchParams }: { searchParams: MessagesSearchParams }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConvo, setSelectedConvo] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -38,15 +79,37 @@ export default function MessagesPage() {
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [suggestingReply, setSuggestingReply] = useState(false);
   const [isElite, setIsElite] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [recipient, setRecipient] = useState<LinkTarget["recipient"] | null>(null);
+  const [starting, setStarting] = useState(false);
+  // The first line an order link fills in; sending only that says nothing.
+  const [draft, setDraft] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const suggestionsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Load conversations and check subscription tier
   useEffect(() => {
     async function load() {
-      const result = await getConversations();
+      // Open the linked conversation first, so a new one is in the list.
+      const linked = await openFromLink(searchParams);
+      let result: Awaited<ReturnType<typeof getConversations>> = { conversations: [] };
+      try {
+        result = await getConversations();
+      } catch {
+        setNotice("We couldn't load your messages. Refresh the page to try again.");
+      }
       setConversations(result.conversations);
       setUserId(result.userId ?? "");
+      if (linked.error) setNotice(linked.error);
+      if (linked.recipient) setRecipient(linked.recipient);
+      if (linked.id) {
+        if (result.conversations.some((c) => c.id === linked.id)) {
+          setSelectedConvo(linked.id);
+          if (linked.draft) { setNewMessage(linked.draft); setDraft(linked.draft); }
+        } else if (!linked.error) {
+          setNotice("That conversation isn't in your messages.");
+        }
+      }
       setLoading(false);
 
       // Check if user is Elite tier
@@ -66,6 +129,8 @@ export default function MessagesPage() {
       }
     }
     load();
+    // Links are read once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Load messages for selected conversation
@@ -182,13 +247,40 @@ export default function MessagesPage() {
     }
   }
 
+  async function handleStart() {
+    if (!recipient || starting) return;
+    setStarting(true);
+    setNotice(null);
+    try {
+      const started = await startConversation(recipient.id);
+      if (started.error || !started.conversationId) {
+        setNotice(started.error ?? "We couldn't start that conversation. Try again.");
+        return;
+      }
+      const result = await getConversations();
+      setConversations(result.conversations);
+      setRecipient(null);
+      setSelectedConvo(started.conversationId);
+    } catch {
+      setNotice("We couldn't start that conversation. Try again.");
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  const onlyDraft = draft !== "" && newMessage.trim() === draft.trim();
+
   async function handleSend() {
-    if (!newMessage.trim() || !selectedConvo || sendingMsg) return;
+    if (!newMessage.trim() || onlyDraft || !selectedConvo || sendingMsg) return;
     setSendingMsg(true);
 
     const result = await sendMessage(selectedConvo, newMessage);
-    if (!result.error) {
+    if (result.error) {
+      setNotice(result.error);
+    } else {
       setNewMessage("");
+      setDraft("");
+      setNotice(null);
     }
     setSendingMsg(false);
   }
@@ -221,6 +313,17 @@ export default function MessagesPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-4">
         <h1 className="text-xl font-bold text-white mb-4">Messages</h1>
+        {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
+        {recipient && (
+          <Notice
+            tone="info"
+            className="mb-4"
+            title={`Message ${recipient.name}`}
+            action={<Button size="sm" loading={starting} onClick={handleStart}>Start conversation</Button>}
+          >
+            You don&apos;t have a conversation with {recipient.name} yet.
+          </Notice>
+        )}
 
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
@@ -351,6 +454,7 @@ export default function MessagesPage() {
 
       {/* Message input */}
       <div className="px-4 py-3 border-t border-line">
+        {notice && <Notice tone="danger" className="mb-2">{notice}</Notice>}
         <ContentChecker content={newMessage} className="mb-1" />
 
         {/* AI Suggestion pills */}
@@ -396,7 +500,7 @@ export default function MessagesPage() {
           />
           <button
             onClick={handleSend}
-            disabled={sendingMsg || !newMessage.trim()}
+            disabled={sendingMsg || !newMessage.trim() || onlyDraft}
             className="w-10 h-10 rounded-xl bg-brand-orange flex items-center justify-center text-white hover:bg-orange-600 transition-colors disabled:opacity-50"
           >
             <Send className="w-4 h-4" />

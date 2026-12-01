@@ -46,6 +46,7 @@ type AuditAction =
   | "shop.order_fulfilled"
   | "shop.order_refund_requested"
   | "shop.order_cancelled"
+  | "shop.order_reviewed"
   | "admin.action";
 
 export async function logAuditEvent(

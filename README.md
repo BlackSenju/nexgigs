@@ -50,13 +50,14 @@ Each checkout saves an order before Stripe is called. The [order ledger migratio
 | `checkout.session.async_payment_failed`, `checkout.session.expired` | Failed or expired, if still unpaid |
 | `charge.refunded` | Partly refunded or refunded, from the cumulative amount |
 | `charge.dispute.created`, `charge.dispute.closed` | Dispute open, won or lost |
+| `refund.failed`, `refund.updated` (status failed) | A refund made from NexGigs that the buyer's bank sent back: the refund is marked failed and taken off the refunded total, the order is flagged for review, and the team, buyer and seller are told |
 
 Each event ID changes an order at most once, so resent events are acknowledged and skipped. A refund or dispute that arrives before its payment gets a 503, so Stripe sends it again later. Money collected after an order closed still marks it paid, and raises an alert for review.
 
 To test locally, apply the migration to a development database, set `SUPABASE_SERVICE_ROLE_KEY`, and forward events with the Stripe CLI. Put the printed signing secret in `STRIPE_WEBHOOK_SECRET`:
 
 ```sh
-stripe listen --forward-to localhost:3000/api/stripe/webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded,charge.dispute.created,charge.dispute.closed,account.updated
+stripe listen --forward-to localhost:3000/api/stripe/webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded,charge.dispute.created,charge.dispute.closed,refund.failed,refund.updated,account.updated
 ```
 
 Pay with card `4242 4242 4242 4242`, then refund from the Stripe dashboard. Run `stripe events resend <event id>` and the order should not change again. Card `4000 0000 0000 0259` opens a dispute. Hosted webhook endpoints need the same event list.
@@ -73,11 +74,20 @@ The [fulfillment migration](supabase/migrations/20261203000000_shop_fulfillment.
 
 Delivery and shipping addresses are stored apart from the order. Only the buyer can read one, and the seller while the order is paid (not under review or fully refunded). The NexGigs fee is charged on the item price, not on delivery or shipping.
 
-Stock is optional per listing. Checkout holds the units, and returns them if the payment fails, the checkout expires or the order is cancelled. Units held by a checkout with no Stripe event go back 10 minutes after its expiry, the next time someone tries to buy. A new checkout for the same item cancels the buyer's earlier unpaid ones and expires their Stripe sessions, so changing the quantity doesn't hold stock twice. If the total changed since the page loaded (the seller edited a price or fee), the new order is cancelled and the buyer is asked to refresh. Refunds don't restock. A payment that arrives after its checkout closed takes the units again, or flags the order for review if they were sold meanwhile.
+Stock is optional per listing. Checkout holds the units, and returns them if the payment fails, the checkout expires or the order is cancelled. Units held by a checkout with no Stripe event go back 10 minutes after its expiry, the next time someone tries to buy. A new checkout for the same item cancels the buyer's earlier unpaid ones and expires their Stripe sessions, so changing the quantity doesn't hold stock twice. If the total changed since the page loaded (the seller edited a price or fee), the new order is cancelled and the buyer is asked to refresh. Refunds don't restock; a seller cancelling an unfulfilled order does. A payment that arrives after its checkout closed takes the units again, or flags the order for review if they were sold meanwhile.
 
 Existing product listings keep their wizard choice. "Local Pickup", "Meetup" and "Ship or Meetup" allow pickup; "Shipping" and "Ship or Meetup" allow shipping. Their sellers still need to save a pickup spot before pickup can be bought.
 
-Still to come: a seller order list, tracking numbers, buyer order history and refunds inside NexGigs; and sales tax, which is not collected (`tax_cents` stays 0 until a tax approach is approved).
+### Managing orders
+
+`/orders` lists a member's purchases and, under Sales, their paid orders. On an order page ([seller actions migration](supabase/migrations/20261207000000_shop_order_seller_actions.sql)) the seller marks it shipped, picked up or done; refunds part or all of it; or cancels it before fulfilling, which refunds what's left and puts held stock back. Refunds reverse the seller's share and return the NexGigs fee on the refunded part. Each refund is asked for once per form, so a retry after a network error never refunds twice. Nothing changes while a payment is disputed or under review.
+
+The [messages and reviews migration](supabase/migrations/20261208000000_shop_order_messages_reviews.sql) adds:
+
+- **Messages about an order.** "Message the seller" (or buyer) opens `/messages?order=<id>` in the one conversation the two of them share, with a first line naming the order. `/messages?conversation=<id>` opens a chat; `/messages?to=<member id>` opens yours with that member, or offers to start one (nothing is created until you click). Conversations are started by database functions, and a new message updates the preview and the other person's unread count by trigger. Only the two people in a conversation can post in it.
+- **Reviews.** The buyer rates a fulfilled order from 1 to 5 stars, with an optional comment, and can change it for 90 days after fulfilment. Reviews show on the listing and the seller's shop with the reviewer's first name and initial only. They are separate from gig ratings. Fully refunded or disputed orders can't be reviewed.
+
+Still to come: tracking numbers, seller replies to reviews, and sales tax, which is not collected (`tax_cents` stays 0 until a tax approach is approved).
 
 ## Design and return visits
 
