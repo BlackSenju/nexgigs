@@ -13,6 +13,9 @@ import { ContactSection } from "@/components/storefront/sections/ContactSection"
  * Renders a storefront exactly as the public sees it. Shared by the public
  * `/store/[slug]` page and the owner-only preview so the two can't drift.
  * `banner` sits above the page (the preview uses it to say what's public).
+ *
+ * Surfaces, text and borders use the app's tokens; only the seller's own
+ * brand colour (from `StorefrontTheme`) is theirs to choose.
  */
 export function StorefrontView({
   view,
@@ -43,7 +46,8 @@ export function StorefrontView({
         );
       case "packages":
         return (
-          <div key={section} id="packages">
+          // Collapses when the catalog renders nothing, so it leaves no gap.
+          <div key={section} id="packages" className="scroll-mt-6 empty:hidden">
             <PackagesSection items={packages} isOwnerPreview={isOwnerPreview} />
           </div>
         );
@@ -58,7 +62,7 @@ export function StorefrontView({
       case "how_it_works":
         return <HowItWorksSection key={section} steps={storefront.how_it_works} />;
       case "photos":
-        return <PhotosSection key={section} photos={storefront.photo_gallery} />;
+        return <PhotosSection key={section} photos={storefront.photo_gallery} businessName={businessName} />;
       case "faqs":
         return <FaqsSection key={section} faqs={storefront.faqs} />;
       case "contact":
@@ -78,18 +82,17 @@ export function StorefrontView({
     <StorefrontTheme
       brandColor={storefront.brand_color}
       accentColor={storefront.accent_color}
-      className="min-h-screen bg-black"
+      className="min-h-screen bg-background text-foreground"
     >
       {banner}
-      <main className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6 sm:space-y-8">
+      <main className="mx-auto max-w-page space-y-10 px-4 py-6 sm:space-y-12 sm:px-8 sm:py-10">
         {storefront.sections.map(renderSection)}
 
-        <footer className="pt-8 pb-12 text-center text-xs text-zinc-600">
+        <footer className="border-t border-line pb-8 pt-6 text-center text-xs text-fg-subtle">
           Powered by{" "}
-          <a href="/" className="font-bold text-zinc-400 hover:text-white">
+          <a href="/" className="rounded font-semibold text-fg-muted underline-offset-2 hover:text-foreground hover:underline">
             NexGigs
-          </a>{" "}
-          · Milwaukee&apos;s local business platform
+          </a>
         </footer>
       </main>
     </StorefrontTheme>

@@ -1,25 +1,94 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ListingCard, ListingGrid, type ListingCardData } from "@/components/shop/listing-card";
 import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ChipGroup } from "@/components/ui/chip";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DistanceBand } from "@/components/ui/distance-band";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice, type NoticeTone } from "@/components/ui/notice";
+import { PageContainer, PageHeader } from "@/components/ui/page-header";
+import { formatDollars } from "@/components/ui/price";
+import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/client";
 import { uploadPortfolioItem, deletePortfolioItem } from "@/lib/actions/uploads";
 import { deleteShopListing } from "@/lib/actions/shop";
+import { LISTING_TYPE_LABELS, catalogPriceSuffix, tidyPlace } from "@/lib/shop-card";
 import {
-  MapPin, Shield, Settings, Plus, Loader2, Trash2,
-  Star, Briefcase, CheckCircle, Image as ImageIcon,
-  ShoppingBag, MessageSquare, Grid3X3, Share2, ExternalLink,
-  Crown, Rocket, Building2,
+  CheckCircle, ExternalLink, Image as ImageIcon, Plus, Settings, Share2,
+  ShieldCheck, ShoppingBag, Star, Trash2, Upload,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
-import { cn } from "@/lib/utils";
 import Link from "next/link";
 
-const TABS = ["Portfolio", "Gigs", "Shop", "Reviews"];
+const TABS = ["Portfolio", "Gigs", "Shop", "Reviews"] as const;
+type Tab = (typeof TABS)[number];
+
+// The member's subscription, named as the plan it is. Not a mark of quality.
+const PLAN_LABELS: Record<string, string> = {
+  pro: "Pro plan",
+  elite: "Elite plan",
+  business_starter: "Business plan",
+  business_growth: "Business plan",
+  enterprise: "Business plan",
+};
+
+type PendingDelete = { kind: "portfolio" | "listing"; id: string };
+
+/** One of my own listings as the shared listing card shows it. */
+function toOwnCard(item: Record<string, unknown>): ListingCardData {
+  const type = typeof item.listing_type === "string" ? item.listing_type : null;
+  return {
+    id: String(item.id),
+    title: String(item.title ?? ""),
+    price: Number(item.price),
+    priceSuffix: catalogPriceSuffix(type, item.recurring_interval as string | null | undefined),
+    imageUrl: (item.image_url as string | null | undefined) ?? null,
+    typeLabel: type ? LISTING_TYPE_LABELS[type] ?? null : null,
+    soldCount: Number(item.total_sold ?? 0),
+  };
+}
+
+/** The stars one reviewer gave, with the score in words for screen readers. */
+function ReviewStars({ score }: { score: number }) {
+  const stars = Math.max(0, Math.min(5, Math.round(score)));
+  if (stars === 0) return null;
+  return (
+    <span role="img" aria-label={`${stars} out of 5`} className="inline-flex items-center gap-0.5 text-foreground">
+      {Array.from({ length: stars }, (_, i) => (
+        <Star key={i} aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
+      ))}
+    </span>
+  );
+}
+
+function ProfileSkeleton() {
+  return (
+    <PageContainer width="narrow">
+      <SkeletonGroup label="Loading your profile" className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Skeleton className="h-20 w-20 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+        </div>
+        <Skeleton className="h-20 w-full rounded-card" />
+        <Skeleton className="h-10 w-full rounded-full" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-square rounded-card" />)}
+        </div>
+      </SkeletonGroup>
+    </PageContainer>
+  );
+}
 
 export default function MyProfilePage() {
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("Portfolio");
+  const [activeTab, setActiveTab] = useState<Tab>("Portfolio");
   const [uploadingPortfolio, setUploadingPortfolio] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null);
@@ -36,6 +105,9 @@ export default function MyProfilePage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [shopCopied, setShopCopied] = useState(false);
   const [userTier, setUserTier] = useState("free");
+  const [notice, setNotice] = useState<{ tone: NoticeTone; text: string } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -89,239 +161,352 @@ export default function MyProfilePage() {
   }, []);
 
   async function handlePortfolioUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
     setUploadingPortfolio(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("title", portfolioTitle || file.name);
-    formData.append("category", portfolioCategory);
-    const result = await uploadPortfolioItem(formData);
-    if (result.item) { setPortfolio([result.item, ...portfolio]); setShowUpload(false); setPortfolioTitle(""); setPortfolioCategory(""); }
-    setUploadingPortfolio(false);
+    setNotice(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("title", portfolioTitle || file.name);
+      formData.append("category", portfolioCategory);
+      const result = await uploadPortfolioItem(formData);
+      if (result.item) {
+        setPortfolio([result.item, ...portfolio]);
+        setShowUpload(false);
+        setPortfolioTitle("");
+        setPortfolioCategory("");
+      } else {
+        console.error("Portfolio upload failed", result.error);
+        setNotice({
+          tone: "danger",
+          text: "We couldn't upload that file. Use a JPEG, PNG, WebP or GIF image, or an MP4 video, under 10 MB.",
+        });
+      }
+    } catch (error) {
+      console.error("Portfolio upload failed", error);
+      setNotice({ tone: "danger", text: "We couldn't upload that file. Check your connection and try again." });
+    } finally {
+      // Lets the same file be chosen again after a failed attempt.
+      input.value = "";
+      setUploadingPortfolio(false);
+    }
   }
 
-  async function handleDeletePortfolio(itemId: string) {
-    await deletePortfolioItem(itemId);
-    setPortfolio(portfolio.filter((p) => p.id !== itemId));
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    const { kind, id } = pendingDelete;
+    setDeleting(true);
+    setNotice(null);
+    try {
+      const result = kind === "portfolio" ? await deletePortfolioItem(id) : await deleteShopListing(id);
+      if ("error" in result && result.error) {
+        console.error(`Deleting ${kind} failed`, result.error);
+        setNotice({
+          tone: "danger",
+          text: kind === "portfolio"
+            ? "We couldn't delete that portfolio item. Try again."
+            : "We couldn't delete that listing. Try again.",
+        });
+      } else if (kind === "portfolio") {
+        setPortfolio(portfolio.filter((p) => p.id !== id));
+      } else {
+        setShopItems(shopItems.filter((i) => i.id !== id));
+      }
+    } catch (error) {
+      console.error(`Deleting ${kind} failed`, error);
+      setNotice({ tone: "danger", text: "Something went wrong. Check your connection and try again." });
+    } finally {
+      setDeleting(false);
+      setPendingDelete(null);
+    }
   }
 
-  if (loading) return <div className="max-w-lg mx-auto px-4 py-20 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-zinc-500" /></div>;
+  async function handleShareShop() {
+    try {
+      // The link points at whichever site this is: live, preview or local.
+      await navigator.clipboard.writeText(`${window.location.origin}/shop/seller/${userId}`);
+      setNotice(null);
+      setShopCopied(true);
+      setTimeout(() => setShopCopied(false), 2000);
+    } catch {
+      setNotice({ tone: "warning", text: "We couldn't copy the link. Open your public shop and copy it from the address bar." });
+    }
+  }
+
+  if (loading) return <ProfileSkeleton />;
   if (!profile) return (
-    <div className="max-w-lg mx-auto px-4 py-20 text-center">
-      <h1 className="text-xl font-black text-white">Complete Your Profile</h1>
-      <p className="mt-2 text-sm text-zinc-400">Your profile is being set up. Head to settings to add your details.</p>
-      <Link href="/settings"><Button className="mt-4" size="sm">Go to Settings</Button></Link>
-    </div>
+    <PageContainer width="narrow">
+      <PageHeader
+        title="Finish setting up your profile"
+        description="We don't have your profile details yet. Add them in settings and they'll show up here."
+      />
+      <ButtonLink href="/settings">Go to settings</ButtonLink>
+    </PageContainer>
   );
 
   const avgRating = Number(rating?.average_rating ?? 0);
   const totalRatings = Number(rating?.total_ratings ?? 0);
 
+  const firstName = String(profile.first_name ?? "");
+  const lastInitial = String(profile.last_initial ?? "");
+  // The same city and state the public profile shows.
+  const place = [
+    tidyPlace(profile.city as string | null),
+    (profile.state as string | null)?.trim().toUpperCase(),
+  ].filter(Boolean).join(", ");
+  const planLabel = PLAN_LABELS[userTier];
+  const levelTitle = xp?.level_title ? String(xp.level_title) : null;
+
   return (
-    <div className="max-w-lg mx-auto px-4 py-4">
-      {/* Profile Header */}
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <Avatar src={profile.avatar_url as string} firstName={profile.first_name as string} lastInitial={profile.last_initial as string} size="xl" />
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-lg font-black text-white">{profile.first_name as string} {profile.last_initial as string}.</h1>
-              {Boolean(profile.identity_verified) && <Shield className="w-4 h-4 text-brand-orange" />}
-              {Boolean(profile.background_checked) && <CheckCircle className="w-3.5 h-3.5 text-green-400" />}
-              {userTier === "pro" && <span title="Pro Gigger"><Crown className="w-3.5 h-3.5 text-blue-400" /></span>}
-              {userTier === "elite" && <span title="Elite Gigger"><Rocket className="w-3.5 h-3.5 text-purple-400" /></span>}
-              {(userTier === "business_starter" || userTier === "business_growth" || userTier === "enterprise") && <span title="Business"><Building2 className="w-3.5 h-3.5 text-green-400" /></span>}
-            </div>
-            <div className="flex items-center gap-1 text-xs text-zinc-400">
-              <MapPin className="w-3 h-3" />
-              {profile.neighborhood ? `${profile.neighborhood as string}, ` : ""}{profile.city as string}, {profile.state as string}
-            </div>
-            <Link href="/rewards" className="flex items-center gap-1.5 mt-1 hover:opacity-80 transition-opacity">
-              <span className="text-xs font-bold text-brand-orange">Lvl {Number(xp?.current_level ?? 1)}</span>
-              <span className="text-[10px] text-zinc-500">{String(xp?.level_title ?? "Task Starter")}</span>
+    <PageContainer width="narrow" className="space-y-6">
+      <header className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar src={profile.avatar_url as string} firstName={firstName} lastInitial={lastInitial} size="xl" />
+          <div className="min-w-0">
+            <h1 className="page-title">{firstName} {lastInitial}.</h1>
+            <DistanceBand miles={null} place={place} className="mt-2 text-sm" />
+            <Link href="/rewards" className="mt-1 block w-fit rounded text-xs text-fg-subtle underline-offset-2 hover:text-foreground hover:underline">
+              {xp ? <>Level {Number(xp.current_level ?? 1)}{levelTitle && <> &middot; {levelTitle}</>}</> : "Rewards"}
             </Link>
           </div>
         </div>
-        <Link href="/settings"><Button variant="ghost" size="sm"><Settings className="w-4 h-4" /></Button></Link>
-      </div>
+        <ButtonLink href="/settings" variant="ghost" size="sm" aria-label="Settings">
+          <Settings aria-hidden="true" className="h-4 w-4" />
+        </ButtonLink>
+      </header>
 
-      {/* Bio */}
-      {Boolean(profile.bio) && <p className="text-sm text-zinc-300 leading-relaxed mb-4">{profile.bio as string}</p>}
-
-      {/* Skills */}
-      {skills.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-4">
-          {skills.map((skill) => (
-            <span key={skill.id as string} className="px-2 py-0.5 rounded-full bg-brand-orange/10 text-[11px] text-brand-orange font-medium">{skill.skill_name as string}</span>
-          ))}
-        </div>
+      {(Boolean(profile.identity_verified) || Boolean(profile.background_checked) || planLabel) && (
+        <ul className="flex flex-wrap gap-2">
+          {Boolean(profile.identity_verified) && (
+            <li><Badge tone="success"><ShieldCheck aria-hidden="true" className="h-3 w-3" /> ID verified</Badge></li>
+          )}
+          {Boolean(profile.background_checked) && (
+            <li><Badge tone="success"><CheckCircle aria-hidden="true" className="h-3 w-3" /> Background checked</Badge></li>
+          )}
+          {planLabel && <li><Badge>{planLabel}</Badge></li>}
+        </ul>
       )}
 
-      {/* Stats Row */}
-      <div className="flex items-center justify-around py-3 mb-4 border-y border-zinc-800">
-        <div className="text-center"><div className="text-lg font-black text-white">{Number(xp?.gigs_completed ?? 0)}</div><div className="text-[10px] text-zinc-500">Gigs</div></div>
-        <div className="text-center"><div className="text-lg font-black text-white">{avgRating > 0 ? avgRating.toFixed(1) : "--"}</div><div className="text-[10px] text-zinc-500">{totalRatings > 0 ? `${totalRatings} Reviews` : "Rating"}</div></div>
-        <Link href="/rewards" className="text-center hover:opacity-80 transition-opacity"><div className="text-lg font-black text-brand-orange">{Number(xp?.total_xp ?? 0)}</div><div className="text-[10px] text-brand-orange">XP →</div></Link>
-        <div className="text-center"><div className="text-lg font-black text-green-400">${Number(xp?.total_earned ?? 0).toFixed(0)}</div><div className="text-[10px] text-zinc-500">Earned</div></div>
+      {Boolean(profile.bio) && (
+        <p className="whitespace-pre-wrap text-sm leading-6 text-fg-muted">{profile.bio as string}</p>
+      )}
+
+      {skills.length > 0 && (
+        <ul aria-label="Skills" className="flex flex-wrap gap-2">
+          {skills.map((skill) => (
+            <li key={skill.id as string}><Badge>{skill.skill_name as string}</Badge></li>
+          ))}
+        </ul>
+      )}
+
+      <dl className="flex items-stretch justify-around gap-2 rounded-card border border-line bg-card px-2 py-4 text-center shadow-card">
+        <div className="flex flex-col-reverse">
+          <dt className="text-xs text-fg-muted">Gigs completed</dt>
+          <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{Number(xp?.gigs_completed ?? 0)}</dd>
+        </div>
+        {totalRatings > 0 && avgRating > 0 && (
+          <div className="flex flex-col-reverse">
+            <dt className="text-xs text-fg-muted">{totalRatings} {totalRatings === 1 ? "review" : "reviews"}</dt>
+            <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{avgRating.toFixed(1)}</dd>
+          </div>
+        )}
+        <div className="flex flex-col-reverse">
+          <dt className="text-xs text-fg-muted">
+            <Link href="/rewards" className="rounded underline underline-offset-2 hover:text-foreground">XP</Link>
+          </dt>
+          <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{Number(xp?.total_xp ?? 0).toLocaleString("en-US")}</dd>
+        </div>
+        <div className="flex flex-col-reverse">
+          <dt className="text-xs text-fg-muted">Earned</dt>
+          <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{formatDollars(Math.round(Number(xp?.total_earned ?? 0)))}</dd>
+        </div>
+      </dl>
+
+      <div className="flex gap-2">
+        <ButtonLink href="/settings" variant="outline" className="flex-1">Edit profile</ButtonLink>
+        <ButtonLink href="/earnings" variant="outline" className="flex-1">Earnings</ButtonLink>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex gap-2 mb-4">
-        <Link href="/settings" className="flex-1"><Button variant="outline" size="sm" className="w-full">Edit Profile</Button></Link>
-        <Link href="/earnings" className="flex-1"><Button variant="outline" size="sm" className="w-full">Earnings</Button></Link>
-        <Button variant="outline" size="sm"><MessageSquare className="w-4 h-4" /></Button>
+      <ChipGroup
+        label="Profile section"
+        options={TABS.map((tab) => ({ key: tab, label: tab }))}
+        active={activeTab}
+        onSelect={setActiveTab}
+      />
+
+      <div aria-live="polite">
+        {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       </div>
 
-      {/* Tab Bar */}
-      <div className="flex border-b border-zinc-800 mb-4">
-        {TABS.map((tab) => (
-          <button key={tab} onClick={() => setActiveTab(tab)} className={cn("flex-1 py-2.5 text-xs font-medium transition-colors relative", activeTab === tab ? "text-brand-orange" : "text-zinc-500 hover:text-zinc-300")}>
-            {tab === "Portfolio" && <Grid3X3 className="w-4 h-4 mx-auto" />}
-            {tab === "Gigs" && <Briefcase className="w-4 h-4 mx-auto" />}
-            {tab === "Shop" && <ShoppingBag className="w-4 h-4 mx-auto" />}
-            {tab === "Reviews" && <Star className="w-4 h-4 mx-auto" />}
-            <span className="block mt-0.5">{tab}</span>
-            {activeTab === tab && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-orange rounded-full" />}
-          </button>
-        ))}
-      </div>
-
-      {/* Portfolio Tab */}
       {activeTab === "Portfolio" && (
-        <div>
-          <button onClick={() => setShowUpload(!showUpload)} className="w-full mb-3 p-3 rounded-xl border border-dashed border-zinc-700 text-center hover:border-brand-orange/50 transition-colors">
-            <Plus className="w-5 h-5 text-zinc-500 mx-auto" /><span className="text-xs text-zinc-500 mt-1 block">Add work to portfolio</span>
-          </button>
+        <section aria-labelledby="me-portfolio">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 id="me-portfolio" className="section-title">Portfolio</h2>
+            <Button variant="outline" size="sm" aria-expanded={showUpload} onClick={() => setShowUpload(!showUpload)}>
+              <Plus aria-hidden="true" className="h-4 w-4" /> Add work
+            </Button>
+          </div>
           {showUpload && (
-            <div className="mb-3 p-3 rounded-xl bg-card border border-zinc-700 space-y-2">
-              <input type="text" placeholder="Title" value={portfolioTitle} onChange={(e) => setPortfolioTitle(e.target.value)} className="w-full px-3 py-1.5 rounded-lg bg-background border border-zinc-700 text-white text-xs focus:outline-none focus:border-brand-orange" />
-              <input type="text" placeholder="Category (e.g. Logo Design)" value={portfolioCategory} onChange={(e) => setPortfolioCategory(e.target.value)} className="w-full px-3 py-1.5 rounded-lg bg-background border border-zinc-700 text-white text-xs focus:outline-none focus:border-brand-orange" />
-              <Button size="sm" className="w-full" onClick={() => portfolioInputRef.current?.click()} disabled={uploadingPortfolio}>
-                {uploadingPortfolio ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Uploading...</> : <><Plus className="w-3 h-3 mr-1" /> Choose Photo/Video</>}
+            <Card padding="sm" className="mb-4 space-y-4">
+              <div>
+                <label htmlFor="portfolio-title" className="field-label">Title</label>
+                <input id="portfolio-title" type="text" value={portfolioTitle} onChange={(e) => setPortfolioTitle(e.target.value)} className="field mt-2" />
+              </div>
+              <div>
+                <label htmlFor="portfolio-category" className="field-label">Category</label>
+                <input id="portfolio-category" type="text" placeholder="e.g. Logo design" value={portfolioCategory} onChange={(e) => setPortfolioCategory(e.target.value)} className="field mt-2" />
+              </div>
+              <Button className="w-full" loading={uploadingPortfolio} onClick={() => portfolioInputRef.current?.click()}>
+                {uploadingPortfolio ? "Uploading" : <><Upload aria-hidden="true" className="h-4 w-4" /> Choose a photo or video</>}
               </Button>
+              <p className="text-xs text-fg-subtle">JPEG, PNG, WebP, GIF or MP4, up to 10 MB.</p>
               <input ref={portfolioInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4" className="hidden" onChange={handlePortfolioUpload} />
-            </div>
+            </Card>
           )}
           {portfolio.length > 0 ? (
-            <div className="grid grid-cols-3 gap-1">
-              {portfolio.map((item) => (
-                <div key={item.id as string} className="relative group aspect-square rounded-lg overflow-hidden bg-zinc-800">
-                  {(item.media_type as string) === "video" ? (
-                    <video src={item.media_url as string} className="w-full h-full object-cover" />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.media_url as string} alt={item.title as string} className="w-full h-full object-cover" />
-                  )}
-                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <button onClick={() => handleDeletePortfolio(item.id as string)} className="p-1.5 rounded-full bg-brand-red/80 text-white"><Trash2 className="w-3.5 h-3.5" /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {portfolio.map((item) => {
+                const title = (item.title as string | null) || "Portfolio item";
+                return (
+                  <li key={item.id as string} className="relative aspect-square overflow-hidden rounded-card border border-line bg-surface-raised">
+                    {(item.media_type as string) === "video" ? (
+                      <video src={item.media_url as string} controls preload="metadata" aria-label={title} className="h-full w-full object-cover" />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={item.media_url as string} alt={title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPendingDelete({ kind: "portfolio", id: item.id as string })}
+                      aria-label={`Delete ${title}`}
+                      className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-background/80 text-fg-muted backdrop-blur transition-colors hover:text-danger"
+                    >
+                      <Trash2 aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
-            <div className="py-12 text-center"><ImageIcon className="w-8 h-8 text-zinc-700 mx-auto" /><p className="mt-2 text-sm text-zinc-500">No portfolio items yet</p><p className="text-xs text-zinc-600">Upload photos and videos of your work</p></div>
+            <EmptyState
+              icon={ImageIcon}
+              headingLevel="h3"
+              title="No portfolio items yet"
+              description="Add photos or videos of your work so people can see what you do."
+            />
           )}
-        </div>
+        </section>
       )}
 
-      {/* Gigs Tab */}
       {activeTab === "Gigs" && (
-        <div className="space-y-3">
-          <div className="grid grid-cols-3 gap-3">
-            <Link href="/gigs"><div className="p-3 rounded-xl bg-card border border-zinc-800 text-center hover:border-brand-orange/30 transition-colors"><div className="text-xl font-black text-white">{gigCounts.active}</div><div className="text-[10px] text-zinc-500">Active</div></div></Link>
-            <Link href="/gigs"><div className="p-3 rounded-xl bg-card border border-zinc-800 text-center hover:border-brand-orange/30 transition-colors"><div className="text-xl font-black text-white">{gigCounts.completed}</div><div className="text-[10px] text-zinc-500">Completed</div></div></Link>
-            <Link href="/gigs"><div className="p-3 rounded-xl bg-card border border-zinc-800 text-center hover:border-brand-orange/30 transition-colors"><div className="text-xl font-black text-white">{gigCounts.posted}</div><div className="text-[10px] text-zinc-500">Posted</div></div></Link>
+        <section aria-labelledby="me-gigs">
+          <h2 id="me-gigs" className="section-title mb-4">Gigs</h2>
+          <ul className="grid grid-cols-3 gap-3">
+            {([["Active", gigCounts.active], ["Completed", gigCounts.completed], ["Posted", gigCounts.posted]] as const).map(([label, count]) => (
+              <li key={label}>
+                <Link href="/gigs" className="block rounded-card border border-line bg-card p-4 text-center shadow-card transition-colors hover:border-line-strong">
+                  <span className="block text-xl font-bold tabular-nums tracking-tight text-foreground">{count}</span>
+                  <span className="block text-xs text-fg-muted">{label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <ButtonLink href="/gigs" className="flex-1">View all gigs</ButtonLink>
+            <ButtonLink href="/jobs/post" variant="outline" className="flex-1">Post a gig</ButtonLink>
           </div>
-          <Link href="/gigs"><Button className="w-full" size="sm">View All Gigs</Button></Link>
-          <Link href="/jobs/post"><Button variant="outline" className="w-full" size="sm">Post a New Job</Button></Link>
-        </div>
+        </section>
       )}
 
-      {/* Shop Tab */}
       {activeTab === "Shop" && (
-        <div>
-          {userId && (
-            <div className="flex gap-2 mb-3">
-              <Link href={`/shop/seller/${userId}`} className="flex-1">
-                <Button variant="outline" size="sm" className="w-full">
-                  <ExternalLink className="w-3.5 h-3.5 mr-1.5" /> View my public shop
+        <section aria-labelledby="me-shop">
+          <h2 id="me-shop" className="section-title mb-4">Shop</h2>
+          <div className="mb-4 flex flex-wrap gap-2">
+            <ButtonLink href="/shop/sell" className="w-full sm:w-auto">
+              <Plus aria-hidden="true" className="h-4 w-4" /> List something for sale
+            </ButtonLink>
+            {userId && (
+              <>
+                <ButtonLink href={`/shop/seller/${userId}`} variant="outline" className="flex-1 sm:flex-none">
+                  <ExternalLink aria-hidden="true" className="h-4 w-4" /> View my public shop
+                </ButtonLink>
+                <Button variant="outline" onClick={handleShareShop} className="flex-1 sm:flex-none">
+                  <Share2 aria-hidden="true" className="h-4 w-4" /> {shopCopied ? "Link copied" : "Share my shop"}
                 </Button>
-              </Link>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(`https://nexgigs.com/shop/seller/${userId}`);
-                    setShopCopied(true);
-                    setTimeout(() => setShopCopied(false), 2000);
-                  } catch { /* fallback */ }
-                }}
-              >
-                <Share2 className="w-3.5 h-3.5 mr-1.5" /> {shopCopied ? "Copied!" : "Share my shop"}
-              </Button>
-            </div>
-          )}
-          <Link href="/shop/sell"><button className="w-full mb-3 p-3 rounded-xl border border-dashed border-zinc-700 text-center hover:border-brand-orange/50 transition-colors"><ShoppingBag className="w-5 h-5 text-zinc-500 mx-auto" /><span className="text-xs text-zinc-500 mt-1 block">List something for sale</span></button></Link>
+              </>
+            )}
+          </div>
           {shopItems.length > 0 ? (
-            <div className="grid grid-cols-2 gap-2">
+            <ListingGrid className="lg:grid-cols-2 xl:grid-cols-2">
               {shopItems.map((item) => (
-                <div key={item.id as string} className="p-3 rounded-xl bg-card border border-zinc-800 relative group">
-                  <Link href={`/shop/${item.id}`}>
-                    <h4 className="text-sm font-medium text-white truncate">{item.title as string}</h4>
-                    <p className="text-sm font-bold text-brand-orange mt-1">${Number(item.price)}</p>
-                    <p className="text-[10px] text-zinc-500">{Number(item.total_sold)} sold</p>
-                  </Link>
+                <div key={item.id as string} className="relative flex">
+                  <ListingCard listing={toOwnCard(item)} headingLevel="h3" className="flex-1" />
+                  {/* Sits above the card's stretched link so it can be pressed on its own. */}
                   <button
-                    onClick={async () => {
-                      if (!confirm("Delete this listing? It will be removed from the shop.")) return;
-                      const result = await deleteShopListing(item.id as string);
-                      if (!result.error) {
-                        setShopItems(shopItems.filter((i) => i.id !== item.id));
-                      }
-                    }}
-                    className="absolute top-2 right-2 p-1 rounded-full bg-zinc-800/80 text-zinc-500 hover:text-brand-red hover:bg-brand-red/10 opacity-0 group-hover:opacity-100 transition-all"
-                    title="Delete listing"
+                    type="button"
+                    onClick={() => setPendingDelete({ kind: "listing", id: item.id as string })}
+                    aria-label={`Delete ${String(item.title ?? "listing")}`}
+                    className="absolute right-2 top-2 z-10 grid h-9 w-9 place-items-center rounded-full bg-background/80 text-fg-muted backdrop-blur transition-colors hover:text-danger"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 aria-hidden="true" className="h-4 w-4" />
                   </button>
                 </div>
               ))}
-            </div>
+            </ListingGrid>
           ) : (
-            <div className="py-12 text-center"><ShoppingBag className="w-8 h-8 text-zinc-700 mx-auto" /><p className="mt-2 text-sm text-zinc-500">No items for sale yet</p><p className="text-xs text-zinc-600">Sell digital products, templates, and more</p></div>
+            <EmptyState
+              icon={ShoppingBag}
+              headingLevel="h3"
+              title="Nothing for sale yet"
+              description="List a product or a service and it shows up in the shop and on your public shop page."
+            />
           )}
-        </div>
+        </section>
       )}
 
-      {/* Reviews Tab */}
       {activeTab === "Reviews" && (
-        <div>
+        <section aria-labelledby="me-reviews">
+          <h2 id="me-reviews" className="section-title mb-4">Reviews</h2>
           {reviews.length > 0 ? (
-            <div className="space-y-3">
+            <ul className="space-y-3">
               {reviews.map((review) => {
                 const rater = review.rater as Record<string, string> | null;
                 return (
-                  <div key={review.id as string} className="p-3 rounded-xl bg-card border border-zinc-800">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-white">{rater ? `${rater.first_name} ${rater.last_initial}.` : "Anonymous"}</span>
-                      <div className="flex items-center gap-0.5">
-                        {Array.from({ length: Math.round(Number(review.overall_score ?? 0)) }).map((_, i) => (
-                          <Star key={i} className="w-3 h-3 text-brand-orange fill-current" />
-                        ))}
-                      </div>
+                  <li key={review.id as string} className="rounded-card border border-line bg-card p-4 shadow-card">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm font-semibold text-foreground">{rater ? `${rater.first_name} ${rater.last_initial}.` : "Anonymous"}</span>
+                      <ReviewStars score={Number(review.overall_score ?? 0)} />
                     </div>
-                    {Boolean(review.review_text) && <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">{review.review_text as string}</p>}
-                  </div>
+                    {Boolean(review.review_text) && <p className="mt-2 text-sm leading-6 text-fg-muted">{review.review_text as string}</p>}
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           ) : (
-            <div className="py-12 text-center"><Star className="w-8 h-8 text-zinc-700 mx-auto" /><p className="mt-2 text-sm text-zinc-500">No reviews yet</p><p className="text-xs text-zinc-600">Complete gigs to start receiving reviews</p></div>
+            <EmptyState
+              icon={Star}
+              headingLevel="h3"
+              title="No reviews yet"
+              description="Reviews from people you work with appear here after a gig is completed."
+            />
           )}
-        </div>
+        </section>
       )}
-    </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={pendingDelete?.kind === "listing" ? "Delete this listing?" : "Delete this portfolio item?"}
+        description={pendingDelete?.kind === "listing"
+          ? "It comes out of the shop straight away. Orders already placed are not affected."
+          : "It is removed from your profile and can't be restored."}
+        confirmLabel={pendingDelete?.kind === "listing" ? "Delete listing" : "Delete item"}
+        confirmVariant="danger"
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
+    </PageContainer>
   );
 }

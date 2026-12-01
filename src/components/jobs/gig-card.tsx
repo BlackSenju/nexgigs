@@ -4,9 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { DistanceBand } from "@/components/ui/distance-band";
 import { Rating } from "@/components/ui/rating";
 import { formatDollars } from "@/components/ui/price";
+import { tidyPlace } from "@/lib/shop-card";
 import { cn, timeAgo } from "@/lib/utils";
 
-/** What a gig card shows. Carries no coordinates: distance arrives as miles already measured. */
+/** What a gig card shows. Carries no coordinates and no exact distance, only a band. */
 export interface GigCardData {
   id: string;
   title: string;
@@ -24,10 +25,11 @@ export interface GigCardData {
   posterName?: string | null;
   /** From real reviews of the poster; omitted when there are none. */
   posterRating?: { average: number; count: number } | null;
-  createdAt: string;
+  /** When it was posted; nothing is shown if that isn't on record. */
+  createdAt: string | null;
   applicationsCount?: number | null;
-  /** Miles from the visitor, if they shared a location. Shown as a band only. */
-  distanceMiles?: number | null;
+  /** A distance band ("1–3 mi") worked out on the server, if the visitor shared a location. */
+  distanceBand?: string | null;
 }
 
 /** "$25/hr", "$120", "$50–$80", or "Open to offers" when the poster set no price. */
@@ -49,7 +51,7 @@ interface GigCardProps {
  * thing someone looking for work wants to know. The whole card is one link.
  */
 export function GigCard({ gig, headingLevel: Heading = "h2", className }: GigCardProps) {
-  const place = [gig.neighborhood, gig.city].filter(Boolean).join(", ") || null;
+  const place = [gig.neighborhood, tidyPlace(gig.city)].filter(Boolean).join(", ") || null;
   // Stored as the words the post form offers: "One-time", "Project", "Recurring", "Ongoing".
   const duration = gig.durationType?.trim() || null;
   const applicants = Number(gig.applicationsCount ?? 0);
@@ -60,7 +62,7 @@ export function GigCard({ gig, headingLevel: Heading = "h2", className }: GigCar
         <Badge>{gig.category}</Badge>
         {gig.isUrgent && <Badge tone="accent"><Zap aria-hidden="true" className="h-3 w-3" /> Needed soon</Badge>}
         {gig.isRemote && <Badge>Remote OK</Badge>}
-        <span className="ml-auto text-xs text-fg-subtle">{timeAgo(gig.createdAt)}</span>
+        {gig.createdAt && <span className="ml-auto text-xs text-fg-subtle">{timeAgo(gig.createdAt)}</span>}
       </div>
 
       <div>
@@ -79,7 +81,7 @@ export function GigCard({ gig, headingLevel: Heading = "h2", className }: GigCar
         <div>
           <p className="text-xl font-bold tabular-nums tracking-tight text-foreground">{gigPayLabel(gig)}</p>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <DistanceBand miles={gig.distanceMiles} place={place} />
+            <DistanceBand band={gig.distanceBand} place={place} />
             {duration && (
               <span className="inline-flex items-center gap-1 text-xs text-fg-muted">
                 <Clock aria-hidden="true" className="h-3.5 w-3.5" /> {duration}
@@ -94,7 +96,9 @@ export function GigCard({ gig, headingLevel: Heading = "h2", className }: GigCar
               <Rating average={gig.posterRating?.average} count={gig.posterRating?.count} />
             </p>
           )}
-          {applicants > 0 && <p className="mt-0.5">{applicants} {applicants === 1 ? "applicant" : "applicants"}</p>}
+          <p className="mt-0.5">
+            {applicants === 0 ? "No applicants yet" : `${applicants} ${applicants === 1 ? "applicant" : "applicants"}`}
+          </p>
         </div>
       </div>
     </article>

@@ -10,6 +10,27 @@ export const LISTING_TYPE_LABELS: Record<string, string> = {
   subscription: "Subscription",
 };
 
+const INTERVAL_LABELS: Record<string, string> = {
+  weekly: "wk",
+  biweekly: "2wk",
+  monthly: "mo",
+  quarterly: "qtr",
+  yearly: "yr",
+};
+
+/**
+ * "/mo", "/wk"... for listings that bill on a schedule. A subscription with no
+ * interval on record is shown as "/mo"; anything else has no suffix.
+ */
+export function catalogPriceSuffix(
+  listingType: string | null | undefined,
+  recurringInterval: string | null | undefined,
+): string | undefined {
+  const interval = recurringInterval?.toLowerCase();
+  if (interval) return `/${INTERVAL_LABELS[interval] ?? interval}`;
+  return listingType === "subscription" ? "/mo" : undefined;
+}
+
 /** The fields of a search result the card needs (see ShopResult). */
 export interface CardSource {
   id: string;

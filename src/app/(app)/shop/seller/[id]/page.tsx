@@ -2,15 +2,19 @@
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { BackButton } from "@/components/ui/back-button";
+import { ListingCard, ListingGrid, type ListingCardData } from "@/components/shop/listing-card";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import {
-  ShoppingBag, MapPin, MessageSquare, Share2,
-  Link2, Loader2,
-} from "lucide-react";
+import { BackButton } from "@/components/ui/back-button";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { DistanceBand } from "@/components/ui/distance-band";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
+import { PageContainer, PageHeader } from "@/components/ui/page-header";
+import { ListingGridSkeleton, Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { LISTING_TYPE_LABELS, tidyPlace } from "@/lib/shop-card";
+import { Check, MessageSquare, Share2, ShoppingBag } from "lucide-react";
 
 type SellerProfile = {
   id: string;
@@ -26,19 +30,38 @@ type ShopItem = {
   id: string;
   title: string;
   price: number;
+  image_url: string | null;
   listing_type: string;
   category: string;
   total_sold: number;
   created_at: string;
 };
 
-const TYPE_LABELS: Record<string, string> = {
-  digital: "Digital",
-  product: "Products",
-  service: "Services",
-  experience: "Experiences",
-  subscription: "Subscriptions",
-};
+function toSellerCard(item: ShopItem): ListingCardData {
+  return {
+    id: item.id,
+    title: item.title,
+    price: Number(item.price),
+    imageUrl: item.image_url,
+    typeLabel: LISTING_TYPE_LABELS[item.listing_type] ?? null,
+    soldCount: item.total_sold,
+  };
+}
+
+function SellerSkeleton() {
+  return (
+    <PageContainer>
+      <SkeletonGroup label="Loading seller" className="mb-8 flex items-center gap-4">
+        <Skeleton className="h-20 w-20 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-4 w-32" />
+        </div>
+      </SkeletonGroup>
+      <ListingGridSkeleton />
+    </PageContainer>
+  );
+}
 
 export default function SellerShopPage() {
   const params = useParams();
@@ -47,29 +70,45 @@ export default function SellerShopPage() {
   const [seller, setSeller] = useState<SellerProfile | null>(null);
   const [items, setItems] = useState<ShopItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [itemsFailed, setItemsFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
 
   useEffect(() => {
     async function load() {
-      const supabase = createClient();
+      try {
+        const supabase = createClient();
 
-      const [profileRes, itemsRes] = await Promise.all([
-        supabase
-          .from("nexgigs_profiles")
-          .select("id, first_name, last_initial, avatar_url, city, state, bio")
-          .eq("id", sellerId)
-          .single(),
-        supabase
-          .from("nexgigs_shop_items")
-          .select("id, title, price, listing_type, category, total_sold, created_at")
-          .eq("seller_id", sellerId)
-          .eq("is_active", true)
-          .order("created_at", { ascending: false }),
-      ]);
+        const [profileRes, itemsRes] = await Promise.all([
+          supabase
+            .from("nexgigs_profiles")
+            .select("id, first_name, last_initial, avatar_url, city, state, bio")
+            .eq("id", sellerId)
+            .single(),
+          supabase
+            .from("nexgigs_shop_items")
+            .select("id, title, price, image_url, listing_type, category, total_sold, created_at")
+            .eq("seller_id", sellerId)
+            .eq("is_active", true)
+            .order("created_at", { ascending: false }),
+        ]);
 
-      setSeller(profileRes.data as SellerProfile | null);
-      setItems((itemsRes.data as ShopItem[]) ?? []);
-      setLoading(false);
+        // PGRST116 is "no such row": a seller who doesn't exist, not a failure.
+        if (profileRes.error && profileRes.error.code !== "PGRST116") {
+          console.error("Seller profile failed to load", profileRes.error);
+          setLoadFailed(true);
+        }
+        if (itemsRes.error) console.error("Seller listings failed to load", itemsRes.error);
+        setSeller(profileRes.data as SellerProfile | null);
+        setItems((itemsRes.data as ShopItem[]) ?? []);
+        setItemsFailed(Boolean(itemsRes.error));
+      } catch (error) {
+        console.error("Seller page failed to load", error);
+        setLoadFailed(true);
+      } finally {
+        setLoading(false);
+      }
     }
     load();
   }, [sellerId]);
@@ -78,148 +117,116 @@ export default function SellerShopPage() {
     const url = `${window.location.origin}/shop/seller/${sellerId}`;
     try {
       await navigator.clipboard.writeText(url);
+      setShareFailed(false);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // fallback: do nothing
+      setShareFailed(true);
     }
-  }
-
-  function getTypeLabel(type: string) {
-    return TYPE_LABELS[type] ?? type;
   }
 
   // Collect unique categories from items
   const categories = Array.from(new Set(items.map((item) => item.category).filter(Boolean)));
 
-  if (loading) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-20 flex justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-zinc-500" />
-      </div>
-    );
-  }
+  if (loading) return <SellerSkeleton />;
 
   if (!seller) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-        <ShoppingBag className="w-10 h-10 text-zinc-700 mx-auto" />
-        <h1 className="mt-3 text-lg font-bold text-white">Seller Not Found</h1>
-        <p className="mt-1 text-sm text-zinc-500">This seller may not exist or has been removed.</p>
-        <Link href="/shop">
-          <Button className="mt-4" size="sm">Back to Shop</Button>
-        </Link>
-      </div>
+      <PageContainer width="narrow">
+        <BackButton fallbackHref="/shop" />
+        {loadFailed ? (
+          <PageHeader
+            title="We couldn't load this seller"
+            description="Check your connection and refresh the page."
+          />
+        ) : (
+          <PageHeader
+            title="Seller not found"
+            description="This seller's page isn't available. Check the link, or browse the shop for other sellers."
+          />
+        )}
+        <ButtonLink href="/shop">Browse the shop</ButtonLink>
+      </PageContainer>
     );
   }
 
+  const place = [tidyPlace(seller.city), seller.state?.trim().toUpperCase()].filter(Boolean).join(", ");
+
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4">
+    <PageContainer>
       <BackButton fallbackHref="/shop" />
 
-      {/* Seller Header */}
-      <div className="p-5 rounded-xl bg-card border border-zinc-800 mb-4">
-        <div className="flex items-center gap-4">
+      <header className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-start gap-4">
           <Avatar
             src={seller.avatar_url}
             firstName={seller.first_name}
             lastInitial={seller.last_initial}
             size="xl"
           />
-          <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-black text-white">
+          <div className="min-w-0">
+            <h1 className="page-title">
               {seller.first_name} {seller.last_initial}.
             </h1>
-            <div className="flex items-center gap-1 text-sm text-zinc-400 mt-0.5">
-              <MapPin className="w-3.5 h-3.5" />
-              {seller.city}, {seller.state}
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
+              <DistanceBand miles={null} place={place} className="text-sm" />
+              {!itemsFailed && (
+                <span>{items.length} {items.length === 1 ? "listing" : "listings"}</span>
+              )}
             </div>
-            <div className="flex items-center gap-1.5 mt-2 text-xs text-zinc-500">
-              <ShoppingBag className="w-3.5 h-3.5" />
-              {items.length} {items.length === 1 ? "listing" : "listings"}
-            </div>
+            {seller.bio && (
+              <p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-6 text-fg-muted">{seller.bio}</p>
+            )}
+            {categories.length > 0 && (
+              <ul aria-label="Categories" className="mt-3 flex flex-wrap gap-2">
+                {categories.map((cat) => (
+                  <li key={cat}><Badge>{cat}</Badge></li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 
-        {seller.bio && (
-          <p className="mt-3 text-sm text-zinc-300 leading-relaxed">{seller.bio}</p>
-        )}
-
-        {/* Category tags */}
-        {categories.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-3">
-            {categories.map((cat) => (
-              <span
-                key={cat}
-                className="px-2 py-0.5 rounded-full bg-brand-orange/10 text-[11px] text-brand-orange font-medium"
-              >
-                {cat}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Action buttons */}
-        <div className="flex gap-2 mt-4">
-          <Link href={`/messages?to=${seller.id}`} className="flex-1">
-            <Button variant="outline" size="sm" className="w-full">
-              <MessageSquare className="w-4 h-4 mr-1.5" /> Message Seller
-            </Button>
-          </Link>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleShare}
-            className="relative"
-          >
-            {copied ? (
-              <>
-                <Link2 className="w-4 h-4 mr-1.5" /> Copied!
-              </>
-            ) : (
-              <>
-                <Share2 className="w-4 h-4 mr-1.5" /> Share
-              </>
-            )}
+        <div className="flex shrink-0 gap-2">
+          <ButtonLink href={`/messages?to=${seller.id}`} variant="outline" className="flex-1 sm:flex-none">
+            <MessageSquare aria-hidden="true" className="h-4 w-4" /> Message seller
+          </ButtonLink>
+          <Button variant="outline" onClick={handleShare}>
+            {copied
+              ? <><Check aria-hidden="true" className="h-4 w-4" /> Link copied</>
+              : <><Share2 aria-hidden="true" className="h-4 w-4" /> Share</>}
           </Button>
         </div>
+      </header>
+
+      <div aria-live="polite">
+        {shareFailed && (
+          <Notice tone="warning" className="mb-6">
+            We couldn&apos;t copy the link. Copy it from your browser&apos;s address bar instead.
+          </Notice>
+        )}
       </div>
 
-      {/* Items grid */}
-      {items.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3">
-          {items.map((item) => (
-            <Link key={item.id} href={`/shop/${item.id}`}>
-              <div className="rounded-xl border border-zinc-800 bg-card overflow-hidden hover:border-zinc-600 transition-colors">
-                <div className="aspect-[4/3] bg-zinc-800 flex flex-col items-center justify-center gap-1">
-                  <ShoppingBag className="w-8 h-8 text-zinc-600" />
-                  <span className="text-[10px] text-zinc-600 font-medium">{getTypeLabel(item.listing_type)}</span>
-                </div>
-                <div className="p-3">
-                  <h3 className="text-sm font-bold text-white leading-tight line-clamp-2">
-                    {item.title}
-                  </h3>
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-base font-black text-white">${item.price}</span>
-                    {item.total_sold > 0 && (
-                      <span className="text-xs text-zinc-500">{item.total_sold} sold</span>
-                    )}
-                  </div>
-                  <span className="text-[10px] text-zinc-600">{item.category}</span>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <div className="py-16 text-center">
-          <ShoppingBag className="w-10 h-10 text-zinc-700 mx-auto" />
-          <h3 className="mt-3 text-base font-bold text-white">No listings yet</h3>
-          <p className="mt-1 text-sm text-zinc-500">
-            {seller.first_name} hasn&apos;t listed anything for sale yet.
-          </p>
-        </div>
-      )}
-    </div>
+      <section aria-labelledby="seller-listings">
+        <h2 id="seller-listings" className="section-title mb-4">Listings</h2>
+        {itemsFailed ? (
+          <Notice tone="warning">We couldn&apos;t load this seller&apos;s listings. Refresh the page to try again.</Notice>
+        ) : items.length > 0 ? (
+          <ListingGrid>
+            {items.map((item) => (
+              <ListingCard key={item.id} listing={toSellerCard(item)} headingLevel="h3" />
+            ))}
+          </ListingGrid>
+        ) : (
+          <EmptyState
+            icon={ShoppingBag}
+            headingLevel="h3"
+            title="Nothing listed right now"
+            description={`${seller.first_name} has no active listings at the moment. Check back later, or see what other sellers have.`}
+            action={<ButtonLink href="/shop">Browse the shop</ButtonLink>}
+          />
+        )}
+      </section>
+    </PageContainer>
   );
 }

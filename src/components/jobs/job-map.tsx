@@ -2,25 +2,57 @@
 
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
-import type { JobCardData } from "@/components/jobs/job-card";
+
+/** One gig on the map. `area` is an approximate point, never an address. */
+export interface MapGig {
+  id: string;
+  title: string;
+  category: string;
+  place: string | null;
+  pay: string;
+  urgent: boolean;
+  area: { latitude: number; longitude: number };
+}
 
 interface JobMapProps {
-  jobs: JobCardData[];
+  gigs: MapGig[];
   center?: [number, number]; // [lng, lat]
   zoom?: number;
-  onJobClick?: (jobId: string) => void;
+  onGigClick?: (gigId: string) => void;
 }
 
 // Milwaukee default center
 const DEFAULT_CENTER: [number, number] = [-87.9065, 43.0389];
 const DEFAULT_ZOOM = 11;
+// Pins mark an area about a kilometre across, so zooming in further would
+// suggest a precision the data doesn't have.
+const MAX_ZOOM = 13;
 
-export function JobMap({
-  jobs,
-  center = DEFAULT_CENTER,
-  zoom = DEFAULT_ZOOM,
-  onJobClick,
-}: JobMapProps) {
+function element(tag: string, text: string, style: string) {
+  const node = document.createElement(tag);
+  node.textContent = text; // textContent, never innerHTML: titles are user-written
+  node.style.cssText = style;
+  return node;
+}
+
+/** The popup for a pin, built from DOM nodes so user text can't inject markup. */
+function popupContent(gig: MapGig) {
+  const box = document.createElement("div");
+  box.style.cssText = "background:#1c1c1c;color:#fafafa;padding:12px;border-radius:10px;font-family:Inter,system-ui,sans-serif;";
+  box.append(
+    element("div", gig.category, "font-size:12px;color:#a8a8a8;font-weight:500;"),
+    element("div", gig.title, "font-size:14px;font-weight:600;margin-top:2px;"),
+    element("div", gig.pay, "font-size:16px;font-weight:700;margin-top:6px;"),
+    element("div", gig.place ? `Around ${gig.place}` : "Approximate area", "font-size:12px;color:#a8a8a8;margin-top:4px;"),
+  );
+  return box;
+}
+
+/**
+ * Open gigs by general area. Each pin sits at the centre of a grid cell about
+ * a kilometre wide, so it shows a neighbourhood, not where someone lives.
+ */
+export function JobMap({ gigs, center = DEFAULT_CENTER, zoom = DEFAULT_ZOOM, onGigClick }: JobMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
@@ -32,16 +64,14 @@ export function JobMap({
     if (!mapContainer.current || !token || map.current) return;
 
     mapboxgl.accessToken = token;
-
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
       style: "mapbox://styles/mapbox/dark-v11",
       center,
       zoom,
+      maxZoom: MAX_ZOOM,
     });
-
     map.current.addControl(new mapboxgl.NavigationControl(), "top-right");
-
     map.current.on("load", () => setMapLoaded(true));
 
     return () => {
@@ -50,93 +80,48 @@ export function JobMap({
     };
   }, [token, center, zoom]);
 
-  // Add/update markers when jobs change
   useEffect(() => {
     if (!map.current || !mapLoaded) return;
 
-    // Clear existing markers
-    markersRef.current.forEach((m) => m.remove());
-    markersRef.current = [];
+    markersRef.current.forEach((marker) => marker.remove());
+    markersRef.current = gigs.map((gig) => {
+      const pin = document.createElement("button");
+      pin.type = "button";
+      pin.setAttribute("aria-label", `${gig.title}, ${gig.pay}. Open gig.`);
+      pin.textContent = gig.pay;
+      pin.style.cssText = [
+        "padding:4px 10px", "border-radius:999px", "cursor:pointer", "white-space:nowrap",
+        "font:600 12px Inter,system-ui,sans-serif", "box-shadow:0 2px 8px rgba(0,0,0,0.5)",
+        gig.urgent ? "background:#FF4D00;color:#0a0a0a;border:1px solid #FF4D00" : "background:#fafafa;color:#0a0a0a;border:1px solid #fafafa",
+      ].join(";");
+      pin.addEventListener("click", () => onGigClick?.(gig.id));
 
-    // Add markers for jobs with coordinates
-    const jobsWithCoords = jobs.filter(
-      (j) => j.latitude && j.longitude
-    );
+      const popup = new mapboxgl.Popup({ offset: 20, closeButton: false, maxWidth: "240px" })
+        .setDOMContent(popupContent(gig));
+      pin.addEventListener("mouseenter", () => popup.setLngLat([gig.area.longitude, gig.area.latitude]).addTo(map.current!));
+      pin.addEventListener("mouseleave", () => popup.remove());
 
-    jobsWithCoords.forEach((job) => {
-      const el = document.createElement("div");
-      el.className = "nexgigs-marker";
-      el.style.cssText = `
-        width: 32px;
-        height: 32px;
-        background: #FF4D00;
-        border: 2px solid #fff;
-        border-radius: 50%;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 12px;
-        font-weight: 900;
-        color: white;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-      `;
-      el.textContent = job.price ? `$${job.price}` : "$";
-
-      if (job.is_urgent) {
-        el.style.background = "#FF1A1A";
-        el.style.animation = "pulse 2s infinite";
-      }
-
-      // Popup
-      const popup = new mapboxgl.Popup({
-        offset: 25,
-        closeButton: false,
-        maxWidth: "240px",
-      }).setHTML(`
-        <div style="background:#2D2D2D;color:#fff;padding:10px;border-radius:8px;font-family:Inter,sans-serif;">
-          <div style="font-size:11px;color:#FF4D00;font-weight:600;">${job.category}</div>
-          <div style="font-size:13px;font-weight:700;margin-top:2px;">${job.title}</div>
-          <div style="font-size:11px;color:#9ca3af;margin-top:4px;">
-            ${job.neighborhood ? `${job.neighborhood}, ` : ""}${job.city}
-          </div>
-          <div style="font-size:16px;font-weight:900;margin-top:4px;">
-            ${job.price ? `$${job.price}` : job.price_min && job.price_max ? `$${job.price_min}–$${job.price_max}` : job.hourly_rate ? `$${job.hourly_rate}/hr` : "Open bid"}
-          </div>
-        </div>
-      `);
-
-      const marker = new mapboxgl.Marker(el)
-        .setLngLat([Number(job.longitude), Number(job.latitude)])
-        .setPopup(popup)
+      return new mapboxgl.Marker(pin)
+        .setLngLat([gig.area.longitude, gig.area.latitude])
         .addTo(map.current!);
-
-      el.addEventListener("click", () => {
-        if (onJobClick) onJobClick(job.id);
-      });
-
-      markersRef.current.push(marker);
     });
 
-    // Fit bounds if there are markers
-    if (jobsWithCoords.length > 1) {
+    if (gigs.length > 1) {
       const bounds = new mapboxgl.LngLatBounds();
-      jobsWithCoords.forEach((j) => {
-        bounds.extend([Number(j.longitude), Number(j.latitude)]);
-      });
-      map.current.fitBounds(bounds, { padding: 50, maxZoom: 14 });
+      gigs.forEach((gig) => bounds.extend([gig.area.longitude, gig.area.latitude]));
+      map.current.fitBounds(bounds, { padding: 60, maxZoom: 12 });
+    } else if (gigs.length === 1) {
+      map.current.setCenter([gigs[0].area.longitude, gigs[0].area.latitude]);
     }
-  }, [jobs, mapLoaded, onJobClick]);
+  }, [gigs, mapLoaded, onGigClick]);
 
   if (!token) {
     return (
-      <div className="w-full h-full rounded-xl bg-card border border-zinc-800 flex items-center justify-center">
-        <p className="text-sm text-zinc-500">Map requires NEXT_PUBLIC_MAPBOX_TOKEN</p>
+      <div className="grid h-full w-full place-items-center rounded-card border border-line bg-card p-6 text-center">
+        <p className="text-sm text-fg-muted">The map isn&apos;t available right now. The list below has every gig.</p>
       </div>
     );
   }
 
-  return (
-    <div ref={mapContainer} className="w-full h-full rounded-xl overflow-hidden" style={{ minHeight: "320px" }} />
-  );
+  return <div ref={mapContainer} className="h-full min-h-80 w-full overflow-hidden rounded-card border border-line" />;
 }

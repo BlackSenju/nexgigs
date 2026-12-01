@@ -10,6 +10,11 @@ export interface HeroSectionProps {
   primaryCtaLabel?: string;
 }
 
+/**
+ * The top of a storefront: the seller's cover photo (or a band of their brand
+ * colour), then their logo, name and tagline on a neutral card so the text
+ * stays readable whatever colour or photo they chose.
+ */
 export function HeroSection({
   businessName,
   tagline,
@@ -21,52 +26,46 @@ export function HeroSection({
 }: HeroSectionProps) {
   return (
     <section
-      className="relative overflow-hidden rounded-3xl"
-      aria-label={`${businessName} hero`}
+      className="overflow-hidden rounded-card border border-line bg-card shadow-card"
+      aria-labelledby="store-name"
     >
-      {/* Background image */}
       {heroImageUrl ? (
-        <div className="absolute inset-0">
+        <div className="aspect-[16/9] bg-surface-raised sm:aspect-[3/1]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={heroImageUrl}
-            alt=""
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+          <img src={heroImageUrl} alt="" className="h-full w-full object-cover" />
         </div>
       ) : (
-        <div className="absolute inset-0 bg-[color:var(--sf-brand)] opacity-90" />
+        <div aria-hidden="true" className="h-24 bg-[color:var(--sf-brand)] sm:h-32" />
       )}
 
-      {/* Content */}
-      <div className="relative px-6 sm:px-10 py-14 sm:py-20">
-        <div className="flex items-center gap-4 mb-6">
-          <StorefrontLogo
-            kind={logoKind}
-            value={logoValue}
-            businessName={businessName}
-            size={64}
-          />
-          <h1 className="text-3xl sm:text-4xl font-black text-white leading-tight">
-            {businessName}
-          </h1>
+      <div className="px-4 pb-6 sm:px-8 sm:pb-8">
+        <StorefrontLogo
+          kind={logoKind}
+          value={logoValue}
+          businessName={businessName}
+          size={72}
+          className="relative -mt-9 ring-4 ring-card"
+        />
+
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div className="min-w-0 max-w-2xl">
+            <h1 id="store-name" className="break-words text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
+              {businessName}
+            </h1>
+            {tagline && (
+              <p className="mt-2 text-base leading-7 text-fg-muted sm:text-lg">{tagline}</p>
+            )}
+          </div>
+
+          {primaryCtaHref && (
+            <a
+              href={primaryCtaHref}
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-control bg-[color:var(--sf-brand)] px-6 text-base font-semibold text-[color:var(--sf-on-brand)] ring-1 ring-line-strong transition-opacity hover:opacity-90 sm:w-auto"
+            >
+              {primaryCtaLabel}
+            </a>
+          )}
         </div>
-
-        {tagline && (
-          <p className="text-lg sm:text-2xl font-semibold text-white/95 max-w-2xl leading-snug">
-            {tagline}
-          </p>
-        )}
-
-        {primaryCtaHref && (
-          <a
-            href={primaryCtaHref}
-            className="mt-7 inline-flex items-center gap-2 rounded-full px-6 py-3 font-bold text-base bg-[color:var(--sf-brand)] text-[color:var(--sf-on-brand)] ring-2 ring-white/40 hover:scale-[1.02] transition-transform"
-          >
-            {primaryCtaLabel}
-          </a>
-        )}
       </div>
     </section>
   );

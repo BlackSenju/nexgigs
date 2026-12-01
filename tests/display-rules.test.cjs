@@ -192,3 +192,56 @@ test("a city typed in lower or upper case is tidied; one with its own capitals i
   assert.equal(card.tidyPlace(""), null);
   assert.equal(card.tidyPlace(null), null);
 });
+
+// ── Gig feed ────────────────────────────────────────────────────────────────
+
+const bands = load("src/lib/distance-band.ts");
+const gigFeed = loadWith("src/lib/gig-feed.ts", (name) => (name === "@/lib/distance-band" ? bands : require(name)));
+
+test("a map pin is the centre of a grid cell, so nearby addresses share one pin", () => {
+  const a = gigFeed.approximateArea(42.88412, -87.86198);
+  const b = gigFeed.approximateArea(42.88999, -87.86001);
+  assert.deepEqual(a, b, "two addresses in the same cell are indistinguishable");
+  assert.deepEqual(a, { latitude: 42.885, longitude: -87.865 });
+  // The pin is never the exact point, and is within the cell (about 1 km).
+  assert.notEqual(a.latitude, 42.88412);
+  assert.ok(Math.abs(a.latitude - 42.88412) <= 0.005 && Math.abs(a.longitude - -87.86198) <= 0.005);
+});
+
+test("a gig with no usable location gets no pin", () => {
+  for (const [lat, lng] of [[null, null], [undefined, 1], ["x", 2], [0, 0], [91, 10], [10, 181], [Number.NaN, 1]]) {
+    assert.equal(gigFeed.approximateArea(lat, lng), null);
+  }
+  assert.deepEqual(gigFeed.approximateArea("43.0389", "-87.9065"), { latitude: 43.035, longitude: -87.905 });
+});
+
+test("a visitor's location is coarsened before use", () => {
+  assert.deepEqual(gigFeed.coarsen({ latitude: 42.884123, longitude: -87.861987 }), { latitude: 42.88, longitude: -87.86 });
+});
+
+test("default order is paid plans first, then newest", () => {
+  const gig = (id, plan, createdAt, miles = null) => ({ id, plan, createdAt, miles });
+  const ordered = gigFeed.sortGigs([
+    gig("free-new", null, "2026-11-30"),
+    gig("pro-old", "pro", "2026-11-01"),
+    gig("elite-old", "elite", "2026-10-01"),
+    gig("free-old", "free", "2026-11-02"),
+  ], false).map((g) => g.id);
+  assert.deepEqual(ordered, ["elite-old", "pro-old", "free-new", "free-old"]);
+});
+
+test("near-me order goes by distance band, not exact miles, with unknown locations last", () => {
+  const gig = (id, miles, plan = null, createdAt = "2026-11-01") => ({ id, plan, createdAt, miles });
+  const ordered = gigFeed.sortGigs([
+    gig("unknown", null, "elite"),
+    gig("far", 30),
+    gig("near-b", 2.9, null, "2026-11-01"),
+    gig("near-a", 1.1, null, "2026-10-01"),
+    gig("closest", 0.4),
+  ], true).map((g) => g.id);
+  // 1.1 mi and 2.9 mi share a band, so the newer one leads: order doesn't leak which is closer.
+  assert.deepEqual(ordered, ["closest", "near-b", "near-a", "far", "unknown"]);
+  assert.equal(bands.distanceBandIndex(null), Number.MAX_SAFE_INTEGER);
+  assert.equal(bands.distanceBandIndex(0.5), 0);
+  assert.equal(bands.distanceBandIndex(500), 6);
+});

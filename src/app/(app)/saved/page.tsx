@@ -1,11 +1,51 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bookmark, BriefcaseBusiness, ChevronRight, ShoppingBag } from "lucide-react";
+import { ArrowRight, Bookmark } from "lucide-react";
+import { GigCard, type GigCardData } from "@/components/jobs/gig-card";
+import { ListingCard, ListingGrid } from "@/components/shop/listing-card";
+import { ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
+import { PageContainer, PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getSavedJobs } from "@/lib/actions/analytics";
 import { getFavoriteItems } from "@/lib/actions/social";
+import { tidyPlace } from "@/lib/shop-card";
 
-const priceFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+type SavedJob = NonNullable<Awaited<ReturnType<typeof getSavedJobs>>[number]["job"]>;
+type SavedJobRow = SavedJob extends readonly (infer Row)[] ? Row : SavedJob;
+
+/** A saved gig as the shared gig card shows it. Carries no coordinates. */
+function toGigCard(job: SavedJobRow): GigCardData {
+  const poster = Array.isArray(job.poster) ? job.poster[0] ?? null : job.poster;
+  return {
+    id: job.id,
+    title: job.title,
+    category: job.category,
+    city: tidyPlace(job.city),
+    neighborhood: job.neighborhood,
+    price: job.price,
+    priceMin: job.price_min,
+    priceMax: job.price_max,
+    hourlyRate: job.hourly_rate,
+    durationType: job.duration_type,
+    isUrgent: job.is_urgent,
+    posterName: poster?.first_name ? `${poster.first_name}${poster.last_initial ? ` ${poster.last_initial}.` : ""}` : null,
+    createdAt: job.created_at,
+    applicationsCount: job.applications_count,
+  };
+}
+
+function SectionHeading({ id, title, href, linkLabel }: { id: string; title: string; href: string; linkLabel: string }) {
+  return (
+    <div className="mb-4 flex items-end justify-between gap-4">
+      <h2 id={id} className="section-title">{title}</h2>
+      <Link href={href} className="inline-flex shrink-0 items-center gap-1 rounded text-sm font-medium text-fg-muted hover:text-foreground">
+        {linkLabel} <ArrowRight aria-hidden="true" className="h-4 w-4" />
+      </Link>
+    </div>
+  );
+}
 
 export default async function SavedPage() {
   const supabase = createClient();
@@ -14,77 +54,69 @@ export default async function SavedPage() {
 
   const [saved, listings] = await Promise.all([getSavedJobs(), getFavoriteItems()]);
   const jobs = saved.flatMap(({ job }) => job ?? []);
+  const nothingSaved = jobs.length === 0 && listings.items.length === 0 && !listings.error;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-6 sm:px-8 sm:py-10">
-      <header>
-        <h1 className="page-title">Saved</h1>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">Come back to gigs and listings you bookmarked.</p>
-      </header>
-      <section aria-labelledby="saved-gigs">
-        <div className="mb-3 flex items-center justify-between gap-4">
-          <h2 id="saved-gigs" className="flex items-center gap-2 font-semibold">
-            <BriefcaseBusiness aria-hidden="true" className="h-4 w-4 text-brand-accent" /> Gigs
-          </h2>
-          <Link href="/jobs" className="rounded text-sm font-medium text-brand-accent hover:underline">Browse gigs</Link>
-        </div>
-        {jobs.length ? (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-card">
-            {jobs.map((job) => (
-              <li key={job.id}>
-                <Link href={`/jobs/${job.id}`} className="flex items-center justify-between gap-4 rounded-lg p-4 hover:bg-zinc-800/40">
-                  <div className="min-w-0">
-                    <p className="break-words text-sm font-semibold">{job.title}</p>
-                    <p className="mt-1 text-sm text-zinc-400">
-                      {[job.city, job.status && (job.status === "open" ? "Open" : job.status.replaceAll("_", " "))].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : <EmptySaved>Save a gig from its details page to keep it here.</EmptySaved>}
-      </section>
-      <section aria-labelledby="saved-listings">
-        <div className="mb-3 flex items-center justify-between gap-4">
-          <h2 id="saved-listings" className="flex items-center gap-2 font-semibold">
-            <ShoppingBag aria-hidden="true" className="h-4 w-4 text-brand-accent" /> Shop listings
-          </h2>
-          <Link href="/shop" className="rounded text-sm font-medium text-brand-accent hover:underline">Browse shop</Link>
-        </div>
-        {listings.error ? (
-          <p role="alert" className="auth-error">We couldn&apos;t load your saved listings. Try refreshing the page.</p>
-        ) : listings.items.length ? (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-card">
-            {listings.items.map((item) => (
-              <li key={item.id}>
-                <Link href={`/shop/${item.id}`} className="flex items-center gap-4 rounded-lg p-4 hover:bg-zinc-800/40">
-                  <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-md bg-background">
-                    {item.image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.image_url} alt="" className="h-full w-full object-cover" />
-                    ) : <ShoppingBag aria-hidden="true" className="h-4 w-4 text-zinc-400" />}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words text-sm font-semibold">{item.title}</p>
-                    <p className="mt-1 text-sm text-zinc-400">{priceFormatter.format(Number(item.price))}</p>
-                  </div>
-                  <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : <EmptySaved>Save a shop listing to find it here later.</EmptySaved>}
-      </section>
-    </div>
-  );
-}
+    <PageContainer>
+      <PageHeader title="Saved" description="Gigs and shop listings you bookmarked, in one place." />
 
-function EmptySaved({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="flex items-center gap-3 rounded-xl border border-dashed border-line p-5 text-sm text-zinc-400">
-      <Bookmark aria-hidden="true" className="h-4 w-4 shrink-0" />{children}
-    </p>
+      {nothingSaved ? (
+        <EmptyState
+          icon={Bookmark}
+          title="Nothing saved yet"
+          description="Tap Save on a gig or a shop listing and it will be kept here for later."
+          action={(
+            <>
+              <ButtonLink href="/shop">Browse the shop</ButtonLink>
+              <ButtonLink href="/jobs" variant="outline">Browse gigs</ButtonLink>
+            </>
+          )}
+        />
+      ) : (
+        <div className="space-y-12">
+          <section aria-labelledby="saved-listings">
+            <SectionHeading id="saved-listings" title="Shop listings" href="/shop" linkLabel="Browse shop" />
+            {listings.error ? (
+              <Notice tone="warning">We couldn&apos;t load your saved listings. Refresh the page to try again.</Notice>
+            ) : listings.items.length ? (
+              <ListingGrid>
+                {listings.items.map((item) => (
+                  <ListingCard
+                    key={item.id}
+                    listing={{ id: item.id, title: item.title, price: Number(item.price), imageUrl: item.image_url }}
+                    headingLevel="h3"
+                  />
+                ))}
+              </ListingGrid>
+            ) : (
+              <p className="rounded-card border border-dashed border-line-strong px-4 py-6 text-sm text-fg-muted">
+                No saved listings. Save one from its page to find it here later.
+              </p>
+            )}
+          </section>
+
+          <section aria-labelledby="saved-gigs">
+            <SectionHeading id="saved-gigs" title="Gigs" href="/jobs" linkLabel="Browse gigs" />
+            {jobs.length ? (
+              <ul className="grid gap-4 lg:grid-cols-2">
+                {jobs.map((job) => {
+                  const status = job.status && job.status !== "open" ? job.status.replaceAll("_", " ") : null;
+                  return (
+                    <li key={job.id} className="flex flex-col gap-2">
+                      <GigCard gig={toGigCard(job)} headingLevel="h3" className="flex-1" />
+                      {status && <p className="px-1 text-xs text-fg-muted">No longer open. Status: {status}.</p>}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="rounded-card border border-dashed border-line-strong px-4 py-6 text-sm text-fg-muted">
+                No saved gigs. Save a gig from its details page to keep it here.
+              </p>
+            )}
+          </section>
+        </div>
+      )}
+    </PageContainer>
   );
 }

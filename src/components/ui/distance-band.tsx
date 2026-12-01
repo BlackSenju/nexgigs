@@ -4,7 +4,9 @@ import { cn } from "@/lib/utils";
 
 interface DistanceBandProps {
   /** Miles between the visitor and the listing's public city, if known. */
-  miles: number | null | undefined;
+  miles?: number | null;
+  /** A band already worked out on the server, used instead of `miles`. */
+  band?: string | null;
   /** A public place name to show alongside, e.g. the seller's city. */
   place?: string | null;
   className?: string;
@@ -15,9 +17,8 @@ interface DistanceBandProps {
  * Shows only what is known; with neither a place nor a distance it renders
  * nothing.
  */
-export function DistanceBand({ miles, place, className }: DistanceBandProps) {
-  const band = distanceBand(miles);
-  const parts = [place?.trim() || null, band].filter(Boolean);
+export function DistanceBand({ miles, band, place, className }: DistanceBandProps) {
+  const parts = [place?.trim() || null, band ?? distanceBand(miles)].filter(Boolean);
   if (parts.length === 0) return null;
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-1 text-xs text-fg-muted", className)}>
