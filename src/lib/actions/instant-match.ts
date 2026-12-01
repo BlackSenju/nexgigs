@@ -48,10 +48,12 @@ export async function findInstantMatches(
   const { data: matchingSkills } = await supabase
     .from("nexgigs_skills")
     .select("user_id, skill_name")
-    .eq("skill_category", job.category);
+    // The column is `category`; this used to ask for `skill_category`, which
+    // doesn't exist, so the lookup failed and nobody ever matched.
+    .eq("category", job.category);
 
   const giggerIds = Array.from(
-    new Set((matchingSkills ?? []).map((s) => s.user_id))
+    new Set((matchingSkills ?? []).map((s) => s.user_id).filter((id): id is string => Boolean(id)))
   );
 
   if (giggerIds.length === 0) {
@@ -111,6 +113,7 @@ export async function findInstantMatches(
 
   const activeJobCounts: Record<string, number> = {};
   for (const aj of activeJobs ?? []) {
+    if (!aj.gigger_id) continue;
     activeJobCounts[aj.gigger_id] =
       (activeJobCounts[aj.gigger_id] ?? 0) + 1;
   }
@@ -118,6 +121,7 @@ export async function findInstantMatches(
   // Build skill map (immutable accumulation)
   const skillMap: Record<string, string[]> = {};
   for (const s of matchingSkills ?? []) {
+    if (!s.user_id) continue;
     skillMap[s.user_id] = [...(skillMap[s.user_id] ?? []), s.skill_name];
   }
 
@@ -173,9 +177,10 @@ export async function findInstantMatches(
     else if (activeCount >= 3) score -= 10;
 
     // New user boost (first 30 days)
-    const daysSinceJoin =
-      (Date.now() - new Date(profile.created_at).getTime()) /
-      (1000 * 60 * 60 * 24);
+    // No join date on record: not treated as new.
+    const daysSinceJoin = profile.created_at
+      ? (Date.now() - new Date(profile.created_at).getTime()) / (1000 * 60 * 60 * 24)
+      : Number.POSITIVE_INFINITY;
     const isNew = daysSinceJoin <= 30;
     if (isNew) score += 5;
 

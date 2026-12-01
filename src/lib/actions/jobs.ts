@@ -10,6 +10,7 @@ import { sendNotification } from "@/lib/notifications";
 import { sendEmail, newApplicationEmail, jobPostedEmail } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sanitizeOrSearch, sanitizeIlike, clampLimit } from "@/lib/postgrest";
+import { safeError } from "@/lib/safe-error";
 
 export async function getJobs(filters?: {
   category?: string;
@@ -53,7 +54,7 @@ export async function getJobs(filters?: {
   query = query.limit(clampLimit(filters?.limit));
 
   const { data, error } = await query;
-  if (error) return { jobs: [], error: error.message };
+  if (error) return { jobs: [], error: safeError("jobs.getJobs", error, "We couldn't load that. Please try again.") };
   return { jobs: data ?? [] };
 }
 
@@ -80,10 +81,13 @@ export async function getJobById(jobId: string) {
     .eq("id", jobId)
     .single();
 
-  if (error) return { job: null, error: error.message };
+  if (error) return { job: null, error: safeError("jobs.getJobById", error, "We couldn't load that. Please try again.") };
 
   // View tracking is now handled by trackJobView() in analytics.ts
   // Called from the client-side job detail page component
+
+  // A gig whose poster's account is gone has no rating or level to show.
+  if (!job.poster_id) return { job: { ...job, poster_rating: null, poster_xp: null } };
 
   // Get poster rating
   const { data: posterRating } = await supabase
@@ -204,7 +208,7 @@ export async function createJob(input: {
     .select()
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("jobs.createJob", error, "We couldn't save that. Please try again.") };
 
   const displayPrice =
     input.price ?? input.priceMin ?? input.hourlyRate ?? "open";
@@ -247,10 +251,13 @@ export async function createJob(input: {
       const { data: matchingGiggers } = await supabase
         .from("nexgigs_skills")
         .select("user_id")
-        .eq("skill_category", input.category);
+        // The column is `category` (it was queried as `skill_category`, which doesn't exist).
+        .eq("category", input.category);
 
       if (matchingGiggers && matchingGiggers.length > 0) {
-        const userIds = Array.from(new Set(matchingGiggers.map((s) => s.user_id)));
+        const userIds = Array.from(new Set(
+          matchingGiggers.map((s) => s.user_id).filter((id): id is string => Boolean(id)),
+        ));
         const { data: proUsers } = await supabase
           .from("nexgigs_subscriptions")
           .select("user_id")
@@ -260,7 +267,7 @@ export async function createJob(input: {
 
         const toNotify = (proUsers ?? []).slice(0, 20);
         for (const proUser of toNotify) {
-          if (proUser.user_id !== user.id) {
+          if (proUser.user_id && proUser.user_id !== user.id) {
             sendNotification({
               userId: proUser.user_id,
               type: "job_match",
@@ -312,7 +319,7 @@ export async function applyToJob(
 
   if (error) {
     if (error.code === "23505") return { error: "You already applied to this job" };
-    return { error: error.message };
+    return { error: safeError("jobs.applyToJob", error, "We couldn't save that. Please try again.") };
   }
 
   // Increment application count (atomic, no race condition)
@@ -538,7 +545,7 @@ export async function deleteJob(jobId: string) {
     .update({ status: "cancelled" })
     .eq("id", jobId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("jobs.deleteJob", error, "We couldn't complete that. Please try again.") };
 
   // Reject any still-pending applications so giggers see the job is gone
   await supabase

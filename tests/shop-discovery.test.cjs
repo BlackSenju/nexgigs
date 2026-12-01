@@ -23,6 +23,7 @@ function load(relativePath, resolveImport) {
 
 const postgrest = load("src/lib/postgrest.ts", require);
 const rules = load("src/lib/shop-discovery.ts", require);
+const supabaseTypes = load("src/lib/supabase/types.ts", require);
 const reach = (...values) => new Set(values);
 
 // ── Pure rules ──────────────────────────────────────────────────────────────
@@ -121,6 +122,7 @@ function setup({
     if (name === "@/lib/supabase/server") return { createClient: () => supabase };
     if (name === "@/lib/postgrest") return postgrest;
     if (name === "@/lib/shop-discovery") return rules;
+    if (name === "@/lib/supabase/types") return supabaseTypes;
     if (name === "next/headers") return { headers: () => new Map([["x-forwarded-for", "203.0.113.9, 10.0.0.1"]]) };
     if (name === "@/lib/rate-limit") {
       return { createRateLimiter: () => (key) => { calls.limiterKeys.push(key); return !limited; } };

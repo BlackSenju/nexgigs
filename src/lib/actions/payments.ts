@@ -11,6 +11,7 @@ import { calculateFees } from "@/lib/constants";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
 import { awardXP, checkMilestones } from "@/lib/actions/xp";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Hire a gigger for a job — creates hired_job record and authorizes payment.
@@ -125,7 +126,7 @@ export async function hireGigger(input: {
       .select()
       .single();
 
-    if (hireError) return { error: hireError.message };
+    if (hireError) return { error: safeError("payments.hireGigger", hireError, "We couldn't save that. Please try again.") };
 
     // Update job status
     await supabase
@@ -171,8 +172,7 @@ export async function hireGigger(input: {
 
     return { hiredJob };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Payment failed";
-    return { error: message };
+    return { error: safeError("payments.hireGigger.stripe", error, "The payment couldn't be authorised. No charge was made. Check the card and try again.") };
   }
 }
 
@@ -197,6 +197,8 @@ export async function completeJob(hiredJobId: string) {
   if (!hiredJob) return { error: "Job not found or not authorized" };
   if (hiredJob.status !== "active") return { error: "Job is not active" };
   if (!hiredJob.escrow_payment_intent_id) return { error: "No payment to release" };
+  const { job_id: jobId, gigger_id: giggerId } = hiredJob;
+  if (!jobId || !giggerId) return { error: "This gig record is incomplete. Contact support." };
 
   try {
     // Capture the held payment (releases to gigger)
@@ -216,19 +218,19 @@ export async function completeJob(hiredJobId: string) {
     await supabase
       .from("nexgigs_jobs")
       .update({ status: "completed" })
-      .eq("id", hiredJob.job_id);
+      .eq("id", jobId);
 
     const jobTitle = (hiredJob.job as Record<string, unknown>)?.title ?? "Unknown";
 
     // Award XP to gigger for completing the gig
-    awardXP(hiredJob.gigger_id, "gig_complete", hiredJob.job_id).catch(() => {});
-    checkMilestones(hiredJob.gigger_id).catch(() => {});
+    awardXP(giggerId, "gig_complete", jobId).catch(() => {});
+    checkMilestones(giggerId).catch(() => {});
 
     // Update gigger earnings
     const { data: currentXp } = await supabase
       .from("nexgigs_user_xp")
       .select("total_earned")
-      .eq("user_id", hiredJob.gigger_id)
+      .eq("user_id", giggerId)
       .single();
 
     await supabase
@@ -236,12 +238,12 @@ export async function completeJob(hiredJobId: string) {
       .update({
         total_earned: (Number(currentXp?.total_earned) || 0) + Number(hiredJob.agreed_price),
       })
-      .eq("user_id", hiredJob.gigger_id);
+      .eq("user_id", giggerId);
 
     Promise.all([
       notifyDiscord("job_completed", {
         jobTitle: String(jobTitle),
-        gigger: hiredJob.gigger_id,
+        gigger: giggerId,
         amount: hiredJob.agreed_price,
       }),
       logAuditEvent(user.id, "job.completed", "hired_job", hiredJobId, {
@@ -251,8 +253,7 @@ export async function completeJob(hiredJobId: string) {
 
     return { success: true };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to release payment";
-    return { error: message };
+    return { error: safeError("payments.release", error, "We couldn't release the payment. Nothing has changed. Please try again.") };
   }
 }
 
@@ -287,16 +288,17 @@ export async function cancelJob(hiredJobId: string) {
       .update({ status: "cancelled" })
       .eq("id", hiredJobId);
 
-    await supabase
-      .from("nexgigs_jobs")
-      .update({ status: "open" })
-      .eq("id", hiredJob.job_id);
+    if (hiredJob.job_id) {
+      await supabase
+        .from("nexgigs_jobs")
+        .update({ status: "open" })
+        .eq("id", hiredJob.job_id);
+    }
 
     await logAuditEvent(user.id, "job.cancelled", "hired_job", hiredJobId);
 
     return { success: true };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to cancel";
-    return { error: message };
+    return { error: safeError("payments.cancel", error, "We couldn't cancel that. Nothing has changed. Please try again.") };
   }
 }

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Update business profile fields on nexgigs_profiles.
@@ -64,7 +65,7 @@ export async function updateBusinessProfile(input: {
     })
     .eq("id", user.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("business.updateBusinessProfile", error, "We couldn't save that. Please try again.") };
 
   await logAuditEvent(user.id, "profile.updated", "profile", user.id, {
     action: "business_profile_setup",
@@ -87,7 +88,7 @@ export async function getBusinessProfile(userId: string) {
     .eq("id", userId)
     .single();
 
-  if (error) return { profile: null, error: error.message };
+  if (error) return { profile: null, error: safeError("business.getBusinessProfile", error, "We couldn't load that. Please try again.") };
   return { profile: data };
 }
 
@@ -105,6 +106,6 @@ export async function getBusinessListings(businessId: string) {
     .order("created_at", { ascending: false })
     .limit(50);
 
-  if (error) return { jobs: [], error: error.message };
+  if (error) return { jobs: [], error: safeError("business.getBusinessListings", error, "We couldn't load that. Please try again.") };
   return { jobs: data ?? [] };
 }

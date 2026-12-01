@@ -13,8 +13,10 @@ import { notifyDiscord } from "@/lib/discord";
 import { notifyAdmin } from "@/lib/admin-notify";
 import { sendEmail, welcomeEmail } from "@/lib/email";
 import { logAuditEvent } from "@/lib/audit";
-import { LOGIN_FAILURE_MESSAGES, loginFailureReason } from "@/lib/login-errors";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { LOGIN_FAILURE_MESSAGES, loginFailureReason, signupFailureMessage } from "@/lib/login-errors";
+import { headers } from "next/headers";
+import { clientAddress, withinLimits } from "@/lib/request-limits";
+import { describeError, safeError } from "@/lib/safe-error";
 
 export async function signup(input: SignupInput) {
   const parsed = signupSchema.safeParse(input);
@@ -22,10 +24,13 @@ export async function signup(input: SignupInput) {
     return { error: parsed.error.issues[0].message };
   }
 
-  // Rate limit by email
-  const rateCheck = checkRateLimit(`signup:${parsed.data.email}`);
-  if (!rateCheck.allowed) {
-    return { error: "Too many signup attempts. Please try again later." };
+  // Limited per email and per network address, counted across all servers.
+  const signupAllowed = await withinLimits([
+    ["signupPerEmail", parsed.data.email],
+    ["signupPerIp", clientAddress(headers())],
+  ]);
+  if (!signupAllowed) {
+    return { error: "Too many sign-up attempts. Please wait a few minutes and try again." };
   }
 
   const supabase = createClient();
@@ -35,7 +40,8 @@ export async function signup(input: SignupInput) {
   });
 
   if (signUpError) {
-    return { error: signUpError.message };
+    console.error(`[auth.signup] ${describeError(signUpError)}`);
+    return { error: signupFailureMessage(signUpError) };
   }
 
   if (!data.user) {
@@ -51,8 +57,7 @@ export async function signup(input: SignupInput) {
   try {
     admin = createAdminClient();
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Admin client init failed";
-    return { error: `Server config error: ${msg}. Contact support.` };
+    return { error: safeError("auth.signup.admin", err, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
   // Create profile (idempotent — upsert in case row already exists)
@@ -71,10 +76,7 @@ export async function signup(input: SignupInput) {
     }, { onConflict: "id" });
 
   if (profileError) {
-    // Surface the real error so we can debug
-    return {
-      error: `Profile setup failed: ${profileError.message}`,
-    };
+    return { error: safeError("auth.signup.profile", profileError, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
   // Create XP and ratings records — try insert, ignore if already exists
@@ -162,8 +164,7 @@ export async function ensureOAuthProfile(input: {
   try {
     admin = createAdminClient();
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Admin client init failed";
-    return { error: `Server config error: ${msg}` };
+    return { error: safeError("auth.ensureProfile.admin", err, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
   // Check if profile already exists
@@ -174,7 +175,7 @@ export async function ensureOAuthProfile(input: {
     .maybeSingle();
 
   if (selectError) {
-    return { error: `Profile lookup failed: ${selectError.message}` };
+    return { error: safeError("auth.ensureProfile.lookup", selectError, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
   if (existing) {
@@ -199,7 +200,7 @@ export async function ensureOAuthProfile(input: {
     });
 
   if (profileError) {
-    return { error: `Profile creation failed: ${profileError.message}` };
+    return { error: safeError("auth.ensureProfile.create", profileError, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
   // Create XP and ratings rows (best-effort)
@@ -255,9 +256,12 @@ export async function login(input: LoginInput) {
     return { error: parsed.error.issues[0].message };
   }
 
-  // Rate limit by email
-  const rateCheck = checkRateLimit(`login:${parsed.data.email}`);
-  if (!rateCheck.allowed) {
+  // Limited per email and per network address, counted across all servers.
+  const loginAllowed = await withinLimits([
+    ["loginPerEmail", parsed.data.email],
+    ["loginPerIp", clientAddress(headers())],
+  ]);
+  if (!loginAllowed) {
     await logAuditEvent(null, "auth.failed_login", "user", undefined, {
       email: parsed.data.email,
       reason: "rate_limited",

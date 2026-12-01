@@ -6,12 +6,19 @@ import { logAuditEvent } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications";
 import { applyShopStripeEvent, type ShopEventDeps } from "@/lib/shop-order-events";
 import type Stripe from "stripe";
+import { safeError } from "@/lib/safe-error";
+import { apiError } from "@/lib/api-response";
+import type { RpcArgs } from "@/lib/supabase/types";
 
 export const runtime = "nodejs";
 
 function shopEventDeps(supabase: ReturnType<typeof createAdminClient>): ShopEventDeps {
   return {
-    applyEvent: async (args) => supabase.rpc("nexgigs_shop_order_apply_stripe_event", args),
+    // The event handler builds these arguments; the database function checks them.
+    applyEvent: async (args) => supabase.rpc(
+      "nexgigs_shop_order_apply_stripe_event",
+      args as RpcArgs<"nexgigs_shop_order_apply_stripe_event">,
+    ),
     retrievePaymentIntentMetadata: async (id) => (await stripe.paymentIntents.retrieve(id)).metadata ?? null,
     orderTitle: async (orderId) => {
       const { data } = await supabase.from("nexgigs_shop_order_lines")
@@ -29,7 +36,7 @@ export async function POST(request: NextRequest) {
   const signature = request.headers.get("stripe-signature");
 
   if (!signature) {
-    return NextResponse.json({ error: "Missing signature" }, { status: 400 });
+    return apiError("invalid_request", "Missing signature");
   }
 
   let event: Stripe.Event;
@@ -41,7 +48,7 @@ export async function POST(request: NextRequest) {
       message: `Stripe webhook signature verification failed: ${message}`,
       ip: request.headers.get("x-forwarded-for") ?? "unknown",
     });
-    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+    return apiError("invalid_request", "Invalid signature");
   }
 
   const supabase = createAdminClient();
@@ -52,7 +59,7 @@ export async function POST(request: NextRequest) {
     // events stop here so resent ones repeat no alerts or audit rows below.
     const shop = await applyShopStripeEvent(event, shopEventDeps(supabase));
     if (shop === "retry") {
-      return NextResponse.json({ error: "Shop order payment not recorded yet" }, { status: 503 });
+      return apiError("unavailable", "Shop order payment not recorded yet");
     }
     if (shop === "handled") return NextResponse.json({ received: true });
 
@@ -204,11 +211,8 @@ export async function POST(request: NextRequest) {
         break;
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
-    return NextResponse.json(
-      { error: `Webhook handler failed: ${message}` },
-      { status: 500 }
-    );
+    // Stripe retries on a 500; the reason stays in our log.
+    return apiError("server_error", safeError("stripe.webhook", error, "Webhook handler failed"));
   }
 
   return NextResponse.json({ received: true });

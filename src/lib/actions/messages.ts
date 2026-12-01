@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { logAuditEvent } from "@/lib/audit";
 import { moderateMessage } from "@/lib/moderation";
 import { sendEmail, newMessageEmail } from "@/lib/email";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Get all conversations for the current user.
@@ -130,7 +131,7 @@ export async function sendMessage(conversationId: string, content: string) {
     .select()
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("messages.sendMessage", error, "We couldn't save that. Please try again.") };
 
   // Return message with moderation warnings (message still sends, but user sees warning)
   const messageWithWarnings = { ...message, warnings };
@@ -154,12 +155,14 @@ export async function sendMessage(conversationId: string, content: string) {
   // doesn't slow down the send. Awaited inside the IIFE so it doesn't
   // get killed by Vercel's function lifecycle.
   const recipientId = isP1 ? convo.participant_2_id : convo.participant_1_id;
-  sendNewMessageEmail({
-    senderUserId: user.id,
-    recipientUserId: recipientId,
-    conversationId,
-    messagePreview: content.trim(),
-  }).catch((err) => console.error("[sendMessage] Email failed:", err));
+  if (recipientId) {
+    sendNewMessageEmail({
+      senderUserId: user.id,
+      recipientUserId: recipientId,
+      conversationId,
+      messagePreview: content.trim(),
+    }).catch((err) => console.error("[sendMessage] Email failed:", err));
+  }
 
   return { message: messageWithWarnings };
 }
@@ -269,7 +272,7 @@ export async function startConversation(otherUserId: string, jobId?: string) {
     .select()
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("messages.startConversation", error, "We couldn't save that. Please try again.") };
 
   await logAuditEvent(user.id, "message.sent", "conversation", convo.id);
 

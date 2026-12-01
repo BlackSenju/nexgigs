@@ -5,6 +5,8 @@ import { SUBSCRIPTION_TIERS, type SubscriptionTier } from "@/lib/subscription-co
 import { createCustomer } from "@/lib/stripe";
 import { stripePriceIdFor } from "@/lib/subscription-prices";
 import { stripeReturnOrigin } from "@/lib/stripe-return-origin";
+import { apiError, rateLimited } from "@/lib/api-response";
+import { withinLimits } from "@/lib/request-limits";
 
 /**
  * POST /api/stripe/subscribe
@@ -15,14 +17,18 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    return apiError("not_authenticated", "Not authenticated");
   }
 
-  const body = await request.json();
-  const tier = body.tier as SubscriptionTier;
+  if (!(await withinLimits([["subscribePerUser", user.id]]))) {
+    return rateLimited(10 * 60, "Too many checkout attempts. Wait a few minutes and try again.");
+  }
+
+  const body = await request.json().catch(() => null);
+  const tier = body?.tier as SubscriptionTier;
 
   if (typeof tier !== "string" || !Object.hasOwn(SUBSCRIPTION_TIERS, tier)) {
-    return NextResponse.json({ error: "Invalid subscription tier" }, { status: 400 });
+    return apiError("invalid_request", "Invalid subscription tier");
   }
 
   // Get or create Stripe customer
@@ -46,7 +52,7 @@ export async function POST(request: NextRequest) {
         .update({ stripe_customer_id: customerId })
         .eq("id", user.id);
     } catch {
-      return NextResponse.json({ error: "Failed to set up billing" }, { status: 500 });
+      return apiError("server_error", "Failed to set up billing");
     }
   }
 
@@ -81,9 +87,6 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     // Stripe and config errors can name keys, price IDs or accounts: log them, show a plain message.
     console.error("Subscription checkout failed", error);
-    return NextResponse.json(
-      { error: "Checkout failed. Please try again." },
-      { status: 500 }
-    );
+    return apiError("server_error", "Checkout failed. Please try again.");
   }
 }

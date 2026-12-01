@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Upload a user avatar. Overwrites any existing avatar.
@@ -35,7 +36,7 @@ export async function uploadAvatar(formData: FormData) {
     .from("avatars")
     .upload(path, file, { upsert: true, contentType: file.type });
 
-  if (uploadError) return { error: uploadError.message };
+  if (uploadError) return { error: safeError("uploads.uploadAvatar", uploadError, "The upload didn't go through. Please try again.") };
 
   // Get public URL
   const { data: urlData } = supabase.storage
@@ -116,7 +117,7 @@ export async function uploadPortfolioItem(formData: FormData) {
     .from("portfolio")
     .upload(path, file, { contentType: file.type });
 
-  if (uploadError) return { error: uploadError.message };
+  if (uploadError) return { error: safeError("uploads.uploadPortfolioItem", uploadError, "The upload didn't go through. Please try again.") };
 
   const { data: urlData } = supabase.storage
     .from("portfolio")
@@ -139,7 +140,7 @@ export async function uploadPortfolioItem(formData: FormData) {
     .select()
     .single();
 
-  if (insertError) return { error: insertError.message };
+  if (insertError) return { error: safeError("uploads.uploadPortfolioItem", insertError, "The upload didn't go through. Please try again.") };
 
   await logAuditEvent(user.id, "profile.updated", "portfolio", item.id);
 
@@ -181,7 +182,7 @@ export async function uploadShopImage(formData: FormData) {
       .from("portfolio")
       .upload(`shop_${path}`, file, { contentType: file.type });
 
-    if (fallbackError) return { error: `Upload failed: ${fallbackError.message}` };
+    if (fallbackError) return { error: safeError("uploads.shopImage", fallbackError, "The upload didn't go through. Please try again.") };
 
     const { data: urlData } = supabase.storage
       .from("portfolio")

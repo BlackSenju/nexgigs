@@ -1,0 +1,102 @@
+// Rate limits for the actions that cost money or can be abused: sign-up,
+// sign-in, checkout, subscribing and payout setup.
+//
+// Counts live in Postgres (nexgigs_rate_limit_hit) so the limit holds across
+// serverless instances. If the database can't be reached the check falls back
+// to this instance's memory: weaker, but a database blip never locks people
+// out and never removes the limit entirely.
+//
+// Keys are hashed before they leave the process, so the table never holds an
+// email address, IP address or user ID.
+
+import { createHash } from "node:crypto";
+import { createRateLimiter } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export interface LimitRule {
+  /** Hits allowed per window. */
+  max: number;
+  windowSeconds: number;
+}
+
+/**
+ * The allowances. Generous enough that a person never meets them by accident:
+ * retrying a failed card a few times is normal, forty checkouts in ten
+ * minutes is not.
+ */
+export const LIMITS = {
+  /** New accounts from one network address. */
+  signupPerIp: { max: 10, windowSeconds: 60 * 60 },
+  /** Sign-up attempts for one email address. */
+  signupPerEmail: { max: 5, windowSeconds: 15 * 60 },
+  /** Sign-in attempts for one email address. */
+  loginPerEmail: { max: 5, windowSeconds: 15 * 60 },
+  /** Sign-in attempts from one network address, across all emails. */
+  loginPerIp: { max: 30, windowSeconds: 15 * 60 },
+  /** Shop checkouts started by one account. */
+  checkoutPerUser: { max: 20, windowSeconds: 10 * 60 },
+  /** Shop checkouts started from one network address. */
+  checkoutPerIp: { max: 40, windowSeconds: 10 * 60 },
+  /** Plan checkouts started by one account. */
+  subscribePerUser: { max: 6, windowSeconds: 10 * 60 },
+  /** Payout onboarding links requested by one account. */
+  connectPerUser: { max: 10, windowSeconds: 10 * 60 },
+} as const satisfies Record<string, LimitRule>;
+
+export type LimitName = keyof typeof LIMITS;
+
+/** A stable, opaque key for one limit and one identifier. */
+export function limitKey(name: string, identifier: string): string {
+  return createHash("sha256").update(`${name}:${identifier.trim().toLowerCase()}`).digest("hex");
+}
+
+/**
+ * The caller's network address as the platform reports it. On Vercel the
+ * first x-forwarded-for entry is set by the edge, not by the client.
+ */
+export function clientAddress(headers: { get(name: string): string | null }): string {
+  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+const memory = new Map<LimitName, (key: string) => boolean>();
+function allowInMemory(name: LimitName, key: string): boolean {
+  let limiter = memory.get(name);
+  if (!limiter) {
+    const rule = LIMITS[name];
+    limiter = createRateLimiter({ windowMs: rule.windowSeconds * 1000, max: rule.max });
+    memory.set(name, limiter);
+  }
+  return limiter(key);
+}
+
+/**
+ * Counts one hit and reports whether it is within the allowance.
+ * An empty or unknown identifier is not limited: one shared bucket for
+ * everyone we can't identify would lock out strangers together.
+ */
+export async function withinLimit(name: LimitName, identifier: string | null | undefined): Promise<boolean> {
+  const id = identifier?.trim();
+  if (!id || id === "unknown") return true;
+
+  const rule = LIMITS[name];
+  const key = limitKey(name, id);
+  try {
+    const { data, error } = await createAdminClient().rpc("nexgigs_rate_limit_hit", {
+      p_key: key,
+      p_window_seconds: rule.windowSeconds,
+      p_max: rule.max,
+    });
+    if (!error && typeof data === "boolean") return data;
+    if (error) console.error(`[rate-limit.${name}] database check failed code=${error.code ?? "unknown"}`);
+  } catch (error) {
+    console.error(`[rate-limit.${name}] database unavailable`, error instanceof Error ? error.name : "Unknown error");
+  }
+  return allowInMemory(name, key);
+}
+
+/** True only when every listed check is within its allowance. All are counted. */
+export async function withinLimits(checks: [LimitName, string | null | undefined][]): Promise<boolean> {
+  const results = await Promise.all(checks.map(([name, identifier]) => withinLimit(name, identifier)));
+  return results.every(Boolean);
+}

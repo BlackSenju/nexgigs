@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Check if current user is admin.
@@ -159,7 +160,7 @@ export async function adminDeleteJob(jobId: string) {
     .delete()
     .eq("id", jobId);
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("admin.adminDeleteJob", error) } : { success: true };
 }
 
 /**
@@ -175,7 +176,7 @@ export async function adminSuspendUser(userId: string) {
     .update({ verification_tier: "suspended" })
     .eq("id", userId);
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("admin.adminSuspendUser", error) } : { success: true };
 }
 
 /**
@@ -191,7 +192,7 @@ export async function adminUnsuspendUser(userId: string) {
     .update({ verification_tier: "basic" })
     .eq("id", userId);
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("admin.adminUnsuspendUser", error) } : { success: true };
 }
 
 /**
@@ -207,7 +208,7 @@ export async function adminToggleAdmin(userId: string, makeAdmin: boolean) {
     .update({ is_admin: makeAdmin })
     .eq("id", userId);
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("admin.adminToggleAdmin", error) } : { success: true };
 }
 
 /**
@@ -228,7 +229,7 @@ export async function adminSetTier(userId: string, tier: string) {
 
   if (tableCheck) {
     // Table might not exist — create it inline
-    return { error: `Subscriptions table issue: ${tableCheck.message}. You may need to create the nexgigs_subscriptions table in Supabase.` };
+    return { error: safeError("admin.setTier.table", tableCheck, "Plans can't be read right now. Check the server log for the database error.") };
   }
 
   // Deactivate any existing active subscription
@@ -256,7 +257,7 @@ export async function adminSetTier(userId: string, tier: string) {
     .maybeSingle();
 
   if (error) {
-    return { error: `Failed to set tier: ${error.message} (code: ${error.code})` };
+    return { error: safeError("admin.setTier", error, "We couldn't change that plan. Check the server log for the database error.") };
   }
 
   return { success: true, tier: data?.tier ?? tier };

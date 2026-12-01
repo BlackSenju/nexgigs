@@ -17,6 +17,7 @@ import {
   type RadiusMiles,
   type Reach,
 } from "@/lib/shop-discovery";
+import { rpcArgs } from "@/lib/supabase/types";
 
 const LISTING_TYPES = ["product", "digital", "service", "experience", "subscription"] as const;
 const PAGE_SIZE = 50;
@@ -126,10 +127,10 @@ async function resolveOrigin(supabase: Supabase, input: Input, notices: string[]
   const near = input.near?.trim().replace(/\s+/g, " ");
   if (!near) return null;
 
-  const { data, error } = await supabase.rpc("nexgigs_find_place", {
+  const { data, error } = await supabase.rpc("nexgigs_find_place", rpcArgs<"nexgigs_find_place">({
     p_query: near,
     p_prefer_state: await preferredState(supabase, near),
-  });
+  }));
   if (error) console.error("Place lookup failed", error.code);
   const match = Array.isArray(data) ? data[0] : null;
   if (match && Number.isFinite(match.latitude) && Number.isFinite(match.longitude)) {
@@ -155,7 +156,7 @@ type NearbyRow = {
 async function searchNearby(
   supabase: Supabase, input: Input, origin: Origin, radius: RadiusMiles, filter: FulfillmentFilter, notices: string[],
 ): Promise<Pick<ShopSearchResult, "items" | "error"> | "unavailable"> {
-  const { data, error } = await supabase.rpc("nexgigs_search_shop_nearby", {
+  const { data, error } = await supabase.rpc("nexgigs_search_shop_nearby", rpcArgs<"nexgigs_search_shop_nearby">({
     p_latitude: origin.latitude,
     p_longitude: origin.longitude,
     p_radius_miles: radius,
@@ -163,7 +164,7 @@ async function searchNearby(
     p_listing_type: input.listingType ?? null,
     p_search: input.search?.trim() || null,
     p_limit: PAGE_SIZE,
-  });
+  }));
   if (error) {
     console.error("Nearby shop search failed", error.code);
     return { items: [], error: LOAD_ERROR };

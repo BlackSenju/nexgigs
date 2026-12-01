@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Onboarding server actions.
@@ -22,7 +23,7 @@ export async function markWelcomeSeen() {
     .update({ onboarding_welcomed: true })
     .eq("id", user.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("onboarding.markWelcomeSeen", error, "We couldn't save that. Please try again.") };
   return { success: true };
 }
 
@@ -38,7 +39,7 @@ export async function markTourComplete() {
     .update({ onboarding_tour_completed: true })
     .eq("id", user.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("onboarding.markTourComplete", error, "We couldn't save that. Please try again.") };
   return { success: true };
 }
 
@@ -54,7 +55,7 @@ export async function dismissChecklist() {
     .update({ onboarding_checklist_dismissed: true })
     .eq("id", user.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("onboarding.dismissChecklist", error, "We couldn't save that. Please try again.") };
   return { success: true };
 }
 

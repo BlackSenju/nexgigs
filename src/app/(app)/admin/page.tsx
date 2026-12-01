@@ -328,7 +328,7 @@ function UserManagement({
       if (data) {
         const tierMap: Record<string, string> = {};
         for (const sub of data) {
-          tierMap[sub.user_id] = sub.tier;
+          if (sub.user_id) tierMap[sub.user_id] = sub.tier;
         }
         setUserTiers(tierMap);
       }

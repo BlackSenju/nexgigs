@@ -35,3 +35,25 @@ export function loginFailureReason(error: {
   if (error.status === 429 || code === "over_request_rate_limit") return "rate_limited";
   return "unknown";
 }
+
+/**
+ * What to tell someone whose sign-up was refused. Only the cases they can act
+ * on get their own wording; everything else is a plain "try again".
+ */
+export function signupFailureMessage(error: { code?: string; status?: number; message?: string }): string {
+  const code = error.code ?? "";
+  const message = error.message ?? "";
+  if (code === "user_already_exists" || /already registered/i.test(message)) {
+    return "An account with this email already exists. Sign in instead.";
+  }
+  if (code === "weak_password" || /password should be/i.test(message)) {
+    return "Choose a stronger password: at least 8 characters, and not one that's easy to guess.";
+  }
+  if (code === "email_address_invalid" || /invalid.*email|email.*invalid/i.test(message)) {
+    return "That email address doesn't look right. Check it and try again.";
+  }
+  if (error.status === 429 || /rate.?limit/i.test(code) || /rate.?limit/i.test(message)) {
+    return "Too many sign-up attempts. Please wait a few minutes and try again.";
+  }
+  return "We couldn't create your account right now. Please try again.";
+}

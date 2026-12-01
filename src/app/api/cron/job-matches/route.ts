@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, jobMatchesDigestEmail } from "@/lib/email";
 import { calculateDistance } from "@/lib/distance";
+import { safeError } from "@/lib/safe-error";
+import { apiError } from "@/lib/api-response";
 
 /**
  * GET /api/cron/job-matches
@@ -59,22 +61,18 @@ export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
 
   if (!cronSecret) {
-    return NextResponse.json(
-      { error: "CRON_SECRET not configured" },
-      { status: 500 }
-    );
+    return apiError("server_error", "CRON_SECRET not configured");
   }
 
   if (authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return apiError("not_authenticated", "Unauthorized");
   }
 
   let admin;
   try {
     admin = createAdminClient();
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Admin client init failed";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return apiError("server_error", safeError("cron.job-matches.admin", err, "Server is not configured for this job"));
   }
 
   const result: CronResult = {
@@ -109,12 +107,14 @@ export async function GET(request: NextRequest) {
     // We do this in two steps to keep the queries simple
     const { data: skillRows } = await admin
       .from("nexgigs_skills")
-      .select("user_id, skill_category");
+      // The column is `category` (it was queried as `skill_category`, which doesn't exist).
+      .select("user_id, category");
 
     const skillsByUser = new Map<string, Set<string>>();
     for (const row of skillRows ?? []) {
+      if (!row.user_id) continue;
       const existing = skillsByUser.get(row.user_id) ?? new Set<string>();
-      existing.add(row.skill_category);
+      existing.add(row.category);
       skillsByUser.set(row.user_id, existing);
     }
 
@@ -217,7 +217,8 @@ export async function GET(request: NextRequest) {
         }
       } catch (err) {
         result.emailsFailed += 1;
-        const msg = err instanceof Error ? err.message : String(err);
+        // The response lists who failed; why is in the log.
+        const msg = safeError("cron.job-matches.send", err, "send failed");
         result.errors.push(`${gigger.id}: ${msg}`);
       }
     }
@@ -228,10 +229,6 @@ export async function GET(request: NextRequest) {
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json(
-      { error: msg, partial: result },
-      { status: 500 }
-    );
+    return apiError("server_error", safeError("cron.job-matches", err, "The job stopped early"), { extra: { partial: result } });
   }
 }

@@ -8,6 +8,7 @@ import { sanitizeOrSearch, clampLimit } from "@/lib/postgrest";
 import { dollarsToCents } from "@/lib/shop-quote";
 import { fulfillmentSettingsSchema, toListingColumns } from "@/lib/shop-fulfillment";
 import { parseFeeBps } from "@/lib/fees";
+import { safeError } from "@/lib/safe-error";
 
 export type ListingType = "product" | "digital" | "service" | "experience" | "subscription";
 
@@ -160,7 +161,7 @@ export async function createShopListing(input: {
     .select()
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("shop.createShopListing", error, "We couldn't save that. Please try again.") };
 
   // Notifications
   Promise.all([
@@ -239,7 +240,7 @@ export async function deleteShopListing(itemId: string) {
     .update({ is_active: false })
     .eq("id", itemId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("shop.deleteShopListing", error, "We couldn't complete that. Please try again.") };
 
   await logAuditEvent(user.id, "shop.item_deleted", "shop_item", itemId, {});
 

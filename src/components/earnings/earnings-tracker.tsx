@@ -66,10 +66,10 @@ export function EarningsTracker() {
         .gte("created_at", monthStart);
 
       const daily = (jobs ?? [])
-        .filter((j) => j.created_at >= todayStart)
+        .filter((j) => (j.created_at ?? "") >= todayStart)
         .reduce((s, j) => s + Number(j.agreed_price ?? 0), 0);
       const weekly = (jobs ?? [])
-        .filter((j) => j.created_at >= weekStart)
+        .filter((j) => (j.created_at ?? "") >= weekStart)
         .reduce((s, j) => s + Number(j.agreed_price ?? 0), 0);
       const monthly = (jobs ?? []).reduce(
         (s, j) => s + Number(j.agreed_price ?? 0),
@@ -94,7 +94,7 @@ export function EarningsTracker() {
         checkDate.setDate(today.getDate() - i);
         const dateStr = checkDate.toISOString().split("T")[0];
         const hasEarning = (allJobs ?? []).some((j) =>
-          j.created_at.startsWith(dateStr)
+          (j.created_at ?? "").startsWith(dateStr)
         );
         if (hasEarning) {
           streakCount++;

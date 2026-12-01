@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createBackgroundCheck } from "@/lib/checkr";
 import { logAuditEvent } from "@/lib/audit";
+import { safeError } from "@/lib/safe-error";
+import { apiError } from "@/lib/api-response";
 
 /**
  * POST /api/verify/checkr
@@ -13,7 +15,7 @@ export async function POST() {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    return apiError("not_authenticated", "Not authenticated");
   }
 
   const { data: profile } = await supabase
@@ -23,14 +25,11 @@ export async function POST() {
     .single();
 
   if (!profile) {
-    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+    return apiError("not_found", "Profile not found");
   }
 
   if (!profile.identity_verified) {
-    return NextResponse.json(
-      { error: "You must complete ID verification before starting a background check." },
-      { status: 400 }
-    );
+    return apiError("invalid_request", "You must complete ID verification before starting a background check.");
   }
 
   if (profile.background_checked) {
@@ -59,7 +58,6 @@ export async function POST() {
 
     return NextResponse.json({ invitationUrl, candidateId });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Background check failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return apiError("server_error", safeError("verify.checkr", error, "We couldn't start the background check. Please try again later."));
   }
 }

@@ -20,6 +20,12 @@ compileFunction(transpile("src/lib/shop-fulfillment.ts"), ["require", "exports"]
   (name) => (name === "@/lib/shop-quote" ? quote : require(name)), fulfillment);
 const returnOrigin = {};
 compileFunction(transpile("src/lib/stripe-return-origin.ts"), ["require", "exports"])(require, returnOrigin);
+const apiResponse = {};
+compileFunction(transpile("src/lib/api-response.ts"), ["require", "exports"])(require, apiResponse);
+const fees = {};
+compileFunction(transpile("src/lib/fees.ts"), ["require", "exports"])(require, fees);
+const supabaseTypes = {};
+compileFunction(transpile("src/lib/supabase/types.ts"), ["require", "exports"])(require, supabaseTypes);
 
 const itemId = "5f32b23d-e165-4a31-a136-e5d889813643";
 const orderId = "0a0a0a0a-0000-4000-8000-000000000001";
@@ -52,8 +58,9 @@ function setup({
   attach = true,
   sessionError = null,
   existingSession = { status: "open", url: "https://checkout.stripe.com/existing" },
+  overLimit = false,
 } = {}) {
-  const calls = { queries: [], accounts: [], sessions: [], retrieved: [], rpc: [], expired: [] };
+  const calls = { queries: [], accounts: [], sessions: [], retrieved: [], rpc: [], expired: [], limits: [] };
   const listing = {
     id: itemId, seller_id: sellerId, title: "Woodworking lesson",
     price: "30.00", price_basic: "12.35", listing_type: "service", ...item,
@@ -122,6 +129,15 @@ function setup({
     if (name === "@/lib/shop-fulfillment") return fulfillment;
     if (name === "@/lib/shop-order-status") return orderStatus;
     if (name === "@/lib/stripe-return-origin") return returnOrigin;
+    if (name === "@/lib/api-response") return apiResponse;
+    if (name === "@/lib/fees") return fees;
+    if (name === "@/lib/supabase/types") return supabaseTypes;
+    if (name === "@/lib/request-limits") {
+      return {
+        clientAddress: (headers) => headers.get("x-forwarded-for") ?? "unknown",
+        async withinLimits(checks) { calls.limits.push(checks); return !overLimit; },
+      };
+    }
     return require(name);
   }, route, { env: { STRIPE_SECRET_KEY: key, SHOP_MARKETPLACE_FEE_BPS: fee } });
   return {
@@ -129,6 +145,7 @@ function setup({
     checkout(body = { itemId, requestId }) {
       return route.POST(new Request("http://localhost/api/stripe/shop-checkout", {
         method: "POST", body: typeof body === "string" ? body : JSON.stringify(body),
+        headers: { "x-forwarded-for": "203.0.113.9" },
       }));
     },
   };
@@ -425,4 +442,39 @@ test("a new order at a different total than the buyer saw is cancelled, not char
   // A replayed order keeps going: its total was checked when it was made.
   const replay = setup({ order: storedOrder({ created: false, total_cents: 1500 }) });
   assert.equal((await replay.checkout({ itemId, tier: "basic", expectedTotalCents: 1235, requestId })).status, 200);
+});
+
+// ── Error shape and rate limits ─────────────────────────────────────────────
+
+test("every refusal carries a sentence and a stable code, and nothing else leaks", async () => {
+  for (const [options, body, status, code] of [
+    [{ user: null }, { itemId }, 401, "not_authenticated"],
+    [{}, "{", 400, "invalid_request"],
+    [{ key: "sk_live_stub" }, { itemId }, 503, "unavailable"],
+    [{ item: { is_active: false } }, { itemId }, 404, "not_found"],
+    [{ connectId: null }, { itemId }, 409, "conflict"],
+    [{ orderError: { code: "XX000", message: 'relation "nexgigs_shop_orders" does not exist' } }, { itemId }, 500, "server_error"],
+  ]) {
+    const response = await setup(options).checkout(body);
+    const json = await response.json();
+    assert.equal(response.status, status, code);
+    assert.equal(json.code, code);
+    assert.equal(typeof json.error, "string");
+    assert.doesNotMatch(JSON.stringify(json), /relation|nexgigs_shop_orders|XX000/, "database detail stays on the server");
+  }
+});
+
+test("checkout is limited per buyer and per network address, before any lookup", async () => {
+  const limited = setup({ overLimit: true });
+  const response = await limited.checkout({ itemId });
+  assert.equal(response.status, 429);
+  assert.equal((await response.json()).code, "rate_limited");
+  assert.equal(response.headers.get("retry-after"), "600");
+  assert.deepEqual(limited.calls.limits, [[["checkoutPerUser", buyerId], ["checkoutPerIp", "203.0.113.9"]]]);
+  assert.equal(limited.calls.queries.length + limited.calls.rpc.length + limited.calls.sessions.length, 0);
+
+  // A signed-out caller is refused before the limiter is touched.
+  const guest = setup({ user: null });
+  await guest.checkout({ itemId });
+  assert.deepEqual(guest.calls.limits, []);
 });

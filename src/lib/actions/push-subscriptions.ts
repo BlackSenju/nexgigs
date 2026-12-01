@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { isTrustedPushEndpoint } from "@/lib/push";
+import { safeError } from "@/lib/safe-error";
 
 export async function savePushSubscription(input: {
   endpoint: string;
@@ -35,7 +36,7 @@ export async function savePushSubscription(input: {
       { onConflict: "user_id,endpoint" }
     );
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("push-subscriptions.savePushSubscription", error, "We couldn't save that. Please try again.") };
   return { success: true };
 }
 
@@ -53,7 +54,7 @@ export async function removePushSubscription(endpoint: string) {
     .eq("user_id", user.id)
     .eq("endpoint", endpoint);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("push-subscriptions.removePushSubscription", error, "We couldn't complete that. Please try again.") };
   return { success: true };
 }
 

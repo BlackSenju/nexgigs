@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Request to exchange contact info with another user.
@@ -50,7 +51,7 @@ export async function requestContactExchange(input: {
 
   if (error) {
     if (error.code === "23505") return { error: "Contact exchange already requested" };
-    return { error: error.message };
+    return { error: safeError("contact.requestContactExchange", error, "We couldn't save that. Please try again.") };
   }
 
   return { exchange };
@@ -94,7 +95,7 @@ export async function approveContactExchange(exchangeId: string) {
     })
     .eq("id", exchangeId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("contact.approveContactExchange", error) };
   return { success: true };
 }
 
@@ -112,7 +113,7 @@ export async function declineContactExchange(exchangeId: string) {
     .eq("id", exchangeId)
     .eq("target_id", user.id);
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("contact.declineContactExchange", error) } : { success: true };
 }
 
 /**

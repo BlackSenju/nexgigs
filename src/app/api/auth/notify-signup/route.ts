@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { notifyDiscord } from "@/lib/discord";
 import { sendEmail, welcomeEmail } from "@/lib/email";
 import { logAuditEvent } from "@/lib/audit";
+import { apiError } from "@/lib/api-response";
 
 export const runtime = "nodejs";
 
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user || !user.email) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return apiError("not_authenticated", "Unauthorized");
   }
 
   let body: Record<string, unknown> = {};
@@ -79,6 +80,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[auth/notify-signup] handler error:", error);
-    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+    return apiError("server_error", "Internal error");
   }
 }

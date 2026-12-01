@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { BackButton } from "@/components/ui/back-button";
 import { createClient } from "@/lib/supabase/server";
 import { FulfillmentForm } from "./fulfillment-form";
+import type { PickupSpot } from "@/lib/shop-fulfillment";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,8 @@ export default async function ListingFulfillmentPage({ params }: { params: { id:
           stockQuantity: item.stock_quantity,
         }}
         spot={spot ? {
-          line1: spot.line1, line2: spot.line2, city: spot.city, state: spot.state,
+          // The database only stores valid US state codes for a pickup spot.
+          line1: spot.line1, line2: spot.line2, city: spot.city, state: spot.state as PickupSpot["state"],
           postalCode: spot.postal_code, instructions: spot.instructions,
         } : null}
         sellerCity={profile?.city && profile?.state ? `${profile.city}, ${profile.state}` : null}

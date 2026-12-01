@@ -25,28 +25,28 @@ interface Job {
   id: string;
   title: string;
   category: string;
-  status: string;
-  created_at: string;
-  applications_count: number;
-  views_count: number;
+  status: string | null;
+  created_at: string | null;
+  applications_count: number | null;
+  views_count: number | null;
 }
 
 interface Application {
   id: string;
-  job_id: string;
-  gigger_id: string;
-  bid_amount: number;
-  status: string;
-  created_at: string;
+  job_id: string | null;
+  gigger_id: string | null;
+  bid_amount: number | null;
+  status: string | null;
+  created_at: string | null;
 }
 
 interface HiredJob {
   id: string;
-  job_id: string;
-  gigger_id: string;
+  job_id: string | null;
+  gigger_id: string | null;
   agreed_price: number;
-  status: string;
-  created_at: string;
+  status: string | null;
+  created_at: string | null;
 }
 
 function getDateThreshold(period: TimePeriod): Date | null {
@@ -56,12 +56,13 @@ function getDateThreshold(period: TimePeriod): Date | null {
   return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 }
 
-function filterByDate<T extends { created_at: string }>(
+function filterByDate<T extends { created_at: string | null }>(
   items: readonly T[],
   threshold: Date | null
 ): readonly T[] {
   if (!threshold) return items;
-  return items.filter((item) => new Date(item.created_at) >= threshold);
+  // A row with no date can't be placed in a period, so it only counts under "all".
+  return items.filter((item) => item.created_at !== null && new Date(item.created_at) >= threshold);
 }
 
 function getWeekLabel(date: Date): string {
@@ -288,6 +289,7 @@ export default function BusinessAnalyticsPage() {
       weekCounts[week.start.toISOString().split("T")[0]] = 0;
     }
     for (const app of applications) {
+      if (!app.created_at) continue;
       const weekKey = getWeekStart(new Date(app.created_at));
       if (weekKey in weekCounts) {
         weekCounts[weekKey] = (weekCounts[weekKey] ?? 0) + 1;
@@ -423,10 +425,10 @@ export default function BusinessAnalyticsPage() {
                     </td>
                     <td className="px-4 py-2.5 text-zinc-400 text-xs whitespace-nowrap">
                       <Clock className="w-3 h-3 inline mr-1" />
-                      {new Date(job.created_at).toLocaleDateString()}
+                      {job.created_at ? new Date(job.created_at).toLocaleDateString() : "No date"}
                     </td>
                     <td className="px-4 py-2.5">
-                      <StatusBadge status={job.status} />
+                      <StatusBadge status={job.status ?? "unknown"} />
                     </td>
                     <td className="px-4 py-2.5 text-center text-zinc-300">
                       {job.views_count ?? 0}

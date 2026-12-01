@@ -21,6 +21,7 @@ function load(relativePath, resolveImport) {
 }
 
 const slugHelpers = load("src/lib/storefront-slug.ts", require);
+const safeErrors = load("src/lib/safe-error.ts", require);
 const OWNER = "owner-id";
 
 function storefront(overrides = {}) {
@@ -86,6 +87,7 @@ function setup({
     if (name === "@/lib/audit") return { logAuditEvent: async () => null };
     if (name === "@/lib/discord") return { notifyDiscord: async () => null };
     if (name === "@/lib/storefront-slug") return slugHelpers;
+    if (name === "@/lib/safe-error") return safeErrors;
     return require(name);
   });
   return { actions, calls };

@@ -27,7 +27,7 @@ interface JobMatch {
   hourly_rate: number | null;
   city: string | null;
   state: string | null;
-  created_at: string;
+  created_at: string | null;
   applications_count: number | null;
   poster: { first_name: string; last_initial: string } | null;
   matchScore: number;

@@ -16,8 +16,8 @@ interface Conversation {
   otherUser: { id: string; first_name: string; last_initial: string } | null;
   jobTitle: string | null;
   lastMessage: string | null;
-  lastMessageAt: string;
-  unread: number;
+  lastMessageAt: string | null;
+  unread: number | null;
 }
 
 interface Message {
@@ -257,7 +257,7 @@ export default function MessagesPage() {
                         : "Unknown"}
                     </span>
                     <span className="text-xs text-zinc-500">
-                      {formatTime(convo.lastMessageAt)}
+                      {convo.lastMessageAt ? formatTime(convo.lastMessageAt) : ""}
                     </span>
                   </div>
                   {convo.jobTitle && (

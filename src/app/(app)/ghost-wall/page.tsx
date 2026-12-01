@@ -59,22 +59,20 @@ export default function GhostWallPage() {
 
           const userId = reported.id as string;
           const existing = reportsByUser.get(userId);
+          const reportedAt = report.created_at ?? "";
 
           if (existing) {
             reportsByUser.set(userId, {
               ...existing,
               types: [...existing.types, report.ghost_type],
-              lastGhost:
-                report.created_at > existing.lastGhost
-                  ? report.created_at
-                  : existing.lastGhost,
+              lastGhost: reportedAt > existing.lastGhost ? reportedAt : existing.lastGhost,
             });
           } else {
             reportsByUser.set(userId, {
               name: `${reported.first_name} ${reported.last_initial}.`,
               city: reported.city ?? "Unknown",
               types: [report.ghost_type],
-              lastGhost: report.created_at,
+              lastGhost: reportedAt,
             });
           }
         }

@@ -7,6 +7,8 @@ import {
 } from "@/lib/stripe";
 import { logAuditEvent } from "@/lib/audit";
 import { stripeReturnOrigin } from "@/lib/stripe-return-origin";
+import { apiError, rateLimited } from "@/lib/api-response";
+import { withinLimits } from "@/lib/request-limits";
 
 /**
  * POST /api/stripe/connect
@@ -21,7 +23,11 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    return apiError("not_authenticated", "Not authenticated");
+  }
+
+  if (!(await withinLimits([["connectPerUser", user.id]]))) {
+    return rateLimited(10 * 60, "Too many payout setup attempts. Wait a few minutes and try again.");
   }
 
   const { data: profile } = await supabase
@@ -31,7 +37,7 @@ export async function POST(request: Request) {
     .single();
 
   if (!profile) {
-    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+    return apiError("not_found", "Profile not found");
   }
 
   try {
@@ -79,10 +85,7 @@ export async function POST(request: Request) {
   } catch (error) {
     // Stripe errors can name accounts or settings: log them, show a plain message.
     console.error("Stripe Connect onboarding failed", error);
-    return NextResponse.json(
-      { error: "Failed to set up payments. Please try again." },
-      { status: 500 }
-    );
+    return apiError("server_error", "Failed to set up payments. Please try again.");
   }
 }
 
@@ -97,7 +100,7 @@ export async function GET() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    return apiError("not_authenticated", "Not authenticated");
   }
 
   const { data: profile } = await supabase

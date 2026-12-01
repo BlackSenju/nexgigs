@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { safeError } from "@/lib/safe-error";
 
 export async function enrollMFA() {
   const supabase = createClient();
@@ -15,7 +16,7 @@ export async function enrollMFA() {
     friendlyName: "Authenticator App",
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("mfa.enrollMFA", error, "We couldn't start two-step verification setup. Please try again.") };
 
   return {
     factorId: data.id,
@@ -31,7 +32,7 @@ export async function verifyMFAEnrollment(factorId: string, code: string) {
   const { data: challenge, error: challengeError } =
     await supabase.auth.mfa.challenge({ factorId });
 
-  if (challengeError) return { error: challengeError.message };
+  if (challengeError) return { error: safeError("mfa.verifyMFAEnrollment", challengeError, "That code didn't work. Check your authenticator app and enter the current 6-digit code.") };
 
   const { error: verifyError } = await supabase.auth.mfa.verify({
     factorId,
@@ -39,7 +40,7 @@ export async function verifyMFAEnrollment(factorId: string, code: string) {
     code,
   });
 
-  if (verifyError) return { error: verifyError.message };
+  if (verifyError) return { error: safeError("mfa.verifyMFAEnrollment", verifyError, "That code didn't work. Check your authenticator app and enter the current 6-digit code.") };
 
   return { success: true };
 }
@@ -49,7 +50,7 @@ export async function challengeMFA(factorId: string) {
 
   const { data, error } = await supabase.auth.mfa.challenge({ factorId });
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("mfa.challengeMFA", error, "We couldn't start two-step verification. Please try again.") };
 
   return { challengeId: data.id };
 }
@@ -63,7 +64,7 @@ export async function verifyMFA(factorId: string, challengeId: string, code: str
     code,
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("mfa.verifyMFA", error, "That code didn't work. Check your authenticator app and enter the current 6-digit code.") };
 
   return { success: true };
 }
@@ -73,7 +74,7 @@ export async function getMFAFactors() {
 
   const { data, error } = await supabase.auth.mfa.listFactors();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("mfa.getMFAFactors", error, "We couldn't load your two-step verification settings. Please try again.") };
 
   const totpFactors = data.totp.filter((f) => f.status === "verified");
 
@@ -92,7 +93,7 @@ export async function unenrollMFA(factorId: string) {
 
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("mfa.unenrollMFA", error, "We couldn't turn off two-step verification. Please try again.") };
 
   return { success: true };
 }

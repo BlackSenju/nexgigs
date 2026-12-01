@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
 import { verifyCheckrWebhook } from "@/lib/checkr";
+import { apiError } from "@/lib/api-response";
 
 export const runtime = "nodejs";
 
@@ -27,14 +28,14 @@ export async function POST(request: NextRequest) {
       message: "Checkr webhook signature verification failed",
       ip: request.headers.get("x-forwarded-for") ?? "unknown",
     }).catch(() => {});
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    return apiError("not_authenticated", "Invalid signature");
   }
 
   let body: Record<string, unknown>;
   try {
     body = JSON.parse(rawBody);
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return apiError("invalid_request", "Invalid JSON");
   }
 
   const eventType = body.type as string | undefined;
@@ -98,7 +99,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     // Log internally but never leak the underlying error message to the caller.
     console.error("[webhooks/checkr] handler error:", error);
-    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+    return apiError("server_error", "Internal error");
   }
 
   return NextResponse.json({ received: true });

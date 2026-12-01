@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Toggle follow a user. Returns whether you are now following them.
@@ -16,7 +17,7 @@ export async function toggleFollow(targetUserId: string): Promise<{ following: b
     following_input: targetUserId,
   });
 
-  if (error) return { following: false, error: error.message };
+  if (error) return { following: false, error: safeError("social.toggleFollow", error, "We couldn't save that. Please try again.") };
   return { following: Boolean(data) };
 }
 
@@ -81,7 +82,7 @@ export async function toggleFavoriteItem(itemId: string): Promise<{ favorited: b
     item_input: itemId,
   });
 
-  if (error) return { favorited: false, error: error.message };
+  if (error) return { favorited: false, error: safeError("social.toggleFavoriteItem", error, "We couldn't save that. Please try again.") };
   return { favorited: Boolean(data) };
 }
 

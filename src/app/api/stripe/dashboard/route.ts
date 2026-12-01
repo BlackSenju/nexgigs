@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createDashboardLink } from "@/lib/stripe";
+import { apiError } from "@/lib/api-response";
 
 /**
  * GET /api/stripe/dashboard
@@ -13,7 +14,7 @@ export async function GET() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    return apiError("not_authenticated", "Not authenticated");
   }
 
   const { data: profile } = await supabase
@@ -23,19 +24,13 @@ export async function GET() {
     .single();
 
   if (!profile?.stripe_connect_account_id) {
-    return NextResponse.json(
-      { error: "No Stripe account connected" },
-      { status: 400 }
-    );
+    return apiError("invalid_request", "No Stripe account connected");
   }
 
   try {
     const url = await createDashboardLink(profile.stripe_connect_account_id);
     return NextResponse.json({ url });
   } catch {
-    return NextResponse.json(
-      { error: "Failed to generate dashboard link" },
-      { status: 500 }
-    );
+    return apiError("server_error", "Failed to generate dashboard link");
   }
 }

@@ -10,6 +10,10 @@ import {
 import { CHECKOUT_ERRORS, addressSchema, toStoredAddress } from "@/lib/shop-fulfillment";
 import { formatCents } from "@/lib/shop-order-status";
 import { stripeReturnOrigin } from "@/lib/stripe-return-origin";
+import { apiError, rateLimited } from "@/lib/api-response";
+import { parseFeeBps } from "@/lib/fees";
+import { clientAddress, withinLimits } from "@/lib/request-limits";
+import { asJson } from "@/lib/supabase/types";
 
 const checkoutInput = z.object({
   itemId: z.uuid(),
@@ -79,12 +83,12 @@ async function expireSuperseded(sessionIds: string[] | undefined) {
 }
 
 function unavailable() {
-  return NextResponse.json({ error: "Shop checkout is currently unavailable" }, { status: 503 });
+  return apiError("unavailable", "Shop checkout is currently unavailable");
 }
 
 /** The buyer's page drops its request ID on any error, so a retry starts a new order. */
 function startAgain(error = "That checkout has ended. Try again to start a new one.") {
-  return NextResponse.json({ error, restart: true }, { status: 409 });
+  return apiError("conflict", error, { extra: { restart: true } });
 }
 
 /** A 4xx from Stripe that proves no session was made (not a lock or idempotency conflict). */
@@ -97,23 +101,28 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    return apiError("not_authenticated", "Not authenticated");
   }
+
+  // Retrying a declined card a few times is normal; a flood of checkouts is not.
+  const allowed = await withinLimits([
+    ["checkoutPerUser", user.id],
+    ["checkoutPerIp", clientAddress(request.headers)],
+  ]);
+  if (!allowed) return rateLimited(10 * 60, "Too many checkout attempts. Wait a few minutes and try again.");
 
   const result = checkoutInput.safeParse(await request.json().catch(() => null));
   if (!result.success) {
     const addressIssue = result.error.issues.some((issue) => issue.path[0] === "address");
-    return NextResponse.json({
-      error: addressIssue ? CHECKOUT_ERRORS.invalid_address.message : "Invalid listing or package",
-    }, { status: 400 });
+    return apiError("invalid_request", addressIssue ? CHECKOUT_ERRORS.invalid_address.message : "Invalid listing or package");
   }
 
   // Live shop sales stay off until fulfillment and pilot sign-off.
   if (!/^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? "")) return unavailable();
 
-  const feeSetting = process.env.SHOP_MARKETPLACE_FEE_BPS ?? "1000";
-  if (!/^\d{1,5}$/.test(feeSetting) || Number(feeSetting) > 10_000) return unavailable();
-  const feeBps = Number(feeSetting);
+  // An unreadable fee setting stops checkout rather than charging a guessed fee.
+  const feeBps = parseFeeBps(process.env.SHOP_MARKETPLACE_FEE_BPS);
+  if (feeBps === null) return unavailable();
 
   const {
     itemId, tier = null, fulfillmentMethod = null, quantity = null, address = null,
@@ -127,36 +136,41 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
 
   if (itemError) {
-    return NextResponse.json({ error: "Could not load listing" }, { status: 500 });
+    return apiError("server_error", "Could not load listing");
   }
   if (!item) {
-    return NextResponse.json({ error: "Item not found or no longer available" }, { status: 404 });
+    return apiError("not_found", "Item not found or no longer available");
   }
-  if (item.seller_id === user.id) {
-    return NextResponse.json({ error: "You can't purchase your own listing" }, { status: 400 });
+  // A listing with no seller or type on record can't be sold.
+  const { seller_id: sellerId, listing_type: listingType } = item;
+  if (!sellerId || !listingType) {
+    return apiError("not_found", "Item not found or no longer available");
+  }
+  if (sellerId === user.id) {
+    return apiError("invalid_request", "You can't purchase your own listing");
   }
 
-  const quote = quoteListing(item, tier, { fulfillmentMethod, quantity: quantity ?? undefined });
+  const quote = quoteListing({ ...item, listing_type: listingType }, tier, { fulfillmentMethod, quantity: quantity ?? undefined });
   if (!quote.ok) {
-    return NextResponse.json({ error: quote.error }, { status: quote.status });
+    return apiError(quote.status === 409 ? "conflict" : "invalid_request", quote.error);
   }
   const sendsToAddress = quote.fulfillmentMethod === "local_delivery" || quote.fulfillmentMethod === "shipping";
   if (sendsToAddress && !address) {
-    return NextResponse.json({ error: CHECKOUT_ERRORS.address_required.message }, { status: 400 });
+    return apiError("invalid_request", CHECKOUT_ERRORS.address_required.message);
   }
 
   const { data: seller, error: sellerError } = await supabase
     .from("nexgigs_profiles")
     .select("stripe_connect_account_id")
-    .eq("id", item.seller_id)
+    .eq("id", sellerId)
     .maybeSingle();
 
   if (sellerError) {
-    return NextResponse.json({ error: "Could not load seller payment details" }, { status: 500 });
+    return apiError("server_error", "Could not load seller payment details");
   }
   const connectId = seller?.stripe_connect_account_id;
   if (!connectId) {
-    return NextResponse.json({ error: "This seller cannot accept payments yet" }, { status: 409 });
+    return apiError("conflict", "This seller cannot accept payments yet");
   }
 
   let admin: ReturnType<typeof createAdminClient>;
@@ -168,37 +182,36 @@ export async function POST(request: NextRequest) {
 
   try {
     const account = await stripe.accounts.retrieve(connectId);
-    if (account.metadata?.nexgigs_user_id !== item.seller_id ||
+    if (account.metadata?.nexgigs_user_id !== sellerId ||
         account.capabilities?.transfers !== "active" || !account.payouts_enabled) {
-      return NextResponse.json({ error: "This seller cannot accept payments yet" }, { status: 409 });
+      return apiError("conflict", "This seller cannot accept payments yet");
     }
 
     const { data: stored, error: orderError } = await admin.rpc("nexgigs_shop_order_create", {
       p_buyer_id: user.id,
-      p_seller_id: item.seller_id,
+      p_seller_id: sellerId,
       p_idempotency_key: requestId,
       p_fulfillment_method: quote.fulfillmentMethod,
       p_fee_bps: feeBps,
-      p_lines: [quote.line],
+      p_lines: asJson([quote.line]),
       // Only stored for delivery and shipping; never kept for other methods.
       p_address: sendsToAddress && address ? toStoredAddress(address) : null,
     });
     if (orderError || !stored) {
       console.error("Shop order could not be saved", orderError?.code ?? "no data");
-      return NextResponse.json({ error: "Could not start checkout" }, { status: 500 });
+      return apiError("server_error", "Could not start checkout");
     }
     const outcome = stored as StoredOrder;
     await expireSuperseded(outcome.superseded_session_ids);
     if (outcome.error !== undefined) {
       const known = CHECKOUT_ERRORS[outcome.error];
       if (!known) console.error("Unexpected shop order error", outcome.error);
-      return NextResponse.json({ error: known?.message ?? "Could not start checkout" }, { status: known?.status ?? 500 });
+      if (!known) return apiError("server_error", "Could not start checkout");
+      return apiError(known.status === 404 ? "not_found" : known.status === 409 ? "conflict" : "invalid_request", known.message);
     }
     const order = outcome;
     if (!order.matches) {
-      return NextResponse.json({
-        error: "This checkout request was already used. Refresh the page and try again.",
-      }, { status: 409 });
+      return apiError("conflict", "This checkout request was already used. Refresh the page and try again.");
     }
 
     if (order.created && expectedTotalCents !== null && order.total_cents !== expectedTotalCents) {
@@ -235,7 +248,7 @@ export async function POST(request: NextRequest) {
       nexgigs_order_id: order.order_id,
       nexgigs_item_id: item.id,
       nexgigs_buyer_id: user.id,
-      nexgigs_seller_id: item.seller_id,
+      nexgigs_seller_id: sellerId,
       nexgigs_tier: tier ?? "default",
     };
     let session;
@@ -313,5 +326,5 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Shop Checkout could not start", error instanceof Error ? error.name : "Unknown error");
   }
-  return NextResponse.json({ error: "Could not start checkout" }, { status: 502 });
+  return apiError("server_error", "Could not start checkout", { status: 502 });
 }

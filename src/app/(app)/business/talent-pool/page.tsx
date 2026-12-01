@@ -76,18 +76,27 @@ export default function TalentPoolPage() {
 
     setHasAccess(true);
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("nexgigs_talent_pool")
-      .select(
-        `
-        *,
-        gigger:nexgigs_profiles!gigger_id(id, first_name, last_initial, avatar_url, city, state, bio)
-      `
-      )
+      .select("*")
       .eq("business_user_id", user.id)
       .order("created_at", { ascending: false });
+    if (error) console.error("[talent pool] load failed", error.code);
 
-    setEntries((data as TalentPoolEntry[]) ?? []);
+    // The saved person is linked to an account, not to a profile row, so the
+    // database can't join the two in one query; the profiles are fetched here.
+    const saved = data ?? [];
+    const giggerIds = Array.from(new Set(saved.map((entry) => entry.gigger_id)));
+    const { data: profiles, error: profileError } = giggerIds.length > 0
+      ? await supabase
+          .from("nexgigs_profiles")
+          .select("id, first_name, last_initial, avatar_url, city, state, bio")
+          .in("id", giggerIds)
+      : { data: [], error: null };
+    if (profileError) console.error("[talent pool] profiles failed", profileError.code);
+    const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+
+    setEntries(saved.map((entry) => ({ ...entry, gigger: byId.get(entry.gigger_id) ?? null })) as TalentPoolEntry[]);
     setLoading(false);
   }, []);
 

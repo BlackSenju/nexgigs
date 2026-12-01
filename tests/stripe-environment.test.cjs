@@ -84,9 +84,12 @@ function fakeSupabase(profile) {
   };
 }
 
-function loadSubscribe({ env = {}, createSession }) {
+function loadSubscribe({ env = {}, createSession, overLimit = false }) {
   return load("src/app/api/stripe/subscribe/route.ts", {
     "next/server": fakeResponse,
+    "@/lib/api-response": load("src/lib/api-response.ts", { "next/server": fakeResponse }),
+    "@/lib/request-limits": { withinLimits: async () => !overLimit },
+    "@/lib/safe-error": load("src/lib/safe-error.ts"),
     "@/lib/supabase/server": { createClient: () => fakeSupabase({ stripe_customer_id: "cus_1" }) },
     "@/lib/stripe": {
       stripe: { checkout: { sessions: { create: createSession } } },
@@ -202,4 +205,13 @@ test("subscription checkout and seller onboarding no longer hard-code nexgigs.co
   assert.match(read("src/app/api/stripe/subscribe/route.ts"), /stripeReturnOrigin\(request\.url\)/);
   assert.match(read("src/app/api/stripe/connect/route.ts"), /stripeReturnOrigin\(request\.url\)/);
   assert.match(read("src/app/api/stripe/shop-checkout/route.ts"), /stripeReturnOrigin\(request\.url\)/);
+});
+
+test("plan checkout is rate limited per account and never reaches Stripe when over", async () => {
+  let reached = false;
+  const route = loadSubscribe({ overLimit: true, createSession: async () => { reached = true; return { url: "https://checkout.stripe.com/x" }; } });
+  const response = await route.POST(subscribeRequest("pro"));
+  assert.equal(response.status, 429);
+  assert.equal(response.body.code, "rate_limited");
+  assert.equal(reached, false);
 });

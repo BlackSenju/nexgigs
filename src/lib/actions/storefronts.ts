@@ -8,6 +8,7 @@ import {
   validateSlug,
   suggestAvailableSlug,
 } from "@/lib/storefront-slug";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Storefront record shape (mirrors nexgigs_storefronts schema).
@@ -107,7 +108,7 @@ export async function getMyStorefront(): Promise<{
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (error) return { storefront: null, error: error.message };
+  if (error) return { storefront: null, error: safeError("storefronts.getMyStorefront", error, "We couldn't load that. Please try again.") };
   return { storefront: (data as Storefront | null) ?? null };
 }
 
@@ -126,7 +127,7 @@ export async function getStorefrontBySlug(slug: string): Promise<{
   error?: string;
 }> {
   const validation = validateSlug(slug);
-  if (validation) return { storefront: null, error: validation.message };
+  if (validation) return { storefront: null, error: safeError("storefronts.getStorefrontBySlug", validation, "We couldn't load that. Please try again.") };
 
   const supabase = createClient();
   const { data, error } = await supabase
@@ -136,7 +137,7 @@ export async function getStorefrontBySlug(slug: string): Promise<{
     .eq("status", "published")
     .maybeSingle();
 
-  if (error) return { storefront: null, error: error.message };
+  if (error) return { storefront: null, error: safeError("storefronts.getStorefrontBySlug", error, "We couldn't load that. Please try again.") };
   if (data) return { storefront: data as Storefront };
 
   // Old URL? The database function only answers for published stores, so a
@@ -254,7 +255,7 @@ export async function checkSlugAvailable(slug: string): Promise<{
   reason?: string;
 }> {
   const validation = validateSlug(slug);
-  if (validation) return { available: false, reason: validation.message };
+  if (validation) return { available: false, reason: safeError("storefronts.checkSlugAvailable", validation, "We couldn't check that address right now. Please try again.") };
 
   // Use admin client for the existence check — the user might not yet have a
   // storefront, and RLS would otherwise hide other users' draft rows from us.
@@ -266,7 +267,7 @@ export async function checkSlugAvailable(slug: string): Promise<{
     .eq("slug", slug)
     .maybeSingle();
 
-  if (error) return { available: false, reason: error.message };
+  if (error) return { available: false, reason: safeError("storefronts.checkSlugAvailable", error, "We couldn't check that address right now. Please try again.") };
   if (data) return { available: false, reason: "That URL is already taken" };
 
   // A store's previous URLs redirect to it, so they stay reserved for that
@@ -276,7 +277,7 @@ export async function checkSlugAvailable(slug: string): Promise<{
     .select("storefront_id")
     .eq("old_slug", slug)
     .maybeSingle();
-  if (historyError) return { available: false, reason: historyError.message };
+  if (historyError) return { available: false, reason: safeError("storefronts.checkSlugAvailable", historyError, "We couldn't check that address right now. Please try again.") };
   if (previous) {
     const { storefront: mine } = await getMyStorefront();
     if (mine?.id !== previous.storefront_id) {
@@ -326,7 +327,7 @@ export async function createStorefrontDraft(input: {
     .select("*")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("storefronts.createStorefrontDraft", error, "We couldn't save that. Please try again.") };
 
   await logAuditEvent(user.id, "storefront.draft_created", "storefront", data.id, {
     slug,
@@ -364,7 +365,7 @@ export async function updateStorefront(input: {
 
   if (input.slug !== undefined) {
     const validation = validateSlug(input.slug);
-    if (validation) return { error: validation.message };
+    if (validation) return { error: safeError("storefronts.updateStorefront", validation, "We couldn't save that. Please try again.") };
     const avail = await checkSlugAvailable(input.slug);
     // Allow keeping the same slug we already own — re-fetch our row to compare.
     if (!avail.available) {
@@ -482,7 +483,7 @@ export async function updateStorefront(input: {
     .select("*")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("storefronts.updateStorefront", error, "We couldn't save that. Please try again.") };
   return { storefront: data as Storefront };
 }
 
@@ -522,7 +523,7 @@ export async function publishStorefront(): Promise<{
     .select("*")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("storefronts.publishStorefront", error, "We couldn't save that. Please try again.") };
 
   await Promise.all([
     notifyDiscord("storefront_published", {
@@ -561,7 +562,7 @@ export async function unpublishStorefront(): Promise<{
     .select("*")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("storefronts.unpublishStorefront", error, "We couldn't save that. Please try again.") };
 
   await logAuditEvent(user.id, "storefront.unpublished", "storefront", data.id).catch(
     () => null,

@@ -166,7 +166,7 @@ function ShopItemPageInner() {
       // Pickup can only be bought once the seller has saved a spot. If the
       // check fails, offer it: checkout refuses it with a clear message.
       let spotSaved = true;
-      if (data?.listing_type === "product" && data.pickup_enabled) {
+      if (data?.listing_type === "product" && data.pickup_enabled && data.seller_id) {
         const { data: has, error: spotError } = await supabase.rpc("nexgigs_seller_has_pickup_spot", { p_seller_id: data.seller_id });
         spotSaved = spotError ? true : Boolean(has);
       }

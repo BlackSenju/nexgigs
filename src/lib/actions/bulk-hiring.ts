@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createJob } from "@/lib/actions/jobs";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Check whether the current user has an active Enterprise subscription.
@@ -119,11 +120,10 @@ export async function bulkPostJobs(
         });
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Unknown error";
       results.push({
         success: false,
         title: jobInput.title,
-        error: message,
+        error: safeError("bulk-hiring.createJob", err, "This gig couldn't be posted. Please try it again."),
       });
     }
   }
@@ -163,7 +163,7 @@ export async function getAllPosterApplications() {
     .order("created_at", { ascending: false })
     .limit(500);
 
-  if (error) return { applications: [], error: error.message };
+  if (error) return { applications: [], error: safeError("bulk-hiring.getAllPosterApplications", error, "We couldn't load that. Please try again.") };
 
   // Filter down to applications for jobs this user owns.
   const filtered = (data ?? []).filter((app) => {
@@ -204,7 +204,7 @@ export async function bulkAcceptApplications(
     )
     .in("id", applicationIds);
 
-  if (fetchError) return { error: fetchError.message };
+  if (fetchError) return { error: safeError("bulk-hiring.bulkAcceptApplications", fetchError) };
   if (!applications || applications.length === 0) {
     return { error: "No applications found" };
   }
@@ -262,7 +262,7 @@ export async function bulkRejectApplications(
     .select(`id, job:nexgigs_jobs!job_id(poster_id)`)
     .in("id", applicationIds);
 
-  if (fetchError) return { error: fetchError.message };
+  if (fetchError) return { error: safeError("bulk-hiring.bulkRejectApplications", fetchError) };
   if (!applications) return { error: "No applications found" };
 
   const validIds = applications
@@ -279,7 +279,7 @@ export async function bulkRejectApplications(
     .update({ status: "rejected" })
     .in("id", validIds);
 
-  if (updateError) return { error: updateError.message };
+  if (updateError) return { error: safeError("bulk-hiring.bulkRejectApplications", updateError) };
 
   return { rejected: validIds.length };
 }

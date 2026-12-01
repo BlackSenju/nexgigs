@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
 import { verifyPersonaWebhook } from "@/lib/persona";
+import { apiError } from "@/lib/api-response";
 
 export const runtime = "nodejs";
 
@@ -25,14 +26,14 @@ export async function POST(request: NextRequest) {
       message: "Persona webhook signature verification failed",
       ip: request.headers.get("x-forwarded-for") ?? "unknown",
     }).catch(() => {});
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    return apiError("not_authenticated", "Invalid signature");
   }
 
   let event;
   try {
     event = JSON.parse(body);
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return apiError("invalid_request", "Invalid JSON");
   }
 
   const eventType = event.data?.attributes?.name;
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     console.error("[webhooks/persona] handler error:", error);
-    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+    return apiError("server_error", "Internal error");
   }
 
   return NextResponse.json({ received: true });

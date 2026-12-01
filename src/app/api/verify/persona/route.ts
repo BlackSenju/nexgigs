@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createPersonaInquiry } from "@/lib/persona";
 import { logAuditEvent } from "@/lib/audit";
+import { safeError } from "@/lib/safe-error";
+import { apiError } from "@/lib/api-response";
 
 /**
  * POST /api/verify/persona
@@ -12,7 +14,7 @@ export async function POST() {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    return apiError("not_authenticated", "Not authenticated");
   }
 
   const { data: profile } = await supabase
@@ -22,7 +24,7 @@ export async function POST() {
     .single();
 
   if (!profile) {
-    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+    return apiError("not_found", "Profile not found");
   }
 
   if (profile.identity_verified) {
@@ -49,7 +51,6 @@ export async function POST() {
 
     return NextResponse.json({ sessionUrl, inquiryId });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Verification failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return apiError("server_error", safeError("verify.persona", error, "We couldn't start identity verification. Please try again later."));
   }
 }

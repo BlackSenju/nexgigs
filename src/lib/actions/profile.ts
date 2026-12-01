@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Update user profile fields.
@@ -30,7 +31,7 @@ export async function updateProfile(updates: {
     })
     .eq("id", user.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("profile.updateProfile", error, "We couldn't save that. Please try again.") };
 
   await logAuditEvent(user.id, "profile.updated", "profile", user.id);
   return { success: true };
@@ -76,7 +77,7 @@ export async function addSkill(input: {
     .select()
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("profile.addSkill", error, "We couldn't save that. Please try again.") };
   return { skill };
 }
 
@@ -94,5 +95,5 @@ export async function removeSkill(skillId: string) {
     .eq("id", skillId)
     .eq("user_id", user.id);
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("profile.removeSkill", error, "We couldn't complete that. Please try again.") } : { success: true };
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { asJson } from "@/lib/supabase/types";
 
 type AuditAction =
   | "auth.signup"
@@ -58,7 +59,7 @@ export async function logAuditEvent(
       action,
       resource_type: resourceType,
       resource_id: resourceId,
-      metadata: metadata ?? {},
+      metadata: asJson(metadata ?? {}),
     });
   } catch (error) {
     console.error("[Audit] Failed to log event:", error);

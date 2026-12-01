@@ -14,7 +14,7 @@ const ICON_BUTTON = "relative grid h-10 w-10 place-items-center rounded-control 
 
 export function Navbar() {
   const [user, setUser] = useState<SupabaseUser | null>(null);
-  const [profile, setProfile] = useState<{ avatar_url?: string; first_name?: string; last_initial?: string } | null>(null);
+  const [profile, setProfile] = useState<{ avatar_url: string | null; first_name: string; last_initial: string } | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
