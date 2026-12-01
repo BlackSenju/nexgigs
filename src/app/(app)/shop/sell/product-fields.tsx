@@ -2,17 +2,15 @@
 
 import { Input, Select } from "@/components/ui/input";
 import { DELIVERY_RADIUS_CHOICES } from "@/lib/shop-fulfillment";
-import { CheckboxField, ChoiceButton, ChoiceFieldset, ChoiceGroup, FormSection, ProNote } from "./form-parts";
-import { CONDITIONS, SHIPPING_TYPES, SIZE_CHOICES, splitList, type SellForm, type UpdateForm } from "./sell-config";
+import { CheckboxField, ChoiceGroup, FormSection } from "./form-parts";
+import { CONDITIONS, SHIPPING_TYPES, type SellForm, type UpdateForm } from "./sell-config";
 
-/** Condition, stock, how the buyer gets it, and variants for a physical product. */
-export function ProductFields({ form, updateForm, isPro }: {
+/** Condition, stock and how the buyer gets a physical product. */
+export function ProductFields({ form, updateForm }: {
   form: SellForm;
   updateForm: UpdateForm;
-  isPro: boolean;
 }) {
   const ships = form.shippingType === "shipping" || form.shippingType === "both";
-  const sizes = splitList(form.sizes);
 
   return (
     <>
@@ -78,53 +76,6 @@ export function ProductFields({ form, updateForm, isPro }: {
             Buyers see only your city. You&apos;ll add a private pickup spot after publishing, and buyers see it only once they&apos;ve paid.
           </p>
         )}
-      </FormSection>
-
-      <FormSection title="Sizes, colors and options" optional>
-        <div className="space-y-2">
-          <ChoiceFieldset label="Available sizes">
-            {SIZE_CHOICES.map((size) => {
-              const selected = sizes.includes(size);
-              // The free plan offers one size.
-              const atFreeLimit = !isPro && sizes.length >= 1 && !selected;
-              return (
-                <ChoiceButton
-                  key={size}
-                  selected={selected}
-                  disabled={atFreeLimit}
-                  onClick={() => {
-                    const updated = selected ? sizes.filter((s) => s !== size) : [...sizes, size];
-                    updateForm({ sizes: updated.join(",") });
-                  }}
-                >
-                  {size}
-                </ChoiceButton>
-              );
-            })}
-          </ChoiceFieldset>
-          {!isPro && <ProNote>can offer all sizes</ProNote>}
-        </div>
-
-        <div className="space-y-2">
-          <Input
-            label="Available colors"
-            value={form.colors}
-            onChange={(e) => {
-              // The free plan offers one color, so commas are dropped.
-              const value = isPro ? e.target.value : e.target.value.replace(/,/g, "");
-              updateForm({ colors: value });
-            }}
-            placeholder={isPro ? "e.g. Black, White, Red, Navy" : "e.g. Black"}
-          />
-          {!isPro && <ProNote>can offer all colors</ProNote>}
-        </div>
-
-        <Input
-          label="Other options"
-          value={form.customOptions}
-          onChange={(e) => updateForm({ customOptions: e.target.value })}
-          placeholder="e.g. Gold, Silver, Rose Gold or 14in, 16in, 18in chain"
-        />
       </FormSection>
     </>
   );

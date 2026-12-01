@@ -51,7 +51,6 @@ const GIGGER_TIERS = [
       { text: "10 AI assists/day + unlimited rewrites", built: true },
       { text: "AI Pricing Suggestions (3/day)", built: true },
       { text: "Bundle deals & package tiers", built: true },
-      { text: "All sizes & colors on products", built: true },
       { text: "Pro badge on profile", built: true },
       { text: "Priority search placement", built: true },
       { text: "Instant job alerts", built: true },

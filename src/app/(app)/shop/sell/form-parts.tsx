@@ -180,18 +180,6 @@ export function ProLockedLink({ title, description }: { title: string; descripti
   );
 }
 
-/** The "Pro members can…" line under a field that is limited on the free plan. */
-export function ProNote({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-xs leading-5 text-fg-subtle">
-      <Link href="/subscription" className="rounded font-medium text-fg-muted underline underline-offset-2 hover:text-foreground">
-        Pro members
-      </Link>{" "}
-      {children}
-    </p>
-  );
-}
-
 /** The row of buttons that ends a step: back on the left, the forward action on the right. */
 export function StepActions({ note, children }: { note?: ReactNode; children: ReactNode }) {
   return (

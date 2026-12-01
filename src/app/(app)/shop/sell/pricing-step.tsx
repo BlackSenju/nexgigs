@@ -12,7 +12,7 @@ import { ChoiceGroup, FormSection, ProLockedLink, StepActions } from "./form-par
 import { PricingHelper } from "./pricing-helper";
 import { ReviewSummary } from "./review-summary";
 import {
-  BILLING_INTERVALS, PER_PERSON_MODEL, PRICING_MODELS, REFUND_OPTIONS, isSessionType, priceSuffix,
+  BILLING_INTERVALS, REFUND_OPTIONS, priceSuffix,
   type ListingTypeConfig, type PricingSuggestion, type SellForm, type UpdateForm,
 } from "./sell-config";
 
@@ -46,9 +46,6 @@ const TIERS: TierFields[] = [
 
 function priceLabel(form: SellForm) {
   if (form.listingType === "subscription" || form.recurringInterval) return `Price per ${form.recurringInterval || "month"}`;
-  if (form.pricingModel === "hourly") return "Rate per hour";
-  if (form.pricingModel === "per_session") return "Price per session";
-  if (form.pricingModel === "per_person") return "Price per person";
   return "Price";
 }
 
@@ -86,7 +83,6 @@ export function PricingStep({
   const isProduct = form.listingType === "product";
   const isService = form.listingType === "service";
   const variant = isProduct ? 1 : 0;
-  const pricingModels = form.listingType === "experience" ? [...PRICING_MODELS, PER_PERSON_MODEL] : PRICING_MODELS;
   const listLabel = `List for $${form.price || "0"}${priceSuffix(form)}`;
 
   return (
@@ -102,15 +98,6 @@ export function PricingStep({
       />
 
       <FormSection title="Your price">
-        {isSessionType(form.listingType) && (
-          <ChoiceGroup
-            label="How do you charge?"
-            options={pricingModels}
-            value={form.pricingModel}
-            onChange={(value) => updateForm({ pricingModel: value })}
-          />
-        )}
-
         <div className="space-y-3">
           <CurrencyInput
             label={priceLabel(form)}

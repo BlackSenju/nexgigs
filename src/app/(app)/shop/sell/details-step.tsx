@@ -6,14 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { Input, Textarea } from "@/components/ui/input";
 import { SERVICE_CATEGORIES } from "@/lib/constants";
-import { ChoiceGroup, FormSection, StepActions } from "./form-parts";
+import { FormSection, StepActions } from "./form-parts";
 import { PhotoPicker } from "./photo-picker";
 import { ProductFields } from "./product-fields";
 import {
-  DELIVERY_METHODS, isSessionType,
+  isSessionType,
   type ListingTypeConfig, type SelectedImage, type SellForm, type UpdateForm,
 } from "./sell-config";
-import { EventFields, SessionFields } from "./session-fields";
+import { SessionFields } from "./session-fields";
 
 const CATEGORY_OPTIONS = SERVICE_CATEGORIES.map((category) => ({ value: category.name, label: category.name }));
 
@@ -21,7 +21,6 @@ interface DetailsStepProps {
   form: SellForm;
   updateForm: UpdateForm;
   typeConfig: ListingTypeConfig;
-  isPro: boolean;
   images: SelectedImage[];
   photoError: string | null;
   onAddImage: (file: File) => void;
@@ -32,7 +31,7 @@ interface DetailsStepProps {
 
 /** Step 2: what the listing is, with the questions that fit its type. */
 export function DetailsStep({
-  form, updateForm, typeConfig, isPro, images, photoError, onAddImage, onRemoveImage, onBack, onContinue,
+  form, updateForm, typeConfig, images, photoError, onAddImage, onRemoveImage, onBack, onContinue,
 }: DetailsStepProps) {
   const canContinue = Boolean(form.title && form.category);
 
@@ -62,29 +61,7 @@ export function DetailsStep({
       </FormSection>
 
       {isSessionType(form.listingType) && <SessionFields form={form} updateForm={updateForm} />}
-      {form.listingType === "experience" && <EventFields form={form} updateForm={updateForm} />}
-      {form.listingType === "product" && <ProductFields form={form} updateForm={updateForm} isPro={isPro} />}
-
-      {form.listingType === "digital" && (
-        <FormSection
-          title="Digital product details"
-          description="Say in your description what file format the buyer gets and what's included."
-        >
-          <Input
-            label="File format"
-            value={form.fileFormat}
-            onChange={(e) => updateForm({ fileFormat: e.target.value })}
-            placeholder="e.g. PDF, MP3, PSD, ZIP, MP4"
-          />
-          <ChoiceGroup
-            label="Delivery method"
-            layout="columns"
-            options={DELIVERY_METHODS}
-            value={form.deliveryMethod}
-            onChange={(value) => updateForm({ deliveryMethod: value })}
-          />
-        </FormSection>
-      )}
+      {form.listingType === "product" && <ProductFields form={form} updateForm={updateForm} />}
 
       <PhotoPicker
         listingType={form.listingType}

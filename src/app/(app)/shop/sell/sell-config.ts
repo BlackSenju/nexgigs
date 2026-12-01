@@ -43,7 +43,7 @@ export const LISTING_TYPES: ListingTypeConfig[] = [
     icon: BookOpen,
     hint: "Sell your expertise by the session or package.",
     titlePlaceholder: "e.g. Python Tutoring, Personal Training, Tax Consulting",
-    descPlaceholder: "What will the client learn or gain? What's your experience/qualifications? What should they bring or prepare?",
+    descPlaceholder: "What will the client learn or gain? What's your experience/qualifications? When are you usually available? What should they bring or prepare?",
   },
   {
     key: "experience",
@@ -52,7 +52,7 @@ export const LISTING_TYPES: ListingTypeConfig[] = [
     icon: Calendar,
     hint: "Host group sessions that multiple people can join.",
     titlePlaceholder: "e.g. Beginner Pottery Workshop, Fitness Bootcamp, Cooking Class",
-    descPlaceholder: "What will attendees do? What skill level is required? What's provided (materials, equipment)? Where does it take place?",
+    descPlaceholder: "What will attendees do? When does it happen? What skill level is required? What's provided (materials, equipment)? What part of town is it in?",
   },
   {
     key: "subscription",
@@ -104,12 +104,6 @@ export const BILLING_INTERVALS: Option[] = [
   { value: "monthly", label: "Monthly" },
 ];
 
-export const CANCELLATION_POLICIES: Option[] = [
-  { value: "flexible", label: "Flexible", description: "Free to cancel up to 24 hours before" },
-  { value: "moderate", label: "Moderate", description: "Free to cancel up to 48 hours before" },
-  { value: "strict", label: "Strict", description: "No refunds for cancellations" },
-];
-
 export const SHIPPING_TYPES: Option[] = [
   { value: "none", label: "Local pickup" },
   { value: "shipping", label: "Shipping" },
@@ -117,27 +111,10 @@ export const SHIPPING_TYPES: Option[] = [
   { value: "both", label: "Ship or meetup" },
 ];
 
-export const DELIVERY_METHODS: Option[] = [
-  { value: "instant", label: "Instant download" },
-  { value: "email", label: "Sent by email" },
-  { value: "link", label: "Download link" },
-];
-
-export const PRICING_MODELS: Option[] = [
-  { value: "flat", label: "Flat rate" },
-  { value: "hourly", label: "Per hour" },
-  { value: "per_session", label: "Per session" },
-];
-
-export const PER_PERSON_MODEL: Option = { value: "per_person", label: "Per person" };
-
-export const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-export const SIZE_CHOICES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "One Size"];
-
 export const MAX_PHOTOS = 5;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
-/** Plans that unlock package tiers, several sizes and colors, and AI pricing. */
+/** Plans that unlock package tiers and AI pricing. */
 export const PRO_TIERS = ["pro", "elite", "business_starter", "business_growth", "enterprise"];
 
 export const INITIAL_FORM = {
@@ -159,38 +136,14 @@ export const INITIAL_FORM = {
   localDelivery: false,
   deliveryRadius: "10",
   deliveryFee: "",
-  sizes: "", // comma-separated: "S,M,L,XL"
-  colors: "", // comma-separated: "Black,White,Red"
-  customOptions: "", // comma-separated custom variants
   sessionDuration: "",
   sessionFormat: "both",
   groupMaxSize: "",
   recurringInterval: "",
   refundPolicy: "no_refunds",
-  // Pricing model: "flat", "hourly", "per_session", "per_person"
-  pricingModel: "flat",
-  hourlyRate: "",
-  // Digital
-  fileFormat: "",
-  deliveryMethod: "instant", // "instant", "email", "link"
-  // Physical
+  // Physical product stock
   quantityAvailable: "",
   madeToOrder: false,
-  // Service
-  sessionsIncluded: "", // number of sessions in package
-  availableDays: "", // comma-separated: "Mon,Tue,Wed"
-  availableHours: "", // e.g. "9am-5pm"
-  cancellationPolicy: "flexible", // "flexible", "moderate", "strict"
-  // Experience
-  eventDate: "",
-  eventTime: "",
-  isRecurringEvent: false,
-  locationDetails: "",
-  materialsIncluded: "",
-  minAttendees: "",
-  // Subscription
-  sessionsPerCycle: "",
-  trialSession: false,
 };
 
 export type SellForm = typeof INITIAL_FORM;
@@ -231,6 +184,3 @@ export const isSessionType = (listingType: string) =>
 
 /** "/monthly" after a price that repeats, otherwise nothing. */
 export const priceSuffix = (form: SellForm) => (form.recurringInterval ? `/${form.recurringInterval}` : "");
-
-/** A comma-separated field as a list, e.g. "S,M" to ["S", "M"]. */
-export const splitList = (value: string) => value.split(",").filter(Boolean);

@@ -301,7 +301,6 @@ export default function SellPage() {
           form={form}
           updateForm={updateForm}
           typeConfig={typeConfig}
-          isPro={isPro}
           images={images}
           photoError={photoError}
           onAddImage={addImage}
