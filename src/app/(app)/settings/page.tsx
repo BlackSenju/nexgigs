@@ -18,9 +18,12 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { Notice } from "@/components/ui/notice";
 
 export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [settingUpPayouts, setSettingUpPayouts] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [showSkillForm, setShowSkillForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -110,7 +113,7 @@ export default function SettingsPage() {
   if (loading) return <div className="max-w-lg mx-auto px-4 py-20 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-zinc-500" /></div>;
   if (!profile) return (
     <div className="max-w-lg mx-auto px-4 py-20 text-center">
-      <h1 className="text-xl font-black text-white">Profile Not Found</h1>
+      <h1 className="text-xl font-bold text-white">Profile Not Found</h1>
       <p className="mt-2 text-sm text-zinc-400">
         We couldn&apos;t load your profile. Try logging out and back in,
         or contact support if this keeps happening.
@@ -127,10 +130,11 @@ export default function SettingsPage() {
   return (
     <div className="max-w-lg mx-auto px-4 py-4">
       <BackButton fallbackHref="/profile/me" />
-      <h1 className="text-xl font-black text-white mb-6">Settings</h1>
+      <h1 className="text-xl font-bold text-white mb-6">Settings</h1>
+      {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
 
       {/* Avatar */}
-      <div className="flex items-center gap-4 mb-6 p-4 rounded-xl bg-card border border-zinc-800">
+      <div className="flex items-center gap-4 mb-6 p-4 rounded-xl bg-card border border-line">
         <div className="relative">
           <Avatar src={profile.avatar_url as string} firstName={profile.first_name as string} lastInitial={profile.last_initial as string} size="lg" />
           <button onClick={() => avatarInputRef.current?.click()} disabled={uploading}
@@ -154,7 +158,7 @@ export default function SettingsPage() {
             </div>
             <div className="flex-1">
               <h3 className="text-sm font-bold text-white">Representing a Business?</h3>
-              <p className="mt-0.5 text-[11px] text-zinc-400 leading-relaxed">
+              <p className="mt-0.5 text-xs text-zinc-400 leading-relaxed">
                 Set up a company profile to unlock business tools like bulk hiring, analytics,
                 talent pool, invoices, and more. Free to set up.
               </p>
@@ -172,19 +176,19 @@ export default function SettingsPage() {
       <div className="p-3 rounded-xl bg-brand-orange/5 border border-brand-orange/20 mb-4 flex items-center justify-between">
         <div>
           <h3 className="text-sm font-bold text-white flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-brand-orange" /> AI Profile Builder</h3>
-          <p className="text-[11px] text-zinc-400">Let AI write your bio and set up your profile in 60 seconds</p>
+          <p className="text-xs text-zinc-400">Let AI write your bio and set up your profile in 60 seconds</p>
         </div>
         <Link href="/settings/ai-profile"><Button size="sm">Build</Button></Link>
       </div>
 
       {/* Bio & Location */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-4">
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
         <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><User className="w-4 h-4 text-brand-orange" /> Profile Info</h3>
         <div className="space-y-3">
           <div className="space-y-1">
             <label className="block text-xs font-medium text-zinc-400">Bio</label>
             <textarea value={editBio} onChange={(e) => setEditBio(e.target.value)} rows={3}
-              className="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
               placeholder="Tell people about your skills..." />
           </div>
           <CityInput label="City" value={editCity} onChange={setEditCity}
@@ -200,7 +204,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Skills */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-4">
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-bold text-white flex items-center gap-2"><Globe className="w-4 h-4 text-brand-orange" /> Skills ({skills.length})</h3>
           <button onClick={() => setShowSkillForm(!showSkillForm)} className="text-xs text-brand-orange hover:underline">
@@ -208,7 +212,7 @@ export default function SettingsPage() {
           </button>
         </div>
         {showSkillForm && (
-          <div className="mb-3 p-3 rounded-lg bg-zinc-900 border border-zinc-700 space-y-2">
+          <div className="mb-3 p-3 rounded-lg bg-zinc-900 border border-line-strong space-y-2">
             <Combobox options={SERVICE_CATEGORIES.map((c) => ({ value: c.name, label: c.name }))} value={newSkillCategory}
               onChange={(val) => { setNewSkillCategory(val); setNewSkillName(""); }} placeholder="Select category..." />
             {newSkillCategory && <Combobox options={currentCategorySkills} value={newSkillName} onChange={setNewSkillName} placeholder="Select skill..." />}
@@ -219,9 +223,9 @@ export default function SettingsPage() {
         {skills.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {skills.map((skill) => (
-              <div key={skill.id as string} className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-700 group">
+              <div key={skill.id as string} className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 border border-line-strong group">
                 <span className="text-xs text-zinc-300">{skill.skill_name as string}</span>
-                {Number(skill.experience_years) > 0 && <span className="text-[10px] text-zinc-500">{skill.experience_years as number}y</span>}
+                {Number(skill.experience_years) > 0 && <span className="text-xs text-zinc-500">{skill.experience_years as number}y</span>}
                 <button onClick={() => handleRemoveSkill(skill.id as string)} className="ml-0.5 text-zinc-600 hover:text-brand-red opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-3 h-3" /></button>
               </div>
             ))}
@@ -230,7 +234,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Verification */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-4">
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
         <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><Shield className="w-4 h-4 text-brand-orange" /> Verification</h3>
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -255,7 +259,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Payment Setup */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-4">
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
         <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-2"><CreditCard className="w-4 h-4 text-brand-orange" /> Get Paid</h3>
         <p className="text-xs text-zinc-500 mb-3">Connect your bank account or debit card to receive payments from gigs and shop sales.</p>
         {profile.stripe_connect_account_id ? (
@@ -269,33 +273,33 @@ export default function SettingsPage() {
           </div>
         ) : (
           <>
-            <Button size="sm" className="w-full" id="setup-payments-btn" onClick={async () => {
-              const btn = document.getElementById("setup-payments-btn");
-              if (btn) btn.textContent = "Setting up...";
+            <Button size="sm" className="w-full" loading={settingUpPayouts} onClick={async () => {
+              setNotice(null);
+              setSettingUpPayouts(true);
               try {
                 const res = await fetch("/api/stripe/connect", { method: "POST" });
                 const data = await res.json();
                 if (data.onboardingUrl) {
                   window.location.href = data.onboardingUrl;
-                } else if (data.status === "active") {
-                  alert("Your payments are already set up!");
-                  window.location.reload();
-                } else {
-                  alert(data.error || "Failed to start payment setup. Make sure STRIPE_SECRET_KEY is configured.");
-                  if (btn) btn.textContent = "Set Up Payments";
+                  return;
                 }
+                if (data.status === "active") {
+                  window.location.reload();
+                  return;
+                }
+                setNotice(typeof data.error === "string" ? data.error : "We couldn't start payout setup. Please try again.");
               } catch {
-                alert("Payment setup failed. Check your internet connection and try again.");
-                if (btn) btn.textContent = "Set Up Payments";
+                setNotice("We couldn't start payout setup. Check your connection and try again.");
               }
-            }}><CreditCard className="w-3 h-3 mr-1" /> Set Up Payments</Button>
+              setSettingUpPayouts(false);
+            }}><CreditCard className="w-3 h-3 mr-1" /> {settingUpPayouts ? "Opening Stripe" : "Set up payouts"}</Button>
           </>
         )}
-        <p className="text-[10px] text-zinc-600 mt-2">Supports bank accounts, debit cards (Cash App, Chime, etc.). Powered by Stripe.</p>
+        <p className="text-xs text-zinc-600 mt-2">Supports bank accounts, debit cards (Cash App, Chime, etc.). Powered by Stripe.</p>
       </div>
 
       {/* Account Links */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-4">
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
         <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-2"><Lock className="w-4 h-4 text-brand-orange" /> Account</h3>
         <div className="space-y-1">
           <Link href="/earnings" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">

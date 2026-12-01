@@ -53,7 +53,7 @@ export function PWAInstallPrompt() {
 
   return (
     <div className="fixed bottom-20 sm:bottom-4 left-4 right-4 z-50 max-w-md mx-auto">
-      <div className="bg-card border border-zinc-700 rounded-2xl p-4 shadow-xl">
+      <div className="bg-card border border-line-strong rounded-card p-4 shadow-xl">
         <div className="flex items-start gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

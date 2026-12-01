@@ -220,14 +220,14 @@ export default function MessagesPage() {
   if (!selectedConvo) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-4">
-        <h1 className="text-xl font-black text-white mb-4">Messages</h1>
+        <h1 className="text-xl font-bold text-white mb-4">Messages</h1>
 
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           <input
             type="text"
             placeholder="Search messages..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-zinc-800 text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-line text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
           />
         </div>
 
@@ -286,7 +286,7 @@ export default function MessagesPage() {
   return (
     <div className="max-w-2xl mx-auto flex flex-col h-[calc(100vh-8rem)]">
       {/* Thread header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-zinc-800">
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-line">
         <button
           onClick={() => setSelectedConvo(null)}
           className="text-zinc-400 hover:text-white transition-colors"
@@ -324,10 +324,10 @@ export default function MessagesPage() {
             >
               <div
                 className={cn(
-                  "px-3 py-2 rounded-2xl text-sm",
+                  "px-3 py-2 rounded-card text-sm",
                   isMe
                     ? "bg-brand-orange text-white rounded-br-md"
-                    : "bg-card text-zinc-200 border border-zinc-800 rounded-bl-md"
+                    : "bg-card text-zinc-200 border border-line rounded-bl-md"
                 )}
               >
                 {msg.content}
@@ -350,20 +350,20 @@ export default function MessagesPage() {
       </div>
 
       {/* Message input */}
-      <div className="px-4 py-3 border-t border-zinc-800">
+      <div className="px-4 py-3 border-t border-line">
         <ContentChecker content={newMessage} className="mb-1" />
 
         {/* AI Suggestion pills */}
         {aiSuggestions.length > 0 && (
           <div className="flex flex-col gap-1.5 mb-2">
-            <span className="text-[10px] text-zinc-500 font-medium flex items-center gap-1">
+            <span className="text-xs text-zinc-500 font-medium flex items-center gap-1">
               <Sparkles className="w-3 h-3" /> AI Suggestions — tap to use
             </span>
             {aiSuggestions.map((suggestion, i) => (
               <button
                 key={i}
                 onClick={() => handleSelectSuggestion(suggestion)}
-                className="text-left text-xs px-3 py-2 rounded-lg bg-zinc-800/60 border border-zinc-700/50 text-zinc-300 hover:bg-zinc-700/60 hover:border-brand-orange/30 transition-colors line-clamp-2"
+                className="text-left text-xs px-3 py-2 rounded-lg bg-zinc-800/60 border border-line-strong/50 text-zinc-300 hover:bg-zinc-700/60 hover:border-brand-orange/30 transition-colors line-clamp-2"
               >
                 {suggestion}
               </button>
@@ -377,7 +377,7 @@ export default function MessagesPage() {
               onClick={handleAiSuggest}
               disabled={suggestingReply || messages.length === 0}
               title="AI Suggest Reply"
-              className="w-10 h-10 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-400 hover:text-brand-orange hover:border-brand-orange/50 transition-colors disabled:opacity-50"
+              className="w-10 h-10 rounded-xl bg-zinc-800 border border-line-strong flex items-center justify-center text-zinc-400 hover:text-brand-orange hover:border-brand-orange/50 transition-colors disabled:opacity-50"
             >
               {suggestingReply ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -392,7 +392,7 @@ export default function MessagesPage() {
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
             placeholder="Type a message..."
-            className="flex-1 px-4 py-2.5 rounded-xl bg-card border border-zinc-800 text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+            className="flex-1 px-4 py-2.5 rounded-xl bg-card border border-line text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
           />
           <button
             onClick={handleSend}

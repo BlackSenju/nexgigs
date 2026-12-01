@@ -13,7 +13,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
       </header>
       <div className="mx-auto grid w-full max-w-7xl flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <aside className="relative m-6 hidden overflow-hidden rounded-2xl bg-card lg:block" aria-label="NexGigs in Milwaukee">
+        <aside className="relative m-6 hidden overflow-hidden rounded-card bg-card lg:block" aria-label="NexGigs in Milwaukee">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/media/milwaukee-public-market.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/10" />

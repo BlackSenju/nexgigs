@@ -38,11 +38,11 @@ export default function GuildDetailPage() {
 
       {/* Header */}
       <div className="flex items-start gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-brand-orange/10 flex items-center justify-center flex-shrink-0">
+        <div className="w-16 h-16 rounded-card bg-brand-orange/10 flex items-center justify-center flex-shrink-0">
           <Users className="w-8 h-8 text-brand-orange" />
         </div>
         <div>
-          <h1 className="text-2xl font-black text-white">{guild.name}</h1>
+          <h1 className="text-2xl font-bold text-white">{guild.name}</h1>
           <div className="flex items-center gap-3 mt-1 text-sm text-zinc-400">
             <span className="flex items-center gap-0.5 text-brand-orange">
               <Star className="w-4 h-4 fill-current" /> {guild.rating}
@@ -58,16 +58,16 @@ export default function GuildDetailPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3 mt-6">
-        <div className="p-3 rounded-xl bg-card border border-zinc-800 text-center">
-          <div className="text-lg font-black text-white">{guild.total_members}</div>
+        <div className="p-3 rounded-xl bg-card border border-line text-center">
+          <div className="text-lg font-bold text-white">{guild.total_members}</div>
           <div className="text-xs text-zinc-500">Members</div>
         </div>
-        <div className="p-3 rounded-xl bg-card border border-zinc-800 text-center">
-          <div className="text-lg font-black text-white">{guild.gigs_completed}</div>
+        <div className="p-3 rounded-xl bg-card border border-line text-center">
+          <div className="text-lg font-bold text-white">{guild.gigs_completed}</div>
           <div className="text-xs text-zinc-500">Gigs Done</div>
         </div>
-        <div className="p-3 rounded-xl bg-card border border-zinc-800 text-center">
-          <div className="text-lg font-black text-brand-orange">{guild.rating}</div>
+        <div className="p-3 rounded-xl bg-card border border-line text-center">
+          <div className="text-lg font-bold text-brand-orange">{guild.rating}</div>
           <div className="text-xs text-zinc-500">Avg Rating</div>
         </div>
       </div>
@@ -84,7 +84,7 @@ export default function GuildDetailPage() {
         <div className="space-y-2">
           {guild.members.map((member) => (
             <Link key={member.id} href={`/profile/${member.id}`}>
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-card border border-zinc-800 hover:border-zinc-600 transition-colors">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-card border border-line hover:border-zinc-600 transition-colors">
                 <div className="w-10 h-10 rounded-full bg-zinc-700 flex items-center justify-center">
                   <User className="w-5 h-5 text-zinc-400" />
                 </div>
@@ -94,7 +94,7 @@ export default function GuildDetailPage() {
                       {member.name}
                     </span>
                     {member.role === "Leader" && (
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-brand-orange/10 text-brand-orange">
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-surface-raised text-fg-muted">
                         Leader
                       </span>
                     )}

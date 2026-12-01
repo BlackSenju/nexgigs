@@ -29,8 +29,14 @@ export const LIMITS = {
   signupPerIp: { max: 10, windowSeconds: 60 * 60 },
   /** Sign-up attempts for one email address. */
   signupPerEmail: { max: 5, windowSeconds: 15 * 60 },
-  /** Sign-in attempts for one email address. */
-  loginPerEmail: { max: 5, windowSeconds: 15 * 60 },
+  /**
+   * Sign-in attempts for one email from one network address. This is the
+   * tight limit; tying it to the address means someone else guessing at an
+   * account can't use up its owner's attempts.
+   */
+  loginPerEmailAndIp: { max: 5, windowSeconds: 15 * 60 },
+  /** Backstop for guessing at one email from many addresses. Deliberately loose. */
+  loginPerEmail: { max: 30, windowSeconds: 15 * 60 },
   /** Sign-in attempts from one network address, across all emails. */
   loginPerIp: { max: 30, windowSeconds: 15 * 60 },
   /** Shop checkouts started by one account. */

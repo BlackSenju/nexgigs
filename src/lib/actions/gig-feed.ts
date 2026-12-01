@@ -71,8 +71,9 @@ const amount = (value: number | string | null) => {
 };
 
 /**
- * Open gigs for the feed. Exact gig coordinates are read here and never
- * returned: the visitor gets a distance band and an approximate map area.
+ * Open gigs for the feed. Exact gig coordinates are read here, snapped to an
+ * approximate area at once, and never returned or measured against: the
+ * visitor gets that area and a distance band to it.
  * The visitor's own location is coarsened, used for this request and dropped.
  */
 export async function searchGigs(raw: GigFeedInput = {}): Promise<GigFeedResult> {
@@ -127,15 +128,15 @@ export async function searchGigs(raw: GigFeedInput = {}): Promise<GigFeedResult>
   }
 
   const placed = rows.map((row) => {
-    const hasLocation = row.latitude !== null && row.longitude !== null
-      && Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude));
-    const miles = origin && hasLocation
-      ? milesBetween(origin, { latitude: Number(row.latitude), longitude: Number(row.longitude) })
-      : null;
-    return { row, miles, plan: plans.get(row.poster_id ?? "") ?? null, createdAt: row.created_at };
+    // Distance is measured to the snapped area, the same point the map shows.
+    // Measuring to the exact coordinates would let someone search from many
+    // places and work out the address from where the band changes.
+    const area = approximateArea(row.latitude, row.longitude);
+    const miles = origin && area ? milesBetween(origin, area) : null;
+    return { row, area, miles, plan: plans.get(row.poster_id ?? "") ?? null, createdAt: row.created_at };
   });
 
-  const items = sortGigs(placed, Boolean(input.nearest && origin)).map(({ row, miles }): GigFeedItem => {
+  const items = sortGigs(placed, Boolean(input.nearest && origin)).map(({ row, area, miles }): GigFeedItem => {
     const poster = Array.isArray(row.poster) ? row.poster[0] ?? null : row.poster;
     return {
       id: String(row.id),
@@ -158,7 +159,7 @@ export async function searchGigs(raw: GigFeedInput = {}): Promise<GigFeedResult>
       createdAt: row.created_at,
       applicationsCount: Number(row.applications_count ?? 0),
       distanceBand: distanceBand(miles),
-      area: approximateArea(row.latitude, row.longitude),
+      area,
     };
   });
 

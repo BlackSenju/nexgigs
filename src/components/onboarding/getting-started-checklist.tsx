@@ -123,7 +123,7 @@ export function GettingStartedChecklist({
           <Sparkles className="w-4 h-4 text-brand-orange" />
           <h3 className="text-sm font-bold text-white">Getting Started</h3>
         </div>
-        <p className="text-[11px] text-zinc-400 mb-3">
+        <p className="text-xs text-zinc-400 mb-3">
           {allDone
             ? "You've completed all the basics!"
             : `Complete these ${totalRequired} steps to get the most out of NexGigs`}
@@ -132,10 +132,10 @@ export function GettingStartedChecklist({
         {/* Progress bar */}
         <div className="mb-4">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
               Progress
             </span>
-            <span className="text-[10px] font-bold text-brand-orange">
+            <span className="text-xs font-bold text-brand-orange">
               {completedCount}/{totalRequired} · {percentComplete}%
             </span>
           </div>
@@ -157,7 +157,7 @@ export function GettingStartedChecklist({
             <button
               type="button"
               onClick={handleDismiss}
-              className="mt-1.5 text-[11px] text-zinc-400 hover:text-white transition-colors"
+              className="mt-1.5 text-xs text-zinc-400 hover:text-white transition-colors"
             >
               Dismiss checklist
             </button>
@@ -173,8 +173,8 @@ export function GettingStartedChecklist({
 
         {/* Optional items */}
         {optionalItems.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-zinc-800">
-            <p className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">
+          <div className="mt-3 pt-3 border-t border-line">
+            <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">
               Optional
             </p>
             <ul className="space-y-1.5">
@@ -195,7 +195,7 @@ function ChecklistRow({ item }: { item: ChecklistItem }) {
       className={`flex items-center gap-3 p-2.5 rounded-lg border transition-colors ${
         item.done
           ? "bg-green-500/5 border-green-500/20"
-          : "bg-zinc-800/40 border-zinc-800 hover:border-brand-orange/30"
+          : "bg-zinc-800/40 border-line hover:border-brand-orange/30"
       }`}
     >
       <div className="flex-shrink-0">
@@ -221,7 +221,7 @@ function ChecklistRow({ item }: { item: ChecklistItem }) {
             </span>
           )}
         </div>
-        <p className="text-[10px] text-zinc-500 truncate">{item.description}</p>
+        <p className="text-xs text-zinc-500 truncate">{item.description}</p>
       </div>
       {!item.done && (
         <ArrowRight className="w-4 h-4 text-zinc-600 flex-shrink-0" />

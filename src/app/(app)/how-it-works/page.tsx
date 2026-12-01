@@ -45,17 +45,17 @@ export default function HowItWorksPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-4">
       <BackButton fallbackHref="/dashboard" />
-      <h1 className="text-2xl font-black text-white mb-1">How NexGigs Works</h1>
+      <h1 className="text-2xl font-bold text-white mb-1">How NexGigs Works</h1>
       <p className="text-sm text-zinc-400 mb-6">Everything you need to know to get started.</p>
 
       {/* For Giggers */}
       <div className="mb-8">
-        <h2 className="text-lg font-black text-brand-orange mb-4">For Giggers (Earn Money)</h2>
+        <h2 className="text-lg font-bold text-brand-orange mb-4">For Giggers (Earn Money)</h2>
         <div className="space-y-3">
           {FOR_GIGGERS.map((item) => (
-            <div key={item.step} className="flex gap-3 p-3 rounded-xl bg-card border border-zinc-800">
+            <div key={item.step} className="flex gap-3 p-3 rounded-xl bg-card border border-line">
               <div className="w-10 h-10 rounded-full bg-brand-orange/10 flex items-center justify-center flex-shrink-0">
-                <span className="text-sm font-black text-brand-orange">{item.step}</span>
+                <span className="text-sm font-bold text-brand-orange">{item.step}</span>
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">{item.title}</h3>
@@ -69,12 +69,12 @@ export default function HowItWorksPage() {
 
       {/* For Posters */}
       <div className="mb-8">
-        <h2 className="text-lg font-black text-brand-orange mb-4">For Posters (Hire Help)</h2>
+        <h2 className="text-lg font-bold text-brand-orange mb-4">For Posters (Hire Help)</h2>
         <div className="space-y-3">
           {FOR_POSTERS.map((item) => (
-            <div key={item.step} className="flex gap-3 p-3 rounded-xl bg-card border border-zinc-800">
+            <div key={item.step} className="flex gap-3 p-3 rounded-xl bg-card border border-line">
               <div className="w-10 h-10 rounded-full bg-brand-orange/10 flex items-center justify-center flex-shrink-0">
-                <span className="text-sm font-black text-brand-orange">{item.step}</span>
+                <span className="text-sm font-bold text-brand-orange">{item.step}</span>
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">{item.title}</h3>
@@ -88,10 +88,10 @@ export default function HowItWorksPage() {
 
       {/* Features Explained */}
       <div className="mb-8">
-        <h2 className="text-lg font-black text-white mb-4">Features Explained</h2>
+        <h2 className="text-lg font-bold text-white mb-4">Features Explained</h2>
         <div className="space-y-2">
           {FEATURES_EXPLAINED.map((f) => (
-            <div key={f.name} className="flex gap-3 p-3 rounded-xl bg-card border border-zinc-800">
+            <div key={f.name} className="flex gap-3 p-3 rounded-xl bg-card border border-line">
               <f.icon className="w-5 h-5 text-brand-orange flex-shrink-0 mt-0.5" />
               <div>
                 <h3 className="text-sm font-bold text-white">{f.name}</h3>
@@ -103,8 +103,8 @@ export default function HowItWorksPage() {
       </div>
 
       {/* Safety */}
-      <div className="mb-8 p-4 rounded-xl bg-card border border-zinc-800">
-        <h2 className="text-lg font-black text-white mb-3">Staying Safe on NexGigs</h2>
+      <div className="mb-8 p-4 rounded-xl bg-card border border-line">
+        <h2 className="text-lg font-bold text-white mb-3">Staying Safe on NexGigs</h2>
         <ul className="text-xs text-zinc-400 space-y-2 leading-relaxed">
           <li><strong className="text-white">Always use in-app messaging</strong> until you are comfortable sharing contact info.</li>
           <li><strong className="text-white">Use NexGigs for gig payments.</strong> Stripe processes card payments booked through the app.</li>
@@ -117,16 +117,16 @@ export default function HowItWorksPage() {
 
       {/* Quick Links */}
       <div className="grid grid-cols-2 gap-2">
-        <Link href="/privacy" className="p-3 rounded-xl bg-card border border-zinc-800 text-center hover:border-zinc-600 transition-colors">
+        <Link href="/privacy" className="p-3 rounded-xl bg-card border border-line text-center hover:border-zinc-600 transition-colors">
           <span className="text-xs text-zinc-400">Privacy Policy</span>
         </Link>
-        <Link href="/terms" className="p-3 rounded-xl bg-card border border-zinc-800 text-center hover:border-zinc-600 transition-colors">
+        <Link href="/terms" className="p-3 rounded-xl bg-card border border-line text-center hover:border-zinc-600 transition-colors">
           <span className="text-xs text-zinc-400">Terms of Service</span>
         </Link>
-        <Link href="/safety" className="p-3 rounded-xl bg-card border border-zinc-800 text-center hover:border-zinc-600 transition-colors">
+        <Link href="/safety" className="p-3 rounded-xl bg-card border border-line text-center hover:border-zinc-600 transition-colors">
           <span className="text-xs text-zinc-400">Safety Center</span>
         </Link>
-        <Link href="/ghost-wall" className="p-3 rounded-xl bg-card border border-zinc-800 text-center hover:border-zinc-600 transition-colors">
+        <Link href="/ghost-wall" className="p-3 rounded-xl bg-card border border-line text-center hover:border-zinc-600 transition-colors">
           <span className="text-xs text-zinc-400">Ghost Wall</span>
         </Link>
       </div>

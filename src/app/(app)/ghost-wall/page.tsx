@@ -111,7 +111,7 @@ export default function GhostWallPage() {
       {/* Header */}
       <div className="flex items-center gap-3 mb-2">
         <Ghost className="w-6 h-6 text-brand-red" />
-        <h1 className="text-xl font-black text-white">Ghost Wall of Shame</h1>
+        <h1 className="text-xl font-bold text-white">Ghost Wall of Shame</h1>
       </div>
       <p className="text-sm text-zinc-400 mb-6">
         Users with 3+ ghost reports in the last 90 days appear here.
@@ -144,7 +144,7 @@ export default function GhostWallPage() {
 
       {/* Empty state */}
       {!loading && !error && ghosts.length === 0 && (
-        <div className="p-6 rounded-xl bg-card border border-zinc-800 text-center">
+        <div className="p-6 rounded-xl bg-card border border-line text-center">
           <Ghost className="w-8 h-8 text-zinc-600 mx-auto mb-2" />
           <p className="text-sm text-zinc-400">
             No ghosts on the wall — the community is strong!
@@ -193,7 +193,7 @@ export default function GhostWallPage() {
       )}
 
       {/* Report CTA */}
-      <div className="mt-8 p-4 rounded-xl bg-card border border-zinc-800 text-center">
+      <div className="mt-8 p-4 rounded-xl bg-card border border-line text-center">
         <Flag className="w-6 h-6 text-zinc-500 mx-auto" />
         <p className="mt-2 text-sm text-zinc-400">
           Been ghosted? Report it from your job details page after the incident.

@@ -95,7 +95,7 @@ export function LocationPicker({
 
   if (!token) {
     return (
-      <div className="w-full h-48 rounded-xl bg-card border border-zinc-800 flex items-center justify-center">
+      <div className="w-full h-48 rounded-xl bg-card border border-line flex items-center justify-center">
         <p className="text-sm text-zinc-500">Map requires NEXT_PUBLIC_MAPBOX_TOKEN</p>
       </div>
     );
@@ -105,7 +105,7 @@ export function LocationPicker({
     <div className="space-y-2">
       <div
         ref={mapContainer}
-        className="w-full h-48 rounded-xl overflow-hidden border border-zinc-800"
+        className="w-full h-48 rounded-xl overflow-hidden border border-line"
       />
       <div className="flex items-center gap-2 text-xs text-zinc-500">
         {loading ? (

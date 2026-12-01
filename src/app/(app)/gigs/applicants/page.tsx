@@ -18,6 +18,7 @@ import {
   DollarSign,
   Loader2,
 } from "lucide-react";
+import { Notice } from "@/components/ui/notice";
 
 type FilterStatus = "all" | "pending" | "accepted" | "rejected";
 
@@ -85,6 +86,7 @@ function ApplicantManagementPageInner() {
 
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterStatus>("all");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [filteredJobTitle, setFilteredJobTitle] = useState<string | null>(null);
@@ -166,9 +168,10 @@ function ApplicantManagementPageInner() {
 
   async function handleAccept(applicationId: string, jobId: string) {
     setActionLoading(applicationId);
+    setNotice(null);
     const result = await acceptApplication(applicationId, jobId);
     if (result.error) {
-      alert(`Failed to accept: ${result.error}`);
+      setNotice(`This applicant wasn't accepted. ${result.error}`);
       setActionLoading(null);
       return;
     }
@@ -186,9 +189,10 @@ function ApplicantManagementPageInner() {
 
   async function handleReject(applicationId: string) {
     setActionLoading(applicationId);
+    setNotice(null);
     const result = await rejectApplication(applicationId);
     if (result.error) {
-      alert(`Failed to reject: ${result.error}`);
+      setNotice(`This applicant wasn't declined. ${result.error}`);
       setActionLoading(null);
       return;
     }
@@ -235,9 +239,10 @@ function ApplicantManagementPageInner() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-4">
       <BackButton fallbackHref="/dashboard" />
+      {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
 
       {/* Header */}
-      <h1 className="text-2xl font-black text-white">
+      <h1 className="text-2xl font-bold text-white">
         {filteredJobTitle ? "Applicants" : "Applicant Management"}
       </h1>
       <p className="text-sm text-zinc-400 mt-1">
@@ -248,30 +253,30 @@ function ApplicantManagementPageInner() {
 
       {/* Stats Row */}
       <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-4 rounded-xl bg-card border border-zinc-800">
+        <div className="p-4 rounded-xl bg-card border border-line">
           <Users className="w-5 h-5 text-brand-orange" />
-          <div className="mt-2 text-2xl font-black text-white">
+          <div className="mt-2 text-2xl font-bold text-white">
             {stats.total}
           </div>
           <div className="text-xs text-zinc-400">Total Applications</div>
         </div>
-        <div className="p-4 rounded-xl bg-card border border-zinc-800">
+        <div className="p-4 rounded-xl bg-card border border-line">
           <Clock className="w-5 h-5 text-yellow-400" />
-          <div className="mt-2 text-2xl font-black text-white">
+          <div className="mt-2 text-2xl font-bold text-white">
             {stats.pending}
           </div>
           <div className="text-xs text-zinc-400">Pending</div>
         </div>
-        <div className="p-4 rounded-xl bg-card border border-zinc-800">
+        <div className="p-4 rounded-xl bg-card border border-line">
           <CheckCircle className="w-5 h-5 text-green-400" />
-          <div className="mt-2 text-2xl font-black text-white">
+          <div className="mt-2 text-2xl font-bold text-white">
             {stats.accepted}
           </div>
           <div className="text-xs text-zinc-400">Accepted</div>
         </div>
-        <div className="p-4 rounded-xl bg-card border border-zinc-800">
+        <div className="p-4 rounded-xl bg-card border border-line">
           <XCircle className="w-5 h-5 text-red-400" />
-          <div className="mt-2 text-2xl font-black text-white">
+          <div className="mt-2 text-2xl font-bold text-white">
             {stats.rejected}
           </div>
           <div className="text-xs text-zinc-400">Rejected</div>
@@ -288,7 +293,7 @@ function ApplicantManagementPageInner() {
               "px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors",
               filter === tab.value
                 ? "bg-brand-orange text-white"
-                : "bg-card text-zinc-400 border border-zinc-800 hover:text-white"
+                : "bg-card text-zinc-400 border border-line hover:text-white"
             )}
           >
             {tab.label} ({tab.count})
@@ -312,7 +317,7 @@ function ApplicantManagementPageInner() {
         {filtered.map((app) => (
           <div
             key={app.id}
-            className="p-4 rounded-xl bg-card border border-zinc-800"
+            className="p-4 rounded-xl bg-card border border-line"
           >
             <div className="flex items-start gap-3">
               {/* Avatar */}

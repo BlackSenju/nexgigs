@@ -60,7 +60,7 @@ export function WelcomeModal({ firstName }: WelcomeModalProps) {
       aria-modal="true"
       aria-labelledby="welcome-modal-title"
     >
-      <div className="relative w-full max-w-md rounded-2xl bg-gradient-to-br from-zinc-900 via-zinc-900 to-black border border-brand-orange/30 shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-md rounded-card bg-gradient-to-br from-zinc-900 via-zinc-900 to-black border border-brand-orange/30 shadow-2xl overflow-hidden">
         {/* Decorative gradient glow */}
         <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-brand-orange/10 via-transparent to-transparent" />
 
@@ -78,13 +78,13 @@ export function WelcomeModal({ firstName }: WelcomeModalProps) {
           {/* Header */}
           <div className="flex items-center gap-2 mb-1">
             <Sparkles className="w-5 h-5 text-brand-orange" />
-            <span className="text-[11px] uppercase tracking-wider text-brand-orange font-bold">
+            <span className="text-xs uppercase tracking-wider text-brand-orange font-bold">
               Welcome aboard
             </span>
           </div>
           <h2
             id="welcome-modal-title"
-            className="text-2xl font-black text-white leading-tight"
+            className="text-2xl font-bold text-white leading-tight"
           >
             Welcome to NexGigs, {firstName}! <span aria-hidden="true">👋</span>
           </h2>
@@ -117,7 +117,7 @@ export function WelcomeModal({ firstName }: WelcomeModalProps) {
 
           {/* Business note */}
           <div className="mt-5 p-3 rounded-lg bg-green-500/5 border border-green-500/20">
-            <p className="text-[11px] text-zinc-400 leading-relaxed">
+            <p className="text-xs text-zinc-400 leading-relaxed">
               <span className="text-green-400 font-semibold">
                 Representing a business?
               </span>{" "}
@@ -139,7 +139,7 @@ export function WelcomeModal({ firstName }: WelcomeModalProps) {
             <button
               type="button"
               onClick={handleTour}
-              className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white text-sm font-semibold transition-colors"
+              className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-line-strong text-white text-sm font-semibold transition-colors"
             >
               Take a Tour
             </button>
@@ -166,7 +166,7 @@ type FeatureRowProps = {
 
 function FeatureRow({ icon, emoji, title, description }: FeatureRowProps) {
   return (
-    <div className="flex items-center gap-3 p-3 rounded-lg bg-zinc-800/40 border border-zinc-800">
+    <div className="flex items-center gap-3 p-3 rounded-lg bg-zinc-800/40 border border-line">
       <div className="w-9 h-9 rounded-lg bg-brand-orange/10 flex items-center justify-center flex-shrink-0">
         <span className="text-base" aria-hidden="true">
           {emoji}
@@ -177,7 +177,7 @@ function FeatureRow({ icon, emoji, title, description }: FeatureRowProps) {
           {icon}
           <h3 className="text-sm font-bold text-white truncate">{title}</h3>
         </div>
-        <p className="text-[11px] text-zinc-400 truncate">{description}</p>
+        <p className="text-xs text-zinc-400 truncate">{description}</p>
       </div>
     </div>
   );

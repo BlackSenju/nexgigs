@@ -50,7 +50,7 @@ export function StateSelect({ value, onChange, label, error, id }: StateSelectPr
           onClick={() => setOpen(!open)}
           className={cn(
             "w-full flex items-center justify-between rounded-lg border bg-card px-4 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-orange/50",
-            error ? "border-brand-red" : "border-zinc-700 focus:border-brand-orange",
+            error ? "border-brand-red" : "border-line-strong focus:border-brand-orange",
             selected ? "text-white" : "text-zinc-500"
           )}
         >
@@ -59,8 +59,8 @@ export function StateSelect({ value, onChange, label, error, id }: StateSelectPr
         </button>
 
         {open && (
-          <div className="absolute z-50 mt-1 w-full rounded-xl border border-zinc-700 bg-card shadow-xl max-h-60 overflow-hidden">
-            <div className="p-2 border-b border-zinc-800">
+          <div className="absolute z-50 mt-1 w-full rounded-xl border border-line-strong bg-card shadow-xl max-h-60 overflow-hidden">
+            <div className="p-2 border-b border-line">
               <div className="relative">
                 <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
                 <input
@@ -69,7 +69,7 @@ export function StateSelect({ value, onChange, label, error, id }: StateSelectPr
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search states..."
                   autoFocus
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-background border border-zinc-700 text-white text-xs focus:outline-none focus:border-brand-orange"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-background border border-line-strong text-white text-xs focus:outline-none focus:border-brand-orange"
                 />
               </div>
             </div>

@@ -118,7 +118,7 @@ export function EarningsTracker() {
   const hitGoal = current >= goal;
 
   return (
-    <div className="p-4 rounded-xl bg-card border border-zinc-800">
+    <div className="p-4 rounded-xl bg-card border border-line">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
           <Target className="w-4 h-4 text-brand-orange" />
@@ -130,7 +130,7 @@ export function EarningsTracker() {
               key={p}
               onClick={() => setPeriod(p)}
               className={cn(
-                "px-2 py-0.5 rounded text-[10px] font-medium transition-colors",
+                "px-2 py-0.5 rounded text-xs font-medium transition-colors",
                 period === p
                   ? "bg-brand-orange text-white"
                   : "text-zinc-500 hover:text-white"
@@ -177,7 +177,7 @@ export function EarningsTracker() {
           </>
         )}
         {streak > 1 && (
-          <span className="ml-auto text-[10px] text-orange-400 flex items-center gap-0.5">
+          <span className="ml-auto text-xs text-orange-400 flex items-center gap-0.5">
             <Flame className="w-3 h-3" /> {streak}-day streak
           </span>
         )}
@@ -186,8 +186,8 @@ export function EarningsTracker() {
       {/* Upgrade prompt for free users */}
       {isFree && (
         <Link href="/subscription">
-          <div className="mt-2 pt-2 border-t border-zinc-800 text-center">
-            <span className="text-[10px] text-zinc-500 hover:text-brand-orange transition-colors">
+          <div className="mt-2 pt-2 border-t border-line text-center">
+            <span className="text-xs text-zinc-500 hover:text-brand-orange transition-colors">
               Upgrade to Pro to set custom goals &rarr;
             </span>
           </div>

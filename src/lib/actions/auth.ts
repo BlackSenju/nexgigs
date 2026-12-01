@@ -257,9 +257,12 @@ export async function login(input: LoginInput) {
   }
 
   // Limited per email and per network address, counted across all servers.
+  const address = clientAddress(headers());
   const loginAllowed = await withinLimits([
+    // Unknown address: fall back to the email alone rather than skip the tight limit.
+    ["loginPerEmailAndIp", address === "unknown" ? parsed.data.email : `${parsed.data.email}|${address}`],
     ["loginPerEmail", parsed.data.email],
-    ["loginPerIp", clientAddress(headers())],
+    ["loginPerIp", address],
   ]);
   if (!loginAllowed) {
     await logAuditEvent(null, "auth.failed_login", "user", undefined, {

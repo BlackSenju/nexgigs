@@ -120,7 +120,7 @@ export default function BusinessSetupPage() {
 
       <div className="flex items-center gap-3 mb-1">
         <Building2 className="w-6 h-6 text-brand-orange" />
-        <h1 className="text-xl font-black text-white">Company Profile Setup</h1>
+        <h1 className="text-xl font-bold text-white">Company Profile Setup</h1>
       </div>
       <p className="text-sm text-zinc-400 mb-6">
         Set up your business profile so giggers know who they are working with.
@@ -150,7 +150,7 @@ export default function BusinessSetupPage() {
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
             placeholder="Your company name"
-            className="w-full px-3 py-2.5 rounded-lg bg-card border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-white placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors"
           />
         </div>
 
@@ -162,7 +162,7 @@ export default function BusinessSetupPage() {
           <select
             value={businessType}
             onChange={(e) => setBusinessType(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-lg bg-card border border-zinc-700 text-white focus:outline-none focus:border-brand-orange transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-white focus:outline-none focus:border-brand-orange transition-colors"
           >
             <option value="" disabled>
               Select business type
@@ -186,7 +186,7 @@ export default function BusinessSetupPage() {
             placeholder="Tell giggers about your business..."
             rows={4}
             maxLength={500}
-            className="w-full px-3 py-2.5 rounded-lg bg-card border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors resize-none"
+            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-white placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors resize-none"
           />
           <p className="text-xs text-zinc-500 mt-1">{description.length}/500</p>
         </div>
@@ -202,7 +202,7 @@ export default function BusinessSetupPage() {
             value={website}
             onChange={(e) => setWebsite(e.target.value)}
             placeholder="https://yourcompany.com"
-            className="w-full px-3 py-2.5 rounded-lg bg-card border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-white placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors"
           />
         </div>
 
@@ -221,8 +221,8 @@ export default function BusinessSetupPage() {
                 className={cn(
                   "px-3 py-2 rounded-lg border text-sm font-medium transition-colors",
                   teamSize === s.value
-                    ? "border-brand-orange bg-brand-orange/10 text-brand-orange"
-                    : "border-zinc-700 bg-card text-zinc-400 hover:border-zinc-600"
+                    ? "border-brand-orange bg-surface-raised text-fg-muted"
+                    : "border-line-strong bg-card text-zinc-400 hover:border-zinc-600"
                 )}
               >
                 {s.label}
@@ -249,8 +249,8 @@ export default function BusinessSetupPage() {
                 className={cn(
                   "px-3 py-1.5 rounded-full border text-xs font-medium transition-colors",
                   hiringCategories.includes(cat.slug)
-                    ? "border-brand-orange bg-brand-orange/10 text-brand-orange"
-                    : "border-zinc-700 bg-card text-zinc-400 hover:border-zinc-600"
+                    ? "border-brand-orange bg-surface-raised text-fg-muted"
+                    : "border-line-strong bg-card text-zinc-400 hover:border-zinc-600"
                 )}
               >
                 {cat.name}
@@ -267,7 +267,7 @@ export default function BusinessSetupPage() {
           <button
             type="button"
             disabled
-            className="w-full p-6 rounded-lg border border-dashed border-zinc-700 bg-card flex flex-col items-center gap-2 opacity-60 cursor-not-allowed"
+            className="w-full p-6 rounded-lg border border-dashed border-line-strong bg-card flex flex-col items-center gap-2 opacity-60 cursor-not-allowed"
           >
             <ImagePlus className="w-8 h-8 text-zinc-500" />
             <span className="text-sm text-zinc-500">Coming Soon</span>

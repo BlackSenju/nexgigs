@@ -156,7 +156,7 @@ export default function RewardsPage() {
   return (
     <div className="max-w-lg mx-auto px-4 py-4">
       <BackButton fallbackHref="/profile/me" />
-      <h1 className="text-xl font-black text-white mb-1">XP Rewards</h1>
+      <h1 className="text-xl font-bold text-white mb-1">XP Rewards</h1>
       <p className="text-sm text-zinc-400 mb-4">
         Spend your XP on rewards, boosts, and perks
       </p>
@@ -179,7 +179,7 @@ export default function RewardsPage() {
         <div className="flex items-center justify-between">
           <div>
             <div className="text-sm text-zinc-400">Your XP Balance</div>
-            <div className="text-3xl font-black text-brand-orange">{userXp.toLocaleString()}</div>
+            <div className="text-3xl font-bold text-brand-orange">{userXp.toLocaleString()}</div>
           </div>
           <div className="text-right">
             <div className="text-sm text-zinc-400">Level {userLevel}</div>
@@ -208,7 +208,7 @@ export default function RewardsPage() {
       {/* Confirmation Dialog */}
       {confirmReward && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl p-6 max-w-sm w-full">
+          <div className="bg-zinc-900 border border-line-strong rounded-card p-6 max-w-sm w-full">
             <h2 className="text-lg font-bold text-white mb-2">Confirm Redemption</h2>
             <p className="text-sm text-zinc-400 mb-4">
               Spend <span className="text-brand-orange font-bold">{confirmReward.xpCost.toLocaleString()} XP</span> on{" "}
@@ -247,7 +247,7 @@ export default function RewardsPage() {
               "px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors",
               activeTab === tab
                 ? "bg-brand-orange text-white"
-                : "bg-card text-zinc-400 border border-zinc-700 hover:text-white"
+                : "bg-card text-zinc-400 border border-line-strong hover:text-white"
             )}
           >
             {tab}
@@ -269,12 +269,12 @@ export default function RewardsPage() {
               className={cn(
                 "p-4 rounded-xl border transition-colors",
                 reward.comingSoon
-                  ? "bg-card/50 border-zinc-800 opacity-60"
+                  ? "bg-card/50 border-line opacity-60"
                   : isOwned
                   ? "bg-card/50 border-green-800/40"
                   : canAfford
                   ? "bg-card border-brand-orange/30 hover:border-brand-orange/50"
-                  : "bg-card border-zinc-800"
+                  : "bg-card border-line"
               )}
             >
               <div className="flex items-start gap-3">
@@ -297,10 +297,10 @@ export default function RewardsPage() {
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-white">{reward.name}</h3>
                     {reward.comingSoon && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-500">Coming Soon</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-500">Coming Soon</span>
                     )}
                     {isOwned && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-900/40 text-green-400">Owned</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-green-900/40 text-green-400">Owned</span>
                     )}
                   </div>
                   <p className="text-xs text-zinc-400 mt-0.5">{reward.description}</p>

@@ -168,10 +168,10 @@ export default function BusinessProfilePage() {
       <BackButton fallbackHref="/jobs" />
 
       {/* Header */}
-      <div className="p-5 rounded-xl border border-zinc-800 bg-card mb-4">
+      <div className="p-5 rounded-xl border border-line bg-card mb-4">
         <div className="flex items-start gap-4">
           {/* Logo placeholder */}
-          <div className="w-16 h-16 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center flex-shrink-0">
+          <div className="w-16 h-16 rounded-xl bg-zinc-800 border border-line-strong flex items-center justify-center flex-shrink-0">
             {profile.business_logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -186,7 +186,7 @@ export default function BusinessProfilePage() {
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-white truncate">
+              <h1 className="text-xl font-bold text-white truncate">
                 {displayName}
               </h1>
               {profile.business_verified && (
@@ -233,7 +233,7 @@ export default function BusinessProfilePage() {
 
       {/* Hiring Categories */}
       {categoryNames.length > 0 && (
-        <div className="p-4 rounded-xl border border-zinc-800 bg-card mb-4">
+        <div className="p-4 rounded-xl border border-line bg-card mb-4">
           <h2 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
             <Briefcase className="w-4 h-4 text-brand-orange" />
             Hiring For
@@ -259,7 +259,7 @@ export default function BusinessProfilePage() {
         </h2>
 
         {jobs.length === 0 ? (
-          <div className="p-6 rounded-xl border border-zinc-800 bg-card text-center">
+          <div className="p-6 rounded-xl border border-line bg-card text-center">
             <p className="text-sm text-zinc-500">No active listings right now.</p>
           </div>
         ) : (
@@ -268,7 +268,7 @@ export default function BusinessProfilePage() {
               <Link
                 key={job.id}
                 href={`/jobs/${job.id}`}
-                className="block p-4 rounded-xl border border-zinc-800 bg-card hover:border-zinc-700 transition-colors"
+                className="block p-4 rounded-xl border border-line bg-card hover:border-line-strong transition-colors"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -277,7 +277,7 @@ export default function BusinessProfilePage() {
                         {job.title}
                       </h3>
                       {job.is_urgent && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-900/40 text-red-400 border border-red-800/50">
+                        <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-red-900/40 text-red-400 border border-red-800/50">
                           URGENT
                         </span>
                       )}
@@ -319,7 +319,7 @@ export default function BusinessProfilePage() {
       </div>
 
       {/* Reviews Placeholder */}
-      <div className="mt-4 p-5 rounded-xl border border-zinc-800 bg-card">
+      <div className="mt-4 p-5 rounded-xl border border-line bg-card">
         <h2 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
           <Star className="w-4 h-4 text-brand-orange" />
           Reviews

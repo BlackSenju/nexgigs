@@ -4,7 +4,7 @@ export default function TermsPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-4">
       <BackButton fallbackHref="/" />
-      <h1 className="text-2xl font-black text-white mb-6">Terms of Service</h1>
+      <h1 className="text-2xl font-bold text-white mb-6">Terms of Service</h1>
       <div className="space-y-4 text-zinc-300 text-sm leading-relaxed">
         <p className="text-zinc-400">Last updated: April 8, 2026</p>
 
@@ -73,7 +73,7 @@ export default function TermsPage() {
         <h2 className="text-lg font-bold text-white mt-6">14. Contact</h2>
         <p>For questions about these terms, contact us at <strong className="text-brand-orange">dev@nexgigs.com</strong>.</p>
 
-        <p className="text-zinc-500 mt-8 pt-4 border-t border-zinc-800">NexGigs. Milwaukee, WI.</p>
+        <p className="text-zinc-500 mt-8 pt-4 border-t border-line">NexGigs. Milwaukee, WI.</p>
       </div>
     </div>
   );

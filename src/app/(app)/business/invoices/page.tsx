@@ -234,7 +234,7 @@ export default function InvoicesPage() {
         <BackButton fallbackHref="/dashboard" />
         <div className="text-center py-16">
           <Lock className="w-10 h-10 text-zinc-600 mx-auto" />
-          <h1 className="mt-4 text-xl font-black text-white">
+          <h1 className="mt-4 text-xl font-bold text-white">
             Invoice Generation
           </h1>
           <p className="mt-2 text-sm text-zinc-400 max-w-md mx-auto">
@@ -256,7 +256,7 @@ export default function InvoicesPage() {
       <BackButton fallbackHref="/dashboard" />
 
       <div className="flex items-center justify-between mb-1">
-        <h1 className="text-xl font-black text-white flex items-center gap-2">
+        <h1 className="text-xl font-bold text-white flex items-center gap-2">
           <FileText className="w-5 h-5 text-brand-orange" />
           Invoices
         </h1>
@@ -284,7 +284,7 @@ export default function InvoicesPage() {
           placeholder="Search by job title or gigger name..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-9 pr-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+          className="w-full pl-9 pr-4 py-2 rounded-lg bg-zinc-900 border border-line text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
         />
       </div>
 
@@ -309,7 +309,7 @@ export default function InvoicesPage() {
                   "w-full text-left p-4 rounded-xl border transition-colors",
                   selectedId === j.id
                     ? "border-brand-orange bg-brand-orange/5"
-                    : "border-zinc-800 bg-card hover:border-zinc-700"
+                    : "border-line bg-card hover:border-line-strong"
                 )}
               >
                 <div className="flex items-center justify-between">
@@ -340,7 +340,7 @@ export default function InvoicesPage() {
       {/* Invoice Detail Modal */}
       {selectedId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 print:static print:bg-transparent print:p-0">
-          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-zinc-900 border border-zinc-800 p-6 print:max-w-none print:max-h-none print:rounded-none print:border-none print:bg-white print:text-black">
+          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-card bg-zinc-900 border border-line p-6 print:max-w-none print:max-h-none print:rounded-none print:border-none print:bg-white print:text-black">
             {/* Close button (hidden in print) */}
             <button
               onClick={() => {
@@ -361,7 +361,7 @@ export default function InvoicesPage() {
                 {/* Invoice Header */}
                 <div className="flex items-center justify-between mb-6">
                   <div>
-                    <h2 className="text-2xl font-black text-white print:text-black">
+                    <h2 className="text-2xl font-bold text-white print:text-black">
                       INVOICE
                     </h2>
                     <p className="text-sm text-zinc-400 print:text-gray-500">
@@ -440,12 +440,12 @@ export default function InvoicesPage() {
                       )}
                     </span>
                   </div>
-                  <div className="border-t border-zinc-700 pt-2 print:border-gray-300">
+                  <div className="border-t border-line-strong pt-2 print:border-gray-300">
                     <div className="flex justify-between text-sm">
                       <span className="text-white font-bold print:text-black">
                         Net Amount
                       </span>
-                      <span className="text-brand-orange font-black text-lg print:text-green-700">
+                      <span className="text-brand-orange font-bold text-lg print:text-green-700">
                         {formatCurrency(
                           Number(invoiceDetail.agreed_price) *
                             (1 - feePercent(tier) / 100)

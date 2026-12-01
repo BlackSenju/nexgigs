@@ -167,7 +167,7 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Top bar */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800 bg-black/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-black/95 backdrop-blur">
         <div className="max-w-screen-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Sparkles className="w-5 h-5 text-brand-orange shrink-0" />
@@ -374,8 +374,8 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
         </div>
 
         {/* Preview pane */}
-        <div className="hidden lg:block border-l border-zinc-800 bg-zinc-950 lg:max-h-[calc(100vh-65px)] lg:sticky lg:top-[65px]">
-          <div className="px-4 py-2 text-xs text-zinc-500 flex items-center justify-between border-b border-zinc-800/50">
+        <div className="hidden lg:block border-l border-line bg-zinc-950 lg:max-h-[calc(100vh-65px)] lg:sticky lg:top-[65px]">
+          <div className="px-4 py-2 text-xs text-zinc-500 flex items-center justify-between border-b border-line/50">
             <span>Preview</span>
             {!isPublished && (
               <span className="text-zinc-600">

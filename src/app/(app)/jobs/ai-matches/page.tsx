@@ -120,10 +120,10 @@ export default function AIMatchesPage() {
       <div className="max-w-2xl mx-auto px-4 py-4">
         <BackButton fallbackHref="/jobs" />
         <div className="mt-8 text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-brand-orange/10 mb-4">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-card bg-brand-orange/10 mb-4">
             <Lock className="w-8 h-8 text-brand-orange" />
           </div>
-          <h1 className="text-xl font-black text-white mb-2">
+          <h1 className="text-xl font-bold text-white mb-2">
             AI Job Matching
           </h1>
           <p className="text-sm text-zinc-400 mb-6 max-w-sm mx-auto">
@@ -148,7 +148,7 @@ export default function AIMatchesPage() {
       {/* Header */}
       <div className="flex items-center justify-between mt-2">
         <div>
-          <h1 className="text-xl font-black text-white flex items-center gap-2">
+          <h1 className="text-xl font-bold text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-brand-orange" />
             AI Job Matches
           </h1>
@@ -176,7 +176,7 @@ export default function AIMatchesPage() {
             {skills.map((skill) => (
               <span
                 key={skill}
-                className="px-2.5 py-1 text-xs font-medium rounded-full bg-brand-orange/10 text-brand-orange border border-brand-orange/20"
+                className="px-2.5 py-1 text-xs font-medium rounded-full bg-surface-raised text-fg-muted border border-brand-orange/20"
               >
                 {skill}
               </span>
@@ -240,7 +240,7 @@ export default function AIMatchesPage() {
                     "p-4 rounded-xl border bg-card hover:border-brand-orange/50 transition-colors cursor-pointer",
                     index < 3
                       ? "border-brand-orange/30"
-                      : "border-zinc-800"
+                      : "border-line"
                   )}
                 >
                   {/* Top row: title + score */}
@@ -262,7 +262,7 @@ export default function AIMatchesPage() {
                       </div>
                     </div>
                     {index < 3 && (
-                      <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-orange/10 text-brand-orange border border-brand-orange/20">
+                      <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded-full bg-surface-raised text-fg-muted border border-brand-orange/20">
                         Top {index + 1}
                       </span>
                     )}
@@ -295,7 +295,7 @@ export default function AIMatchesPage() {
 
                   {/* Match score bar */}
                   <div className="mt-3">
-                    <div className="flex items-center justify-between text-[10px] mb-1">
+                    <div className="flex items-center justify-between text-xs mb-1">
                       <span className="text-zinc-500">Match quality</span>
                       <span className="text-brand-orange font-bold">
                         {scorePercent}%
@@ -318,7 +318,7 @@ export default function AIMatchesPage() {
 
                   {/* AI reason for top 3 */}
                   {reason && (
-                    <div className="mt-2 flex items-start gap-1.5 text-[11px] text-brand-orange/80">
+                    <div className="mt-2 flex items-start gap-1.5 text-xs text-brand-orange/80">
                       <Sparkles className="w-3 h-3 mt-0.5 shrink-0" />
                       <span>{reason}</span>
                     </div>

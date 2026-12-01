@@ -119,11 +119,11 @@ export default function SupportPage() {
       <BackButton fallbackHref="/settings" />
       <div className="flex items-center gap-2 mb-6">
         <HelpCircle className="w-5 h-5 text-brand-orange" />
-        <h1 className="text-xl font-black text-white">Support</h1>
+        <h1 className="text-xl font-bold text-white">Support</h1>
       </div>
 
       {/* Priority indicator */}
-      <div className="p-3 rounded-xl bg-card border border-zinc-800 mb-4">
+      <div className="p-3 rounded-xl bg-card border border-line mb-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-zinc-400" />
@@ -154,7 +154,7 @@ export default function SupportPage() {
       </div>
 
       {/* New Ticket Form */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-6">
+      <div className="p-4 rounded-xl bg-card border border-line mb-6">
         <h2 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
           <Send className="w-4 h-4 text-brand-orange" /> New Ticket
         </h2>
@@ -172,7 +172,7 @@ export default function SupportPage() {
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-background text-white text-sm focus:outline-none focus:border-brand-orange"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm focus:outline-none focus:border-brand-orange"
             >
               {CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -189,7 +189,7 @@ export default function SupportPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
-              className="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
               placeholder="Describe your issue in detail..."
             />
           </div>
@@ -235,7 +235,7 @@ export default function SupportPage() {
           {tickets.map((ticket) => (
             <div
               key={ticket.id as string}
-              className="p-3 rounded-xl bg-card border border-zinc-800"
+              className="p-3 rounded-xl bg-card border border-line"
             >
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm font-medium text-white truncate pr-2">
@@ -243,7 +243,7 @@ export default function SupportPage() {
                 </span>
                 <span
                   className={cn(
-                    "text-[10px] px-1.5 py-0.5 rounded font-medium whitespace-nowrap",
+                    "text-xs px-1.5 py-0.5 rounded font-medium whitespace-nowrap",
                     STATUS_STYLES[ticket.status as string] ??
                       "bg-zinc-800 text-zinc-400"
                   )}
@@ -267,7 +267,7 @@ export default function SupportPage() {
                 <div className="mt-2 p-2 rounded-lg bg-green-900/10 border border-green-800/30">
                   <div className="flex items-center gap-1 mb-1">
                     <CheckCircle className="w-3 h-3 text-green-400" />
-                    <span className="text-[10px] font-medium text-green-400">
+                    <span className="text-xs font-medium text-green-400">
                       Admin Response
                     </span>
                   </div>

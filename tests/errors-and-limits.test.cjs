@@ -160,7 +160,7 @@ test("the caller's address comes from the platform's forwarded header", () => {
 // ── Rate limits: the database side ──────────────────────────────────────────
 
 let db;
-const MIGRATION = "supabase/migrations/20261204000000_rate_limits.sql";
+const MIGRATION = "supabase/migrations/20261205000000_rate_limits.sql";
 
 async function as(role, sql, params) {
   await db.exec(`reset role; set role ${role};`);
@@ -220,4 +220,25 @@ test("only the service role can count hits or read the table", async () => {
     await assert.rejects(as(role, "delete from public.nexgigs_rate_limits"), /permission denied/);
   }
   assert.equal(await hit("k-private", 60, 5), true);
+});
+
+// ── Follow-ups from security review ─────────────────────────────────────────
+
+test("the tight sign-in limit is per email and address, so a stranger can't lock an account out", () => {
+  const limits = loadLimits({ rpc: async () => ({ data: true, error: null }) });
+  assert.ok(limits.LIMITS.loginPerEmailAndIp.max < limits.LIMITS.loginPerEmail.max);
+  const owner = limits.limitKey("loginPerEmailAndIp", "dana@example.com|203.0.113.9");
+  const stranger = limits.limitKey("loginPerEmailAndIp", "dana@example.com|198.51.100.4");
+  assert.notEqual(owner, stranger, "attempts from elsewhere count against a different key");
+
+  const auth = readFileSync(resolve(ROOT, "src/lib/actions/auth.ts"), "utf8");
+  assert.ok(auth.includes('["loginPerEmailAndIp", address === "unknown" ? parsed.data.email : `${parsed.data.email}|${address}`]'));
+});
+
+test("the gig feed measures distance to the snapped area, never to stored coordinates", () => {
+  const action = readFileSync(resolve(ROOT, "src/lib/actions/gig-feed.ts"), "utf8");
+  assert.ok(action.includes("milesBetween(origin, area)"));
+  // The only use of the raw columns after the query is the snap itself.
+  const uses = action.split("\n").filter((line) => /row\.(latitude|longitude)/.test(line));
+  assert.deepEqual(uses.map((line) => line.trim()), ["const area = approximateArea(row.latitude, row.longitude);"]);
 });

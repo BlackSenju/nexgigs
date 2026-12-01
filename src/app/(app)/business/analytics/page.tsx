@@ -102,8 +102,8 @@ function StatusBadge({ status }: { readonly status: string }) {
   return (
     <span
       className={cn(
-        "px-2 py-0.5 rounded-full text-[11px] font-medium border capitalize",
-        STATUS_COLORS[status] ?? "bg-zinc-800 text-zinc-400 border-zinc-700"
+        "px-2 py-0.5 rounded-full text-xs font-medium border capitalize",
+        STATUS_COLORS[status] ?? "bg-zinc-800 text-zinc-400 border-line-strong"
       )}
     >
       {status}
@@ -121,9 +121,9 @@ function StatCard({
   readonly value: string;
 }) {
   return (
-    <div className="p-4 rounded-xl bg-card border border-zinc-800">
+    <div className="p-4 rounded-xl bg-card border border-line">
       <Icon className="w-5 h-5 text-brand-orange" />
-      <div className="mt-2 text-2xl font-black text-white">{value}</div>
+      <div className="mt-2 text-2xl font-bold text-white">{value}</div>
       <div className="text-xs text-zinc-400">{label}</div>
     </div>
   );
@@ -137,7 +137,7 @@ function UpgradePrompt() {
         <div className="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center mb-4">
           <Lock className="w-8 h-8 text-zinc-500" />
         </div>
-        <h1 className="text-xl font-black text-white mb-2">
+        <h1 className="text-xl font-bold text-white mb-2">
           Business Analytics
         </h1>
         <p className="text-sm text-zinc-400 mb-6 max-w-md">
@@ -327,7 +327,7 @@ export default function BusinessAnalyticsPage() {
 
       <div className="flex items-center justify-between mt-2 mb-4">
         <div>
-          <h1 className="text-xl font-black text-white flex items-center gap-2">
+          <h1 className="text-xl font-bold text-white flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-brand-orange" />
             Business Analytics
           </h1>
@@ -386,8 +386,8 @@ export default function BusinessAnalyticsPage() {
       </div>
 
       {/* Jobs Performance Table */}
-      <div className="rounded-xl border border-zinc-800 bg-card overflow-hidden mb-6">
-        <div className="px-4 py-3 border-b border-zinc-800">
+      <div className="rounded-xl border border-line bg-card overflow-hidden mb-6">
+        <div className="px-4 py-3 border-b border-line">
           <h2 className="text-sm font-bold text-white flex items-center gap-2">
             <Briefcase className="w-4 h-4 text-brand-orange" />
             Jobs Performance
@@ -401,7 +401,7 @@ export default function BusinessAnalyticsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-800 text-zinc-400 text-xs">
+                <tr className="border-b border-line text-zinc-400 text-xs">
                   <th className="px-4 py-2 text-left font-medium">Title</th>
                   <th className="px-4 py-2 text-left font-medium">Posted</th>
                   <th className="px-4 py-2 text-left font-medium">Status</th>
@@ -418,7 +418,7 @@ export default function BusinessAnalyticsPage() {
                 {filteredJobs.map((job) => (
                   <tr
                     key={job.id}
-                    className="border-b border-zinc-800/50 hover:bg-zinc-800/30 transition-colors"
+                    className="border-b border-line/50 hover:bg-zinc-800/30 transition-colors"
                   >
                     <td className="px-4 py-2.5 text-white font-medium max-w-[200px] truncate">
                       {job.title}
@@ -452,7 +452,7 @@ export default function BusinessAnalyticsPage() {
       </div>
 
       {/* Top Categories Chart */}
-      <div className="rounded-xl border border-zinc-800 bg-card p-4 mb-6">
+      <div className="rounded-xl border border-line bg-card p-4 mb-6">
         <h2 className="text-sm font-bold text-white flex items-center gap-2 mb-4">
           <BarChart3 className="w-4 h-4 text-brand-orange" />
           Top Categories
@@ -486,7 +486,7 @@ export default function BusinessAnalyticsPage() {
       </div>
 
       {/* Application Trends */}
-      <div className="rounded-xl border border-zinc-800 bg-card p-4 mb-6">
+      <div className="rounded-xl border border-line bg-card p-4 mb-6">
         <h2 className="text-sm font-bold text-white flex items-center gap-2 mb-4">
           <TrendingUp className="w-4 h-4 text-brand-orange" />
           Application Trends (Last 8 Weeks)
@@ -497,7 +497,7 @@ export default function BusinessAnalyticsPage() {
               key={week.label}
               className="flex-1 flex flex-col items-center justify-end h-full"
             >
-              <span className="text-[10px] text-zinc-400 mb-1 font-medium">
+              <span className="text-xs text-zinc-400 mb-1 font-medium">
                 {week.count > 0 ? week.count : ""}
               </span>
               <div

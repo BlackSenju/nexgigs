@@ -4,7 +4,7 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-4">
       <BackButton fallbackHref="/" />
-      <h1 className="text-2xl font-black text-white mb-6">Privacy Policy</h1>
+      <h1 className="text-2xl font-bold text-white mb-6">Privacy Policy</h1>
       <div className="prose prose-invert prose-sm max-w-none space-y-4 text-zinc-300 text-sm leading-relaxed">
         <p className="text-zinc-400">Last updated: April 3, 2026</p>
 
@@ -64,7 +64,7 @@ export default function PrivacyPolicyPage() {
         <h2 className="text-lg font-bold text-white mt-6">10. Contact Us</h2>
         <p>For privacy-related questions, contact us at privacy@nexgigs.com.</p>
 
-        <p className="text-zinc-500 mt-8 pt-4 border-t border-zinc-800">NexGigs is a marketplace platform that connects people seeking services with independent service providers.</p>
+        <p className="text-zinc-500 mt-8 pt-4 border-t border-line">NexGigs is a marketplace platform that connects people seeking services with independent service providers.</p>
       </div>
     </div>
   );

@@ -94,7 +94,7 @@ export default function BusinessPage() {
 
       {/* Hero Section */}
       <div className="text-center mb-8">
-        <div className="w-14 h-14 rounded-2xl bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center mx-auto mb-4">
+        <div className="w-14 h-14 rounded-card bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center mx-auto mb-4">
           <Building2 className="w-7 h-7 text-brand-orange" />
         </div>
         <h1 className="page-title mb-2">
@@ -144,14 +144,14 @@ export default function BusinessPage() {
           {HOW_IT_WORKS.map((item) => (
             <div
               key={item.step}
-              className="flex items-start gap-3 p-4 rounded-xl bg-card border border-zinc-800"
+              className="flex items-start gap-3 p-4 rounded-xl bg-card border border-line"
             >
               <div className="w-9 h-9 rounded-lg bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center flex-shrink-0">
                 <item.icon className="w-4.5 h-4.5 text-brand-orange" />
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-0.5">
-                  <span className="text-[10px] font-bold text-brand-orange bg-brand-orange/10 px-1.5 py-0.5 rounded">
+                  <span className="text-xs font-bold text-fg-muted bg-surface-raised px-1.5 py-0.5 rounded">
                     Step {item.step}
                   </span>
                   <h3 className="text-sm font-bold text-white">{item.title}</h3>
@@ -177,11 +177,11 @@ export default function BusinessPage() {
           ].map((f) => (
             <div
               key={f.label}
-              className="p-3 rounded-xl bg-card border border-zinc-800"
+              className="p-3 rounded-xl bg-card border border-line"
             >
               <f.icon className="w-5 h-5 text-brand-orange mb-1.5" />
               <p className="text-sm font-semibold text-white">{f.label}</p>
-              <p className="text-[11px] text-zinc-500">{f.desc}</p>
+              <p className="text-xs text-zinc-500">{f.desc}</p>
             </div>
           ))}
         </div>
@@ -198,7 +198,7 @@ export default function BusinessPage() {
                 "p-4 rounded-xl border",
                 tier.popular
                   ? "border-brand-orange bg-brand-orange/5"
-                  : "border-zinc-800 bg-card"
+                  : "border-line bg-card"
               )}
             >
               {tier.popular && (
@@ -209,7 +209,7 @@ export default function BusinessPage() {
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-bold text-white">{tier.name}</h3>
                 <div>
-                  <span className="text-2xl font-black text-white">
+                  <span className="text-2xl font-bold text-white">
                     ${tier.price}
                   </span>
                   <span className="text-xs text-zinc-500">/mo</span>
@@ -244,7 +244,7 @@ export default function BusinessPage() {
         <h2 className="text-lg font-bold text-white mb-4">
           What Businesses Say
         </h2>
-        <div className="p-6 rounded-xl bg-card border border-zinc-800 text-center">
+        <div className="p-6 rounded-xl bg-card border border-line text-center">
           <Star className="w-6 h-6 text-zinc-600 mx-auto mb-2" />
           <p className="text-sm text-zinc-400">
             Testimonials coming soon — be one of our first business customers!

@@ -64,7 +64,7 @@ export function CurrencyInput({
             "w-full pl-9 pr-4 rounded-lg border bg-card py-2.5 text-lg font-bold text-white placeholder:text-zinc-600 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-orange/50",
             error || belowMin || aboveMax
               ? "border-brand-red"
-              : "border-zinc-700 focus:border-brand-orange"
+              : "border-line-strong focus:border-brand-orange"
           )}
         />
       </div>

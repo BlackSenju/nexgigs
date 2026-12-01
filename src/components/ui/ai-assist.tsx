@@ -168,7 +168,7 @@ export function AIJobAssist({
           )}
         </Button>
         {usageInfo && usageInfo.limit < 999 && (
-          <span className="flex items-center gap-1 text-[10px] text-zinc-500 ml-auto">
+          <span className="flex items-center gap-1 text-xs text-zinc-500 ml-auto">
             <Zap className="w-3 h-3" />
             {usageInfo.remaining}/{usageInfo.limit} {usageInfo.feature} today
           </span>
@@ -176,7 +176,7 @@ export function AIJobAssist({
       </div>
 
       {show && (
-        <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-3 space-y-2 relative">
+        <div className="rounded-xl border border-line-strong bg-zinc-900 p-3 space-y-2 relative">
           <button
             onClick={() => setShow(false)}
             className="absolute top-2 right-2 text-zinc-500 hover:text-white"
@@ -236,7 +236,7 @@ export function AIJobAssist({
           )}
 
           {improvedDesc && onApplySuggestion && (
-            <div className="mt-2 pt-2 border-t border-zinc-800">
+            <div className="mt-2 pt-2 border-t border-line">
               <p className="text-xs text-zinc-400 mb-1">Suggested description:</p>
               <p className="text-xs text-zinc-200 bg-zinc-800 rounded-lg p-2 leading-relaxed">
                 {improvedDesc}

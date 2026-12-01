@@ -119,7 +119,7 @@ function statusBadgeClass(status: string): string {
       return "bg-red-900/30 text-red-400 border-red-700/30";
     case "pending":
     default:
-      return "bg-zinc-800 text-zinc-300 border-zinc-700";
+      return "bg-zinc-800 text-zinc-300 border-line-strong";
   }
 }
 
@@ -358,7 +358,7 @@ export default function BulkHiringPage() {
         <BackButton fallbackHref="/dashboard" />
         <div className="text-center py-16">
           <Lock className="w-10 h-10 text-zinc-600 mx-auto" />
-          <h1 className="mt-4 text-xl font-black text-white">
+          <h1 className="mt-4 text-xl font-bold text-white">
             Bulk Hiring Tools
           </h1>
           <p className="mt-2 text-sm text-zinc-400 max-w-md mx-auto">
@@ -380,7 +380,7 @@ export default function BulkHiringPage() {
       <BackButton fallbackHref="/dashboard" />
 
       <div className="mb-4">
-        <h1 className="text-xl font-black text-white flex items-center gap-2">
+        <h1 className="text-xl font-bold text-white flex items-center gap-2">
           <Briefcase className="w-5 h-5 text-brand-orange" />
           Bulk Hiring
         </h1>
@@ -390,7 +390,7 @@ export default function BulkHiringPage() {
       </div>
 
       {/* Tab toggle */}
-      <div className="flex border-b border-zinc-800 mb-6">
+      <div className="flex border-b border-line mb-6">
         <button
           onClick={() => setTab("post")}
           className={cn(
@@ -423,7 +423,7 @@ export default function BulkHiringPage() {
             {rows.map((row, idx) => (
               <div
                 key={row.key}
-                className="p-4 rounded-xl border border-zinc-800 bg-card"
+                className="p-4 rounded-xl border border-line bg-card"
               >
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-semibold text-zinc-400">
@@ -537,7 +537,7 @@ export default function BulkHiringPage() {
                       }
                       placeholder="Describe the job in detail..."
                       rows={3}
-                      className="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+                      className="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-line text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
                     />
                   </div>
                 </div>
@@ -582,7 +582,7 @@ export default function BulkHiringPage() {
           )}
 
           {postResults && postResults.length > 0 && (
-            <div className="mt-4 p-4 rounded-xl bg-card border border-zinc-800">
+            <div className="mt-4 p-4 rounded-xl bg-card border border-line">
               <h3 className="text-sm font-bold text-white mb-2">
                 Results:{" "}
                 {postResults.filter((r) => r.success).length} posted,{" "}
@@ -604,7 +604,7 @@ export default function BulkHiringPage() {
                         {r.title}
                       </span>
                       {r.error && (
-                        <span className="text-red-300 text-[10px]">
+                        <span className="text-red-300 text-xs">
                           {r.error}
                         </span>
                       )}
@@ -669,7 +669,7 @@ export default function BulkHiringPage() {
           </div>
 
           {bulkActionMsg && (
-            <div className="mb-4 p-3 rounded-lg bg-zinc-800/50 border border-zinc-700 text-sm text-white">
+            <div className="mb-4 p-3 rounded-lg bg-zinc-800/50 border border-line-strong text-sm text-white">
               {bulkActionMsg}
             </div>
           )}
@@ -704,7 +704,7 @@ export default function BulkHiringPage() {
                       "p-4 rounded-xl border transition-colors flex items-start gap-3",
                       checked
                         ? "border-brand-orange bg-brand-orange/5"
-                        : "border-zinc-800 bg-card"
+                        : "border-line bg-card"
                     )}
                   >
                     <input
@@ -739,13 +739,13 @@ export default function BulkHiringPage() {
                         <div className="text-right shrink-0">
                           <span
                             className={cn(
-                              "inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold border",
+                              "inline-block px-2 py-0.5 rounded-full text-xs font-semibold border",
                               statusBadgeClass(app.status)
                             )}
                           >
                             {app.status}
                           </span>
-                          <div className="text-[10px] text-zinc-500 mt-1">
+                          <div className="text-xs text-zinc-500 mt-1">
                             {formatDate(app.created_at)}
                           </div>
                         </div>

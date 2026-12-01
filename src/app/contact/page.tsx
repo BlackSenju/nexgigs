@@ -5,9 +5,9 @@ export default function ContactPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="border-b border-zinc-800">
+      <div className="border-b border-line">
         <div className="max-w-4xl mx-auto px-4 py-6">
-          <Link href="/" className="text-xl font-black">
+          <Link href="/" className="text-xl font-bold">
             <span className="text-brand-orange">Nex</span>
             <span className="text-white">Gigs</span>
           </Link>
@@ -15,7 +15,7 @@ export default function ContactPage() {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <h1 className="text-3xl sm:text-4xl font-black text-white">Contact Us</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold text-white">Contact Us</h1>
         <p className="mt-3 text-zinc-400">
           Need help, have a question, or want to partner with NexGigs? Reach out — we&apos;d love to hear from you.
         </p>
@@ -23,15 +23,15 @@ export default function ContactPage() {
         {/* Contact Methods Grid */}
         <div className="mt-10 grid sm:grid-cols-2 gap-4">
           {/* Phone */}
-          <a href="tel:+14144360807" className="p-6 rounded-xl border border-zinc-800 bg-card hover:border-brand-orange/50 transition-colors">
+          <a href="tel:+14144360807" className="p-6 rounded-xl border border-line bg-card hover:border-brand-orange/50 transition-colors">
             <Phone className="w-5 h-5 text-brand-orange" />
             <h3 className="mt-3 text-sm font-bold text-white">Phone</h3>
-            <p className="mt-1 text-lg font-black text-white">(414) 436-0807</p>
+            <p className="mt-1 text-lg font-bold text-white">(414) 436-0807</p>
             <p className="mt-1 text-xs text-zinc-500">Milwaukee-based support</p>
           </a>
 
           {/* Email */}
-          <a href="mailto:support@nexgigs.com" className="p-6 rounded-xl border border-zinc-800 bg-card hover:border-brand-orange/50 transition-colors">
+          <a href="mailto:support@nexgigs.com" className="p-6 rounded-xl border border-line bg-card hover:border-brand-orange/50 transition-colors">
             <Mail className="w-5 h-5 text-brand-orange" />
             <h3 className="mt-3 text-sm font-bold text-white">Email</h3>
             <p className="mt-1 text-sm font-bold text-brand-orange">support@nexgigs.com</p>
@@ -39,7 +39,7 @@ export default function ContactPage() {
           </a>
 
           {/* Careers */}
-          <a href="mailto:careers@nexgigs.com" className="p-6 rounded-xl border border-zinc-800 bg-card hover:border-brand-orange/50 transition-colors">
+          <a href="mailto:careers@nexgigs.com" className="p-6 rounded-xl border border-line bg-card hover:border-brand-orange/50 transition-colors">
             <Mail className="w-5 h-5 text-brand-orange" />
             <h3 className="mt-3 text-sm font-bold text-white">Careers</h3>
             <p className="mt-1 text-sm font-bold text-brand-orange">careers@nexgigs.com</p>
@@ -47,7 +47,7 @@ export default function ContactPage() {
           </a>
 
           {/* In-App Support */}
-          <Link href="/support" className="p-6 rounded-xl border border-zinc-800 bg-card hover:border-brand-orange/50 transition-colors">
+          <Link href="/support" className="p-6 rounded-xl border border-line bg-card hover:border-brand-orange/50 transition-colors">
             <MessageSquare className="w-5 h-5 text-brand-orange" />
             <h3 className="mt-3 text-sm font-bold text-white">In-App Support</h3>
             <p className="mt-1 text-sm text-zinc-300">Submit a ticket</p>
@@ -56,7 +56,7 @@ export default function ContactPage() {
         </div>
 
         {/* Response Times */}
-        <div className="mt-8 p-6 rounded-xl border border-zinc-800 bg-card">
+        <div className="mt-8 p-6 rounded-xl border border-line bg-card">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Clock className="w-4 h-4 text-brand-orange" /> Response Times
           </h3>
@@ -81,7 +81,7 @@ export default function ContactPage() {
         </div>
 
         {/* Location */}
-        <div className="mt-8 p-6 rounded-xl border border-zinc-800 bg-card">
+        <div className="mt-8 p-6 rounded-xl border border-line bg-card">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <MapPin className="w-4 h-4 text-brand-orange" /> Based In
           </h3>

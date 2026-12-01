@@ -16,7 +16,7 @@ export function Disclaimer({ text, variant = "info", className }: DisclaimerProp
         "flex gap-2.5 p-3 rounded-lg text-xs leading-relaxed",
         variant === "warning"
           ? "bg-yellow-900/20 border border-yellow-700/30 text-yellow-200"
-          : "bg-zinc-800/50 border border-zinc-700/50 text-zinc-400",
+          : "bg-zinc-800/50 border border-line-strong/50 text-zinc-400",
         className
       )}
     >

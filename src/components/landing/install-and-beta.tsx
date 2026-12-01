@@ -169,7 +169,7 @@ export function InstallAndBeta() {
           onClick={() => setShowIOSInstructions(false)}
         >
           <div
-            className="max-w-sm w-full bg-card border border-zinc-800 rounded-2xl p-6"
+            className="max-w-sm w-full bg-card border border-line rounded-card p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-bold text-white mb-4">Install on iPhone</h3>

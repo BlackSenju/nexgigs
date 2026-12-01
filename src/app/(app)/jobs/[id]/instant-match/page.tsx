@@ -167,7 +167,7 @@ export default function InstantMatchPage() {
             AI Instant Match
           </span>
         </div>
-        <h1 className="text-2xl font-black text-white">
+        <h1 className="text-2xl font-bold text-white">
           Found Your Matches
         </h1>
         <p className="text-sm text-zinc-400 mt-1">
@@ -259,7 +259,7 @@ export default function InstantMatchPage() {
                   {match.skills.slice(0, 5).map((skill) => (
                     <span
                       key={skill}
-                      className="px-2 py-0.5 rounded-full text-xs font-medium bg-brand-orange/10 text-brand-orange border border-brand-orange/20"
+                      className="px-2 py-0.5 rounded-full text-xs font-medium bg-surface-raised text-fg-muted border border-brand-orange/20"
                     >
                       {skill}
                     </span>

@@ -129,13 +129,13 @@ export default function AIProfileBuilderPage() {
 
       <div className="flex items-center gap-2 mb-6">
         <Sparkles className="w-5 h-5 text-brand-orange" />
-        <h1 className="text-xl font-black text-white">AI Profile Builder</h1>
+        <h1 className="text-xl font-bold text-white">AI Profile Builder</h1>
       </div>
 
       {/* Step 1: Quick Info */}
       {step === "input" && (
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-card border border-zinc-800">
+          <div className="p-4 rounded-xl bg-card border border-line">
             <h2 className="text-sm font-bold text-white mb-1 flex items-center gap-1.5">
               <User className="w-4 h-4 text-brand-orange" /> Tell us about yourself
             </h2>
@@ -147,7 +147,7 @@ export default function AIProfileBuilderPage() {
               value={experience}
               onChange={(e) => setExperience(e.target.value)}
               rows={4}
-              className="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
               placeholder="e.g. I'm a personal trainer with 5 years experience, also do meal prep and nutrition coaching"
             />
 
@@ -158,7 +158,7 @@ export default function AIProfileBuilderPage() {
                   {skills.map((skill) => (
                     <span
                       key={skill}
-                      className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-xs text-zinc-300"
+                      className="px-2 py-0.5 rounded-md bg-zinc-800 border border-line-strong text-xs text-zinc-300"
                     >
                       {skill}
                     </span>
@@ -202,48 +202,48 @@ export default function AIProfileBuilderPage() {
       {step === "review" && result && (
         <div className="space-y-4">
           {/* Bio */}
-          <div className="p-4 rounded-xl bg-card border border-zinc-800">
+          <div className="p-4 rounded-xl bg-card border border-line">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
                 <Edit3 className="w-3.5 h-3.5 text-brand-orange" /> Your Bio
               </h3>
-              <span className="text-[10px] text-zinc-500">Editable</span>
+              <span className="text-xs text-zinc-500">Editable</span>
             </div>
             <textarea
               value={editedBio}
               onChange={(e) => setEditedBio(e.target.value)}
               rows={5}
-              className="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
             />
           </div>
 
           {/* Service Description */}
-          <div className="p-4 rounded-xl bg-card border border-zinc-800">
+          <div className="p-4 rounded-xl bg-card border border-line">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
                 <Zap className="w-3.5 h-3.5 text-brand-orange" /> Service Description
               </h3>
-              <span className="text-[10px] text-zinc-500">Editable</span>
+              <span className="text-xs text-zinc-500">Editable</span>
             </div>
             <textarea
               value={editedService}
               onChange={(e) => setEditedService(e.target.value)}
               rows={3}
-              className="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
             />
           </div>
 
           {/* Suggested Rate */}
-          <div className="p-3 rounded-xl bg-card border border-zinc-800 flex items-center justify-between">
+          <div className="p-3 rounded-xl bg-card border border-line flex items-center justify-between">
             <span className="text-sm text-zinc-300">Suggested Hourly Rate</span>
-            <span className="text-lg font-black text-brand-orange">
+            <span className="text-lg font-bold text-brand-orange">
               ${result.suggestedHourlyRate}/hr
             </span>
           </div>
 
           {/* Suggested Categories */}
           {result.suggestedCategories.length > 0 && (
-            <div className="p-3 rounded-xl bg-card border border-zinc-800">
+            <div className="p-3 rounded-xl bg-card border border-line">
               <p className="text-xs text-zinc-500 mb-1.5">Suggested Categories</p>
               <div className="flex flex-wrap gap-1.5">
                 {result.suggestedCategories.map((cat) => (
@@ -260,13 +260,13 @@ export default function AIProfileBuilderPage() {
 
           {/* Profile Tips */}
           {result.profileTips.length > 0 && (
-            <div className="p-3 rounded-xl bg-card border border-zinc-800">
+            <div className="p-3 rounded-xl bg-card border border-line">
               <p className="text-xs text-zinc-500 mb-1.5">Profile Tips</p>
               <div className="flex flex-wrap gap-1.5">
                 {result.profileTips.map((tip) => (
                   <span
                     key={tip}
-                    className="px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300"
+                    className="px-2.5 py-1 rounded-lg bg-zinc-800 border border-line-strong text-xs text-zinc-300"
                   >
                     {tip}
                   </span>
@@ -310,7 +310,7 @@ export default function AIProfileBuilderPage() {
         <div className="flex flex-col items-center justify-center py-16 space-y-4">
           <CheckCircle className="w-12 h-12 text-green-400" />
           <div className="text-center">
-            <p className="text-lg font-black text-white">Profile Updated!</p>
+            <p className="text-lg font-bold text-white">Profile Updated!</p>
             <p className="text-sm text-zinc-400 mt-1">You&apos;re ready to get hired.</p>
           </div>
           <div className="flex gap-3 mt-2">

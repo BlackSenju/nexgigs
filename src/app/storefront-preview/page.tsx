@@ -42,7 +42,7 @@ export default async function StorefrontPreviewPage() {
 
   const { status, slug } = view.storefront;
   const banner = (
-    <div role="status" className="border-b border-zinc-800 bg-zinc-950 px-4 py-2 text-center text-xs text-zinc-400">
+    <div role="status" className="border-b border-line bg-zinc-950 px-4 py-2 text-center text-xs text-zinc-400">
       {STATUS_COPY[status]}
       {status === "published" && (
         <>

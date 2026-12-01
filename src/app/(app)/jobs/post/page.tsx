@@ -108,7 +108,7 @@ export default function PostJobPage() {
         <div className="w-16 h-16 rounded-full bg-green-900/30 border border-green-700/50 flex items-center justify-center mx-auto">
           <CheckCircle className="w-8 h-8 text-green-400" />
         </div>
-        <h1 className="mt-6 text-2xl font-black text-white">Job Posted!</h1>
+        <h1 className="mt-6 text-2xl font-bold text-white">Job Posted!</h1>
         <p className="mt-2 text-zinc-400">
           Your job is live. Giggers in your area can now see it and apply.
         </p>
@@ -194,7 +194,7 @@ export default function PostJobPage() {
                   "p-3 rounded-xl border text-left text-sm font-medium transition-all",
                   form.category === cat.name
                     ? "border-brand-orange bg-brand-orange/10 text-white"
-                    : "border-zinc-800 bg-card text-zinc-300 hover:border-zinc-600"
+                    : "border-line bg-card text-zinc-300 hover:border-zinc-600"
                 )}
               >
                 {cat.name}
@@ -224,7 +224,7 @@ export default function PostJobPage() {
               value={form.description}
               onChange={(e) => updateForm({ description: e.target.value })}
               rows={5}
-              className="w-full px-4 py-2.5 rounded-lg border border-zinc-700 bg-card text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange focus:ring-1 focus:ring-brand-orange/50 resize-none"
+              className="w-full px-4 py-2.5 rounded-lg border border-line-strong bg-card text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange focus:ring-1 focus:ring-brand-orange/50 resize-none"
             />
             <ContentChecker content={`${form.title} ${form.description}`} />
             <AIJobAssist
@@ -247,7 +247,7 @@ export default function PostJobPage() {
                     "flex-1 px-3 py-2 rounded-lg text-sm font-medium border transition-colors",
                     form.durationType === type
                       ? "border-brand-orange bg-brand-orange/10 text-white"
-                      : "border-zinc-700 text-zinc-400 hover:text-white"
+                      : "border-line-strong text-zinc-400 hover:text-white"
                   )}
                 >
                   {type}
@@ -344,7 +344,7 @@ export default function PostJobPage() {
                   "p-3 rounded-lg border text-sm font-medium transition-colors",
                   form.pricingType === opt.key
                     ? "border-brand-orange bg-brand-orange/10 text-white"
-                    : "border-zinc-700 text-zinc-400 hover:text-white"
+                    : "border-line-strong text-zinc-400 hover:text-white"
                 )}
               >
                 {opt.label}
@@ -427,9 +427,9 @@ export default function PostJobPage() {
         <div className="space-y-4">
           <h2 className="text-lg font-bold text-white">Review your job</h2>
 
-          <div className="p-4 rounded-xl bg-card border border-zinc-800 space-y-3">
+          <div className="p-4 rounded-xl bg-card border border-line space-y-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-brand-orange bg-brand-orange/10 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-medium text-fg-muted bg-surface-raised px-2 py-0.5 rounded-full">
                 {form.category}
               </span>
               {form.isUrgent && (
@@ -457,7 +457,7 @@ export default function PostJobPage() {
               {form.isRemote && <span className="text-green-400">Remote OK</span>}
             </div>
 
-            <div className="flex items-center gap-2 text-lg font-black text-white">
+            <div className="flex items-center gap-2 text-lg font-bold text-white">
               <DollarSign className="w-5 h-5 text-brand-orange" />
               {form.pricingType === "fixed" && `$${form.price || "0"}`}
               {form.pricingType === "range" &&

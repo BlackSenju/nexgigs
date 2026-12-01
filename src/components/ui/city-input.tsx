@@ -137,7 +137,7 @@ export function CityInput({
           autoComplete="off"
           className={cn(
             "w-full pl-10 pr-8 rounded-lg border bg-card py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-orange/50",
-            error ? "border-brand-red" : "border-zinc-700 focus:border-brand-orange"
+            error ? "border-brand-red" : "border-line-strong focus:border-brand-orange"
           )}
         />
         {loading && (
@@ -145,7 +145,7 @@ export function CityInput({
         )}
 
         {open && suggestions.length > 0 && (
-          <div className="absolute z-50 mt-1 w-full rounded-xl border border-zinc-700 bg-card shadow-xl max-h-48 overflow-y-auto">
+          <div className="absolute z-50 mt-1 w-full rounded-xl border border-line-strong bg-card shadow-xl max-h-48 overflow-y-auto">
             {suggestions.map((s, i) => (
               <button
                 key={i}

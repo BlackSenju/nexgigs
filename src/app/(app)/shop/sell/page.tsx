@@ -287,7 +287,7 @@ export default function SellPage() {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center">
         <CheckCircle className="w-12 h-12 text-green-400 mx-auto" />
-        <h1 className="mt-4 text-2xl font-black text-white">Listed!</h1>
+        <h1 className="mt-4 text-2xl font-bold text-white">Listed!</h1>
         <p className="mt-2 text-zinc-400">Your listing is now live in the NexGigs Shop.</p>
         <div className="mt-6 flex flex-col gap-2">
           <Link href="/shop"><Button className="w-full">View Shop</Button></Link>
@@ -327,7 +327,7 @@ export default function SellPage() {
   return (
     <div className="max-w-lg mx-auto px-4 py-4">
       <BackButton fallbackHref="/profile/me" />
-      <h1 className="text-xl font-black text-white mb-1">Sell Something</h1>
+      <h1 className="text-xl font-bold text-white mb-1">Sell Something</h1>
       <p className="text-sm text-zinc-400 mb-4">List a product, service, or experience for sale.</p>
 
       {/* Payment setup banner */}
@@ -342,7 +342,7 @@ export default function SellPage() {
             <AlertTriangle className="w-4 h-4 text-brand-orange flex-shrink-0" />
             <p className="text-xs text-brand-orange font-medium">Set up payments to get paid</p>
           </div>
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-xs text-zinc-400">
             Connect your bank account or debit card (Cash App card, Chime, etc.) to receive money when someone buys from you. Takes 2 minutes.
           </p>
           <Button
@@ -369,7 +369,7 @@ export default function SellPage() {
           >
             {connectLoading ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Setting up...</> : <><CreditCard className="w-3 h-3 mr-1" /> Set Up Payments</>}
           </Button>
-          <p className="text-[10px] text-zinc-600">You can still list items now and set up payments later.</p>
+          <p className="text-xs text-zinc-600">You can still list items now and set up payments later.</p>
         </div>
       )}
 
@@ -394,7 +394,7 @@ export default function SellPage() {
                 "w-full flex items-center gap-3 p-4 rounded-xl border text-left transition-all",
                 form.listingType === type.key
                   ? "border-brand-orange bg-brand-orange/5"
-                  : "border-zinc-800 bg-card hover:border-zinc-600"
+                  : "border-line bg-card hover:border-zinc-600"
               )}
             >
               <type.icon className="w-6 h-6 text-brand-orange flex-shrink-0" />
@@ -441,13 +441,13 @@ export default function SellPage() {
               onChange={(e) => updateForm({ description: e.target.value })}
               rows={5}
               placeholder={typeConfig.descPlaceholder}
-              className="w-full px-4 py-2.5 rounded-lg border border-zinc-700 bg-card text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-4 py-2.5 rounded-lg border border-line-strong bg-card text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
             />
           </div>
 
           {/* ── Service / Experience / Subscription: session details on step 1 ── */}
           {(form.listingType === "service" || form.listingType === "experience" || form.listingType === "subscription") && (
-            <div className="p-3 rounded-xl bg-card border border-zinc-800 space-y-3">
+            <div className="p-3 rounded-xl bg-card border border-line space-y-3">
               <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-brand-orange" />
                 {form.listingType === "subscription" ? "Service Details" : "Session Details"}
@@ -464,10 +464,10 @@ export default function SellPage() {
                       key={opt.value}
                       onClick={() => updateForm({ sessionFormat: opt.value })}
                       className={cn(
-                        "flex-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border transition-colors",
+                        "flex-1 px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors",
                         form.sessionFormat === opt.value
                           ? "border-brand-orange bg-brand-orange/10 text-white"
-                          : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                          : "border-line-strong text-zinc-400 hover:border-zinc-500"
                       )}
                     >
                       {opt.label}
@@ -487,10 +487,10 @@ export default function SellPage() {
                       key={opt.value}
                       onClick={() => updateForm({ sessionDuration: opt.value })}
                       className={cn(
-                        "px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors",
+                        "px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors",
                         form.sessionDuration === opt.value
                           ? "border-brand-orange bg-brand-orange/10 text-white"
-                          : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                          : "border-line-strong text-zinc-400 hover:border-zinc-500"
                       )}
                     >
                       {opt.label}
@@ -503,7 +503,7 @@ export default function SellPage() {
               {(form.sessionFormat === "in_person" || form.sessionFormat === "both") && (
                 <div className="flex items-center gap-2 p-2 rounded-lg bg-zinc-800/50">
                   <MapPin className="w-3.5 h-3.5 text-zinc-500 flex-shrink-0" />
-                  <p className="text-[11px] text-zinc-400">For in-person sessions, your city from your profile will be shown. Exact location is shared after booking.</p>
+                  <p className="text-xs text-zinc-400">For in-person sessions, your city from your profile will be shown. Exact location is shared after booking.</p>
                 </div>
               )}
 
@@ -519,10 +519,10 @@ export default function SellPage() {
                         key={size}
                         onClick={() => updateForm({ groupMaxSize: size })}
                         className={cn(
-                          "px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors",
+                          "px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors",
                           form.groupMaxSize === size
                             ? "border-brand-orange bg-brand-orange/10 text-white"
-                            : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                            : "border-line-strong text-zinc-400 hover:border-zinc-500"
                         )}
                       >
                         {size}
@@ -548,10 +548,10 @@ export default function SellPage() {
                         key={opt.value}
                         onClick={() => updateForm({ recurringInterval: opt.value })}
                         className={cn(
-                          "flex-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border transition-colors",
+                          "flex-1 px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors",
                           form.recurringInterval === opt.value
                             ? "border-brand-orange bg-brand-orange/10 text-white"
-                            : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                            : "border-line-strong text-zinc-400 hover:border-zinc-500"
                         )}
                       >
                         {opt.label}
@@ -577,8 +577,8 @@ export default function SellPage() {
                         const current = form.availableDays.split(",").filter(Boolean);
                         const updated = selected ? current.filter((d) => d !== day) : [...current, day];
                         updateForm({ availableDays: updated.join(",") });
-                      }} className={cn("px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors",
-                        selected ? "border-brand-orange bg-brand-orange/10 text-white" : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                      }} className={cn("px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors",
+                        selected ? "border-brand-orange bg-brand-orange/10 text-white" : "border-line-strong text-zinc-400 hover:border-zinc-500"
                       )}>
                         {day}
                       </button>
@@ -599,9 +599,9 @@ export default function SellPage() {
                   ].map((opt) => (
                     <button key={opt.value} onClick={() => updateForm({ cancellationPolicy: opt.value })}
                       className={cn("flex-1 p-2 rounded-lg text-center border transition-colors",
-                        form.cancellationPolicy === opt.value ? "border-brand-orange bg-brand-orange/10" : "border-zinc-700 hover:border-zinc-500"
+                        form.cancellationPolicy === opt.value ? "border-brand-orange bg-brand-orange/10" : "border-line-strong hover:border-zinc-500"
                       )}>
-                      <div className="text-[11px] font-medium text-white">{opt.label}</div>
+                      <div className="text-xs font-medium text-white">{opt.label}</div>
                       <div className="text-[9px] text-zinc-500">{opt.desc}</div>
                     </button>
                   ))}
@@ -613,7 +613,7 @@ export default function SellPage() {
                 <>
                   <Input label="Sessions per Billing Cycle" type="number" value={form.sessionsPerCycle} onChange={(e) => updateForm({ sessionsPerCycle: e.target.value })} placeholder="e.g. 4 sessions per month" />
                   <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={form.trialSession} onChange={(e) => updateForm({ trialSession: e.target.checked })} className="rounded border-zinc-700" />
+                    <input type="checkbox" checked={form.trialSession} onChange={(e) => updateForm({ trialSession: e.target.checked })} className="rounded border-line-strong" />
                     <label className="text-xs text-zinc-400">Offer a free trial session</label>
                   </div>
                 </>
@@ -623,7 +623,7 @@ export default function SellPage() {
 
           {/* ── Experience-specific: event details ── */}
           {form.listingType === "experience" && (
-            <div className="p-3 rounded-xl bg-card border border-zinc-800 space-y-3">
+            <div className="p-3 rounded-xl bg-card border border-line space-y-3">
               <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-brand-orange" /> Event Details
               </h3>
@@ -632,7 +632,7 @@ export default function SellPage() {
                 <Input label="Event Time" type="time" value={form.eventTime} onChange={(e) => updateForm({ eventTime: e.target.value })} />
               </div>
               <div className="flex items-center gap-2">
-                <input type="checkbox" checked={form.isRecurringEvent} onChange={(e) => updateForm({ isRecurringEvent: e.target.checked })} className="rounded border-zinc-700" />
+                <input type="checkbox" checked={form.isRecurringEvent} onChange={(e) => updateForm({ isRecurringEvent: e.target.checked })} className="rounded border-line-strong" />
                 <label className="text-xs text-zinc-400">This is a recurring event (e.g. weekly class)</label>
               </div>
               <Input label="Location" value={form.locationDetails} onChange={(e) => updateForm({ locationDetails: e.target.value })} placeholder="Address or 'Provided after booking'" />
@@ -643,7 +643,7 @@ export default function SellPage() {
 
           {/* ── Physical product: condition + delivery on step 1 ── */}
           {form.listingType === "product" && (
-            <div className="p-3 rounded-xl bg-card border border-zinc-800 space-y-3">
+            <div className="p-3 rounded-xl bg-card border border-line space-y-3">
               <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
                 <Package className="w-3.5 h-3.5 text-brand-orange" /> Product Details
               </h3>
@@ -661,10 +661,10 @@ export default function SellPage() {
                       key={opt.value}
                       onClick={() => updateForm({ shippingType: opt.value })}
                       className={cn(
-                        "flex-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border transition-colors",
+                        "flex-1 px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors",
                         form.shippingType === opt.value
                           ? "border-brand-orange bg-brand-orange/10 text-white"
-                          : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                          : "border-line-strong text-zinc-400 hover:border-zinc-500"
                       )}
                     >
                       {opt.label}
@@ -676,7 +676,7 @@ export default function SellPage() {
                 <Input label="Shipping Cost ($)" value={form.shippingPrice} onChange={(e) => updateForm({ shippingPrice: e.target.value })} placeholder="5.00" />
               )}
               <label className="flex items-start gap-2 text-xs text-zinc-300">
-                <input type="checkbox" checked={form.localDelivery} onChange={(e) => updateForm({ localDelivery: e.target.checked })} className="mt-0.5 rounded border-zinc-700" />
+                <input type="checkbox" checked={form.localDelivery} onChange={(e) => updateForm({ localDelivery: e.target.checked })} className="mt-0.5 rounded border-line-strong" />
                 <span>I also deliver locally myself, within a set distance of my city</span>
               </label>
               {form.localDelivery && (
@@ -684,7 +684,7 @@ export default function SellPage() {
                   <label className="text-xs font-medium text-zinc-400">
                     Delivers within
                     <select value={form.deliveryRadius} onChange={(e) => updateForm({ deliveryRadius: e.target.value })}
-                      className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-2 text-sm text-white">
+                      className="mt-1.5 w-full rounded-lg border border-line-strong bg-zinc-900 px-2 py-2 text-sm text-white">
                       {DELIVERY_RADIUS_CHOICES.map((m) => <option key={m} value={m}>{m} miles</option>)}
                     </select>
                   </label>
@@ -692,7 +692,7 @@ export default function SellPage() {
                 </div>
               )}
               {form.shippingType !== "shipping" && (
-                <p className="text-[11px] text-zinc-500">Buyers see only your city. You&apos;ll add a private pickup spot after publishing, and buyers see it only once they&apos;ve paid.</p>
+                <p className="text-xs text-zinc-500">Buyers see only your city. You&apos;ll add a private pickup spot after publishing, and buyers see it only once they&apos;ve paid.</p>
               )}
 
               {/* Sizes */}
@@ -714,12 +714,12 @@ export default function SellPage() {
                           updateForm({ sizes: updated.join(",") });
                         }}
                         className={cn(
-                          "px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors",
+                          "px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors",
                           selected
                             ? "border-brand-orange bg-brand-orange/10 text-white"
                             : atFreeLimit
-                              ? "border-zinc-800 text-zinc-600 cursor-not-allowed opacity-50"
-                              : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                              ? "border-line text-zinc-600 cursor-not-allowed opacity-50"
+                              : "border-line-strong text-zinc-400 hover:border-zinc-500"
                         )}
                       >
                         {size}
@@ -728,7 +728,7 @@ export default function SellPage() {
                   })}
                 </div>
                 {!isPro && (
-                  <p className="text-[10px] text-zinc-500 mt-1">
+                  <p className="text-xs text-zinc-500 mt-1">
                     <Link href="/subscription" className="text-brand-orange hover:underline">Pro members</Link> can offer all sizes
                   </p>
                 )}
@@ -752,7 +752,7 @@ export default function SellPage() {
                   placeholder={isPro ? "e.g. Black, White, Red, Navy" : "e.g. Black"}
                 />
                 {!isPro && (
-                  <p className="text-[10px] text-zinc-500 mt-1">
+                  <p className="text-xs text-zinc-500 mt-1">
                     <Link href="/subscription" className="text-brand-orange hover:underline">Pro members</Link> can offer all colors
                   </p>
                 )}
@@ -770,7 +770,7 @@ export default function SellPage() {
               <div className="grid grid-cols-2 gap-2">
                 <Input label="Quantity Available" type="number" value={form.quantityAvailable} onChange={(e) => updateForm({ quantityAvailable: e.target.value })} placeholder="e.g. 10" />
                 <div className="flex items-center gap-2 p-2">
-                  <input type="checkbox" checked={form.madeToOrder} onChange={(e) => updateForm({ madeToOrder: e.target.checked })} className="rounded border-zinc-700" />
+                  <input type="checkbox" checked={form.madeToOrder} onChange={(e) => updateForm({ madeToOrder: e.target.checked })} className="rounded border-line-strong" />
                   <label className="text-xs text-zinc-400">Made to order</label>
                 </div>
               </div>
@@ -780,11 +780,11 @@ export default function SellPage() {
           {/* ── Digital product: format hint + details ── */}
           {form.listingType === "digital" && (
             <>
-              <div className="flex items-center gap-2 p-2.5 rounded-lg bg-card border border-zinc-800">
+              <div className="flex items-center gap-2 p-2.5 rounded-lg bg-card border border-line">
                 <BookmarkCheck className="w-4 h-4 text-zinc-500 flex-shrink-0" />
-                <p className="text-[11px] text-zinc-400">Digital products are delivered instantly after purchase. Make sure your description includes the file format and what the buyer gets.</p>
+                <p className="text-xs text-zinc-400">Digital products are delivered instantly after purchase. Make sure your description includes the file format and what the buyer gets.</p>
               </div>
-              <div className="p-3 rounded-xl bg-card border border-zinc-800 space-y-3">
+              <div className="p-3 rounded-xl bg-card border border-line space-y-3">
                 <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-brand-orange" /> Digital Product Details
                 </h3>
@@ -794,8 +794,8 @@ export default function SellPage() {
                   <div className="flex gap-1.5">
                     {[{ value: "instant", label: "Instant Download" }, { value: "email", label: "Sent via Email" }, { value: "link", label: "Download Link" }].map((opt) => (
                       <button key={opt.value} onClick={() => updateForm({ deliveryMethod: opt.value })}
-                        className={cn("flex-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border transition-colors",
-                          form.deliveryMethod === opt.value ? "border-brand-orange bg-brand-orange/10 text-white" : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                        className={cn("flex-1 px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors",
+                          form.deliveryMethod === opt.value ? "border-brand-orange bg-brand-orange/10 text-white" : "border-line-strong text-zinc-400 hover:border-zinc-500"
                         )}>
                         {opt.label}
                       </button>
@@ -807,11 +807,11 @@ export default function SellPage() {
           )}
 
           {/* ── Photo upload ── */}
-          <div className="p-3 rounded-xl bg-card border border-zinc-800 space-y-2">
+          <div className="p-3 rounded-xl bg-card border border-line space-y-2">
             <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
               <Camera className="w-3.5 h-3.5 text-brand-orange" /> Photos (up to 5)
             </h3>
-            <p className="text-[10px] text-zinc-500">
+            <p className="text-xs text-zinc-500">
               {form.listingType === "product"
                 ? "Show your product from multiple angles. Good photos = more sales."
                 : form.listingType === "digital"
@@ -844,10 +844,10 @@ export default function SellPage() {
               <>
                 <button
                   onClick={() => imageInputRef.current?.click()}
-                  className="w-full p-3 rounded-lg border border-dashed border-zinc-700 text-center hover:border-brand-orange/50 transition-colors"
+                  className="w-full p-3 rounded-lg border border-dashed border-line-strong text-center hover:border-brand-orange/50 transition-colors"
                 >
                   <ImageIcon className="w-5 h-5 text-zinc-500 mx-auto" />
-                  <span className="text-[11px] text-zinc-500 mt-1 block">
+                  <span className="text-xs text-zinc-500 mt-1 block">
                     {images.length === 0 ? "Add photos" : `Add more (${images.length}/5)`}
                   </span>
                 </button>
@@ -929,7 +929,7 @@ export default function SellPage() {
           ) : (
             <Link
               href="/subscription"
-              className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border border-zinc-700 bg-zinc-800/50 text-zinc-400 hover:border-zinc-600 transition-colors"
+              className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border border-line-strong bg-zinc-800/50 text-zinc-400 hover:border-zinc-600 transition-colors"
             >
               <Lock className="w-4 h-4" />
               <span className="text-sm">Upgrade to Pro to get AI pricing suggestions</span>
@@ -946,10 +946,10 @@ export default function SellPage() {
               {/* Suggested price + range */}
               <div className="flex items-center gap-3">
                 <div className="text-center">
-                  <div className="text-2xl font-black text-white">${pricingSuggestion.suggestedPrice}</div>
-                  <div className="text-[10px] text-zinc-500">Suggested</div>
+                  <div className="text-2xl font-bold text-white">${pricingSuggestion.suggestedPrice}</div>
+                  <div className="text-xs text-zinc-500">Suggested</div>
                 </div>
-                <div className="text-[10px] text-zinc-500">
+                <div className="text-xs text-zinc-500">
                   Range: ${pricingSuggestion.priceRange.low} – ${pricingSuggestion.priceRange.high}
                 </div>
                 <button
@@ -960,13 +960,13 @@ export default function SellPage() {
                 </button>
               </div>
 
-              <p className="text-[11px] text-zinc-400">{pricingSuggestion.reasoning}</p>
+              <p className="text-xs text-zinc-400">{pricingSuggestion.reasoning}</p>
 
               {/* Package suggestions */}
               {pricingSuggestion.packages && (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10px] text-zinc-500 font-medium uppercase tracking-wider">Suggested Packages</span>
+                    <span className="text-xs text-zinc-500 font-medium uppercase tracking-wider">Suggested Packages</span>
                     <button
                       onClick={() => {
                         const pkg = pricingSuggestion.packages!;
@@ -979,7 +979,7 @@ export default function SellPage() {
                           premiumDescription: pkg.premium.description,
                         });
                       }}
-                      className="text-[10px] text-brand-orange hover:underline"
+                      className="text-xs text-brand-orange hover:underline"
                     >
                       Apply all packages
                     </button>
@@ -989,9 +989,9 @@ export default function SellPage() {
                       const pkg = pricingSuggestion.packages![tier];
                       return (
                         <div key={tier} className="p-2 rounded-lg bg-zinc-800 text-center">
-                          <div className="text-[10px] text-zinc-500 capitalize">{tier}</div>
+                          <div className="text-xs text-zinc-500 capitalize">{tier}</div>
                           <div className="text-sm font-bold text-white">${pkg.price}</div>
-                          <div className="text-[10px] text-zinc-400 line-clamp-2">{pkg.description}</div>
+                          <div className="text-xs text-zinc-400 line-clamp-2">{pkg.description}</div>
                         </div>
                       );
                     })}
@@ -1003,7 +1003,7 @@ export default function SellPage() {
               {pricingSuggestion.tips.length > 0 && (
                 <div className="space-y-1">
                   {pricingSuggestion.tips.map((tip, i) => (
-                    <div key={i} className="flex items-start gap-1.5 text-[11px] text-zinc-400">
+                    <div key={i} className="flex items-start gap-1.5 text-xs text-zinc-400">
                       <TrendingUp className="w-3 h-3 text-green-400 flex-shrink-0 mt-0.5" />
                       <span>{tip}</span>
                     </div>
@@ -1014,14 +1014,14 @@ export default function SellPage() {
               {/* Subscription suggestion for services */}
               {pricingSuggestion.subscriptionSuggestion && form.listingType === "service" && !form.recurringInterval && (
                 <div className="p-2 rounded-lg bg-green-900/20 border border-green-700/30">
-                  <div className="flex items-center gap-1.5 text-[11px] text-green-300">
+                  <div className="flex items-center gap-1.5 text-xs text-green-300">
                     <Repeat className="w-3 h-3 flex-shrink-0" />
                     <span className="font-medium">Subscription idea:</span>
                   </div>
-                  <p className="text-[11px] text-green-200/70 mt-0.5">{pricingSuggestion.subscriptionSuggestion}</p>
+                  <p className="text-xs text-green-200/70 mt-0.5">{pricingSuggestion.subscriptionSuggestion}</p>
                   <button
                     onClick={() => { updateForm({ recurringInterval: "monthly" }); }}
-                    className="mt-1.5 text-[10px] text-green-400 hover:underline"
+                    className="mt-1.5 text-xs text-green-400 hover:underline"
                   >
                     Make this a monthly subscription →
                   </button>
@@ -1042,8 +1042,8 @@ export default function SellPage() {
                   ...(form.listingType === "experience" ? [{ value: "per_person", label: "Per Person" }] : []),
                 ].map((opt) => (
                   <button key={opt.value} onClick={() => updateForm({ pricingModel: opt.value })}
-                    className={cn("flex-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border transition-colors",
-                      form.pricingModel === opt.value ? "border-brand-orange bg-brand-orange/10 text-white" : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                    className={cn("flex-1 px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors",
+                      form.pricingModel === opt.value ? "border-brand-orange bg-brand-orange/10 text-white" : "border-line-strong text-zinc-400 hover:border-zinc-500"
                     )}>
                     {opt.label}
                   </button>
@@ -1071,14 +1071,14 @@ export default function SellPage() {
 
           {/* Service → Subscription upsell */}
           {form.listingType === "service" && !form.recurringInterval && !pricingSuggestion?.subscriptionSuggestion && (
-            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-card border border-zinc-800">
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-card border border-line">
               <Repeat className="w-4 h-4 text-brand-orange flex-shrink-0" />
               <div className="flex-1">
-                <p className="text-[11px] text-zinc-300">Want recurring income? Offer this as a subscription too.</p>
+                <p className="text-xs text-zinc-300">Want recurring income? Offer this as a subscription too.</p>
               </div>
               <button
                 onClick={() => updateForm({ recurringInterval: "monthly" })}
-                className="text-[10px] text-brand-orange hover:underline whitespace-nowrap"
+                className="text-xs text-brand-orange hover:underline whitespace-nowrap"
               >
                 Add subscription
               </button>
@@ -1087,12 +1087,12 @@ export default function SellPage() {
 
           {/* Recurring interval selector (shows if service opted into subscription) */}
           {form.listingType === "service" && form.recurringInterval && (
-            <div className="p-3 rounded-xl bg-card border border-zinc-800">
+            <div className="p-3 rounded-xl bg-card border border-line">
               <div className="flex items-center justify-between mb-2">
                 <label className="text-xs font-medium text-zinc-400 flex items-center gap-1">
                   <Repeat className="w-3 h-3" /> Billing Frequency
                 </label>
-                <button onClick={() => updateForm({ recurringInterval: "" })} className="text-[10px] text-zinc-500 hover:text-white">Remove subscription</button>
+                <button onClick={() => updateForm({ recurringInterval: "" })} className="text-xs text-zinc-500 hover:text-white">Remove subscription</button>
               </div>
               <div className="flex gap-1.5">
                 {[
@@ -1104,10 +1104,10 @@ export default function SellPage() {
                     key={opt.value}
                     onClick={() => updateForm({ recurringInterval: opt.value })}
                     className={cn(
-                      "flex-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border transition-colors",
+                      "flex-1 px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors",
                       form.recurringInterval === opt.value
                         ? "border-brand-orange bg-brand-orange/10 text-white"
-                        : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                        : "border-line-strong text-zinc-400 hover:border-zinc-500"
                     )}
                   >
                     {opt.label}
@@ -1119,11 +1119,11 @@ export default function SellPage() {
 
           {/* Package tiers / Bundle deals — available for ALL listing types */}
           {isPro ? (
-            <div className="p-3 rounded-xl bg-card border border-zinc-800 space-y-3">
+            <div className="p-3 rounded-xl bg-card border border-line space-y-3">
               <h3 className="text-xs font-bold text-white">
                 {form.listingType === "product" ? "Bundle deals (optional)" : "Package tiers (optional)"}
               </h3>
-              <p className="text-[10px] text-zinc-500">
+              <p className="text-xs text-zinc-500">
                 {form.listingType === "product"
                   ? "Example: Single item vs 2-piece set vs Full collection."
                   : form.listingType === "service" || form.listingType === "subscription"
@@ -1171,7 +1171,7 @@ export default function SellPage() {
             </div>
           ) : (
             <Link href="/subscription" className="block">
-              <div className="p-4 rounded-xl border border-zinc-700 bg-zinc-800/50 flex items-center gap-3 hover:border-zinc-600 transition-colors">
+              <div className="p-4 rounded-xl border border-line-strong bg-zinc-800/50 flex items-center gap-3 hover:border-zinc-600 transition-colors">
                 <div className="w-10 h-10 rounded-full bg-zinc-700/50 flex items-center justify-center flex-shrink-0">
                   <Lock className="w-5 h-5 text-zinc-400" />
                 </div>
@@ -1187,9 +1187,9 @@ export default function SellPage() {
           <Combobox options={REFUND_OPTIONS} value={form.refundPolicy} onChange={(val) => updateForm({ refundPolicy: val })} label="Refund Policy" />
 
           {/* Review summary */}
-          <div className="p-3 rounded-xl bg-zinc-800/50 border border-zinc-700 space-y-1.5">
+          <div className="p-3 rounded-xl bg-zinc-800/50 border border-line-strong space-y-1.5">
             <h3 className="text-xs font-bold text-white">Review</h3>
-            <div className="text-[11px] text-zinc-400 space-y-1">
+            <div className="text-xs text-zinc-400 space-y-1">
               <p><span className="text-zinc-500">Type:</span> <span className="text-white">{typeConfig.label}</span></p>
               <p><span className="text-zinc-500">Title:</span> <span className="text-white">{form.title}</span></p>
               <p><span className="text-zinc-500">Category:</span> <span className="text-white">{form.category}</span></p>
