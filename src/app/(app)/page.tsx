@@ -102,23 +102,12 @@ async function NewGigs({ city }: { city: string }) {
   );
 }
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: { signup_error?: string };
-}) {
+export default async function HomePage() {
   const { signedIn, firstName, city } = await viewer();
   const place = city ?? HOME_CITY;
 
   return (
     <div className="mx-auto max-w-page px-4 sm:px-8">
-      {searchParams.signup_error && (
-        <Notice tone="danger" title="We couldn't finish signing you up." className="mt-6">
-          <p className="break-words">{searchParams.signup_error}</p>
-          <Link href="/contact" className="mt-1 inline-block underline underline-offset-2">Contact support</Link>
-        </Notice>
-      )}
-
       <section aria-labelledby="home-title" className="pb-10 pt-8 sm:pb-14 sm:pt-14">
         <p className="eyebrow flex items-center gap-1.5">
           <MapPin aria-hidden="true" className="h-3.5 w-3.5" /> {signedIn && city ? city : `${HOME_CITY}, Wisconsin`}

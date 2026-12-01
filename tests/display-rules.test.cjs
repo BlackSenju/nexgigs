@@ -160,4 +160,24 @@ test("guests only see navigation they can use; members get account and selling",
   assert.equal(nav.activeMobileTab("/jobs/post"), "/jobs");
   assert.equal(nav.activeMobileTab("/settings/ai-profile"), "/profile/me");
   assert.equal(nav.activeMobileTab("/store/some-shop"), null);
+  // Someone else's profile is not "my account".
+  assert.equal(nav.activeMobileTab("/profile/0a0a0a0a"), null);
+  assert.equal(nav.activeMobileTab("/profile/me"), "/profile/me");
+});
+
+test("guests on phones get Sign in instead of tabs that need an account", () => {
+  const nav = loadWith("src/components/layout/nav-items.ts", (name) => (name === "lucide-react" ? new Proxy({}, { get: (_t, key) => String(key) }) : require(name)));
+  const hrefs = (signedIn) => nav.mobileTabs(signedIn).map((tab) => tab.href);
+  assert.deepEqual(hrefs(false), ["/", "/shop", "/jobs", "/login"]);
+  assert.deepEqual(hrefs(true), ["/", "/shop", "/jobs", "/messages", "/profile/me"]);
+});
+
+test("a card links to the seller's other listings and shows real sales only", () => {
+  const withSeller = card.toListingCard(result({ seller: { id: "s1", first_name: "Dana", last_initial: "K", city: "Oak Creek" }, total_sold: 3 }));
+  assert.equal(withSeller.sellerHref, "/shop/seller/s1");
+  assert.equal(withSeller.soldCount, 3);
+  const fresh = card.toListingCard(result({ total_sold: null }));
+  assert.equal(fresh.sellerHref, null, "no id, no link");
+  assert.equal(fresh.soldCount, 0);
+  assert.equal(card.toListingCard(result({ total_sold: -4 })).soldCount, 0);
 });

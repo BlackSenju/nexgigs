@@ -329,7 +329,7 @@ Suggest competitive pricing for this listing. Include package tiers if it's a se
       tips: [
         "Research what others charge for similar services in your area",
         "Start slightly lower to build reviews, then raise your price",
-        "Offering packages increases your average order value by 40%",
+        "Packages let buyers pick how much they want to spend",
       ],
     };
   }

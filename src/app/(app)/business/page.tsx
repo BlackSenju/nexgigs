@@ -118,22 +118,24 @@ export default function BusinessPage() {
         </div>
       </div>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-3 gap-3 mb-8">
+      {/* Business tools */}
+      <nav aria-label="Business tools" className="mb-8 grid gap-3 sm:grid-cols-2">
         {[
-          { label: "Active Giggers", value: "10K+" },
-          { label: "Avg. Hire Time", value: "< 24h" },
-          { label: "Satisfaction", value: "4.9/5" },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="p-3 rounded-xl bg-card border border-zinc-800 text-center"
-          >
-            <p className="text-lg font-black text-brand-orange">{stat.value}</p>
-            <p className="text-[11px] text-zinc-500">{stat.label}</p>
-          </div>
+          { href: "/business/talent-pool", icon: Users, label: "Talent pool", desc: "People you've saved to hire again" },
+          { href: "/business/bulk-hiring", icon: ClipboardList, label: "Bulk hiring", desc: "Fill several spots on one gig" },
+          { href: "/business/analytics", icon: BarChart3, label: "Analytics", desc: "How your posted gigs are doing" },
+          { href: "/business/invoices", icon: FileText, label: "Invoices", desc: "Records of what you've paid" },
+        ].map(({ href, icon: Icon, label, desc }) => (
+          <Link key={href} href={href} className="flex items-center gap-3 rounded-card border border-line bg-card p-4 shadow-card transition-colors hover:border-line-strong">
+            <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-fg-muted" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-foreground">{label}</span>
+              <span className="block text-xs text-fg-muted">{desc}</span>
+            </span>
+            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-subtle" />
+          </Link>
         ))}
-      </div>
+      </nav>
 
       {/* How It Works */}
       <div className="mb-8">

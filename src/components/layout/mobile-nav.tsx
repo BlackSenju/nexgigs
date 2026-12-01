@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MOBILE_TABS, activeMobileTab } from "@/components/layout/nav-items";
+import { activeMobileTab, mobileTabs } from "@/components/layout/nav-items";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,12 +13,25 @@ import { cn } from "@/lib/utils";
  */
 export function MobileNav() {
   const pathname = usePathname();
+  // Starts as a guest so Inbox and Account never flash for signed-out visitors.
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data: { user } }) => setSignedIn(Boolean(user)));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(Boolean(session?.user));
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const tabs = mobileTabs(signedIn);
   const active = activeMobileTab(pathname);
 
   return (
     <nav aria-label="App navigation" className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
-      <div className="grid grid-cols-5 items-center py-1">
-        {MOBILE_TABS.map(({ href, label, icon: Icon }) => {
+      <div className={cn("grid items-center py-1", tabs.length === 5 ? "grid-cols-5" : "grid-cols-4")}>
+        {tabs.map(({ href, label, icon: Icon }) => {
           const current = active === href;
           return (
             <Link

@@ -23,6 +23,10 @@ export interface ListingCardData {
   /** Miles to that city's centre, if the visitor chose a location. */
   distanceMiles?: number | null;
   sellerName?: string | null;
+  /** The seller's other listings. */
+  sellerHref?: string | null;
+  /** Completed sales of this listing; nothing is shown for 0. */
+  soldCount?: number | null;
   /** From real reviews of the seller; omitted when there are none. */
   rating?: { average: number; count: number } | null;
 }
@@ -42,8 +46,12 @@ interface ListingCardProps {
  * The whole card is a single link.
  */
 export function ListingCard({ listing, target, headingLevel: Heading = "h2", className }: ListingCardProps) {
-  const { id, title, price, priceSuffix, imageUrl, typeLabel, fulfillment, place, distanceMiles, sellerName, rating } = listing;
+  const {
+    id, title, price, priceSuffix, imageUrl, typeLabel, fulfillment, place, distanceMiles,
+    sellerName, sellerHref, soldCount, rating,
+  } = listing;
   const hasRating = Boolean(rating && rating.count > 0);
+  const sold = Number(soldCount ?? 0);
 
   return (
     <article className={cn("group relative flex flex-col overflow-hidden rounded-card border border-line bg-card shadow-card transition-colors hover:border-line-strong", className)}>
@@ -86,13 +94,25 @@ export function ListingCard({ listing, target, headingLevel: Heading = "h2", cla
 
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <Price amount={price} suffix={priceSuffix} />
-          {hasRating && <Rating average={rating?.average} count={rating?.count} />}
+          {hasRating
+            ? <Rating average={rating?.average} count={rating?.count} />
+            : sold > 0 && <span className="text-xs text-fg-subtle">{sold} sold</span>}
         </div>
 
         <div className="mt-auto space-y-1 pt-1">
           {fulfillment && <p className="truncate text-xs text-fg-muted">{fulfillment}</p>}
           <DistanceBand miles={distanceMiles} place={place} />
-          {sellerName && <p className="truncate text-xs text-fg-subtle">by {sellerName}</p>}
+          {sellerName && (
+            <p className="truncate text-xs text-fg-subtle">
+              by{" "}
+              {sellerHref ? (
+                // Sits above the card's stretched link so it can be clicked on its own.
+                <Link href={sellerHref} target={target} className="relative z-10 rounded underline-offset-2 hover:text-foreground hover:underline">
+                  {sellerName}
+                </Link>
+              ) : sellerName}
+            </p>
+          )}
         </div>
       </div>
     </article>

@@ -1,14 +1,13 @@
 import {
-  Bell, Bookmark, BriefcaseBusiness, Building2, CircleHelp, House, LayoutDashboard,
+  Bell, Bookmark, BriefcaseBusiness, Building2, CircleHelp, House, LayoutDashboard, LogIn,
   MessageSquare, Search, Settings, Shield, ShoppingBag, Store, User, type LucideIcon,
 } from "lucide-react";
 
 // One list of destinations for the desktop sidebar and the mobile tab bar.
 //
-// What is deliberately not here: Rewards, Guilds, Ghost Wall and Learn (still
-// reachable by link from Overview and Profile), and the individual business
-// tools (talent pool, analytics, invoices, bulk hiring), which sit behind the
-// single "Business" entry.
+// What is deliberately not here: Rewards (linked from Overview and Profile)
+// and the individual business tools (talent pool, analytics, invoices, bulk
+// hiring), which are listed on the page behind the single "Business" entry.
 
 export type NavEntry = { href: string; label: string; icon: LucideIcon };
 export type NavGroup = { label: string; entries: NavEntry[] };
@@ -53,17 +52,31 @@ export function sidebarGroups(viewer: Viewer): NavGroup[] {
   ];
 }
 
-/** The five tabs along the bottom on phones. */
-export const MOBILE_TABS: NavEntry[] = [
+const BROWSE_TABS: NavEntry[] = [
   { href: "/", label: "Home", icon: House },
   { href: "/shop", label: "Shop", icon: ShoppingBag },
   { href: "/jobs", label: "Gigs", icon: Search },
+];
+
+/** The tabs along the bottom on phones for a signed-in member. */
+export const MOBILE_TABS: NavEntry[] = [
+  ...BROWSE_TABS,
   { href: "/messages", label: "Inbox", icon: MessageSquare },
   { href: "/profile/me", label: "Account", icon: User },
 ];
 
+/** Guests can browse; Inbox and Account need an account, so they get Sign in. */
+export const GUEST_MOBILE_TABS: NavEntry[] = [
+  ...BROWSE_TABS,
+  { href: "/login", label: "Sign in", icon: LogIn },
+];
+
+export function mobileTabs(signedIn: boolean): NavEntry[] {
+  return signedIn ? MOBILE_TABS : GUEST_MOBILE_TABS;
+}
+
 /** Pages that belong to the Account tab even though their paths differ. */
-const ACCOUNT_AREAS = ["/profile", "/settings", "/rewards", "/earnings", "/dashboard", "/saved", "/notifications", "/gigs", "/business", "/support"];
+const ACCOUNT_AREAS = ["/profile/me", "/settings", "/rewards", "/earnings", "/dashboard", "/saved", "/notifications", "/gigs", "/business", "/support", "/orders"];
 
 /** Which of `entries` the current path belongs to: the longest matching href. */
 export function activeHref(pathname: string, entries: readonly NavEntry[]): string | null {

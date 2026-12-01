@@ -17,7 +17,8 @@ export interface CardSource {
   price: number;
   image_url: string | null;
   listing_type: string;
-  seller: { first_name: string; last_initial: string; city: string | null } | null;
+  seller: { id?: string; first_name: string; last_initial: string; city: string | null } | null;
+  total_sold?: number | null;
   reach: "local" | "ships" | "online" | null;
   distanceMiles: number | null;
   shippingPrice: number | null;
@@ -33,6 +34,9 @@ export interface ListingCardFields {
   place: string | null;
   distanceMiles: number | null;
   sellerName: string | null;
+  sellerHref: string | null;
+  /** Completed sales, from the listing's own counter; 0 shows nothing. */
+  soldCount: number;
 }
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -72,5 +76,7 @@ export function toListingCard(item: CardSource): ListingCardFields {
     // Only local results carry a distance, and the card shows it as a band.
     distanceMiles: item.reach === "local" || item.reach === null ? item.distanceMiles : null,
     sellerName,
+    sellerHref: sellerName && seller?.id ? `/shop/seller/${seller.id}` : null,
+    soldCount: Math.max(0, Math.floor(Number(item.total_sold ?? 0))) || 0,
   };
 }
