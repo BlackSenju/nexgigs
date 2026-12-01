@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Receipt } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import {
@@ -14,11 +15,12 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// How each payment state looks: a border and tint for the box, and a badge.
 const TONES = {
-  pending: "border-zinc-700 text-zinc-200",
-  success: "border-emerald-700/60 text-emerald-300",
-  neutral: "border-zinc-700 text-zinc-300",
-  warning: "border-brand-red/50 text-brand-red",
+  pending: { box: "border-line-strong bg-surface-raised", badge: "neutral", word: "In progress" },
+  success: { box: "border-success/30 bg-success/10", badge: "success", word: "Confirmed" },
+  neutral: { box: "border-line-strong bg-card", badge: "neutral", word: "Closed" },
+  warning: { box: "border-warning/30 bg-warning/10", badge: "warning", word: "Needs attention" },
 } as const;
 
 const METHOD_LABELS: Record<string, string> = {
@@ -111,23 +113,28 @@ export default async function OrderPage({ params, searchParams }: {
   ].filter(([, cents]) => Number(cents) > 0) as [string, number][];
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 px-4 py-6">
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-8 sm:py-10">
       <header>
-        <p className="flex items-center gap-2 text-sm text-zinc-400">
+        <p className="flex items-center gap-2 text-sm text-fg-muted">
           <Receipt aria-hidden="true" className="h-4 w-4" />
           {role === "buyer" ? "Your order" : "Order from your shop"} · {dateFormatter.format(new Date(order.created_at))}
         </p>
         <h1 className="page-title mt-1">Order {order.id.slice(0, 8).toUpperCase()}</h1>
       </header>
 
-      <section role="status" aria-live="polite" className={cn("rounded-xl border p-4", TONES[status.tone])}>
-        <p className="font-semibold">{returned ? "Thanks — Stripe is confirming your payment" : status.label}</p>
-        <p className="mt-1 text-sm text-zinc-300">{status.detail}</p>
-        {dispute && <p className="mt-2 text-sm text-zinc-300">{dispute}</p>}
+      <section role="status" aria-live="polite" className={cn("rounded-card border p-4 sm:p-5", TONES[status.tone].box)}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-base font-semibold text-foreground">
+            {returned ? "Thanks. Stripe is confirming your payment" : status.label}
+          </p>
+          <Badge tone={TONES[status.tone].badge}>{TONES[status.tone].word}</Badge>
+        </div>
+        <p className="mt-1.5 text-sm leading-6 text-fg-muted">{status.detail}</p>
+        {dispute && <p className="mt-2 text-sm leading-6 text-fg-muted">{dispute}</p>}
       </section>
       {status.pending && <StatusRefresh />}
 
-      <section aria-labelledby="order-items" className="rounded-xl border border-line bg-card">
+      <section aria-labelledby="order-items" className="rounded-card border border-line bg-card shadow-card">
         <h2 id="order-items" className="border-b border-line px-4 py-3 text-sm font-semibold">
           {METHOD_LABELS[order.fulfillment_method] ?? "Order"} from {role === "buyer" ? otherParty : "your shop"}
         </h2>
@@ -140,7 +147,7 @@ export default async function OrderPage({ params, searchParams }: {
                 ) : (
                   <span className="break-words font-medium">{line.title}</span>
                 )}
-                <p className="mt-0.5 text-zinc-400">
+                <p className="mt-0.5 text-fg-muted">
                   {[line.tier && `${line.tier[0].toUpperCase()}${line.tier.slice(1)} package`, `Qty ${line.quantity}`]
                     .filter(Boolean).join(" · ")}
                 </p>
@@ -149,33 +156,33 @@ export default async function OrderPage({ params, searchParams }: {
             </li>
           ))}
         </ul>
-        <dl className="space-y-1 border-t border-line px-4 py-3 text-sm">
+        <dl className="space-y-1.5 border-t border-line px-4 py-3 text-sm">
           {charges.length > 0 && (
-            <div className="flex justify-between text-zinc-400">
+            <div className="flex justify-between text-fg-muted">
               <dt>Items</dt><dd className="tabular-nums">{formatCents(order.subtotal_cents)}</dd>
             </div>
           )}
           {charges.map(([label, cents]) => (
-            <div key={label} className="flex justify-between text-zinc-400">
+            <div key={label} className="flex justify-between text-fg-muted">
               <dt>{label}</dt><dd className="tabular-nums">{formatCents(cents)}</dd>
             </div>
           ))}
-          <div className="flex justify-between font-semibold">
-            <dt>Total</dt><dd className="tabular-nums">{formatCents(order.total_cents)}</dd>
+          <div className="flex justify-between font-semibold text-foreground">
+            <dt>{role === "buyer" ? "Total you paid" : "Buyer paid"}</dt><dd className="tabular-nums">{formatCents(order.total_cents)}</dd>
           </div>
           {order.refunded_cents > 0 && (
-            <div className="flex justify-between text-zinc-400">
+            <div className="flex justify-between text-fg-muted">
               <dt>Refunded</dt><dd className="tabular-nums">−{formatCents(order.refunded_cents)}</dd>
             </div>
           )}
           {role === "seller" && (
-            <div className="flex justify-between text-zinc-400">
-              <dt>NexGigs fee</dt><dd className="tabular-nums">{formatCents(order.platform_fee_cents)}</dd>
+            <div className="flex justify-between text-fg-muted">
+              <dt>NexGigs fee</dt><dd className="tabular-nums">−{formatCents(order.platform_fee_cents)}</dd>
             </div>
           )}
           {payout !== null && (
-            <div className="flex justify-between text-zinc-400">
-              <dt>Your share, paid out by Stripe</dt><dd className="tabular-nums">{formatCents(payout)}</dd>
+            <div className="mt-2 flex justify-between border-t border-line pt-3 font-semibold text-foreground">
+              <dt>You get, paid out by Stripe</dt><dd className="tabular-nums">{formatCents(payout)}</dd>
             </div>
           )}
         </dl>
@@ -196,7 +203,7 @@ export default async function OrderPage({ params, searchParams }: {
             note={pickupSpot.instructions}
           />
         ) : (
-          <p className="rounded-xl border border-line bg-card p-4 text-sm text-zinc-400">
+          <p className="rounded-card border border-line bg-card p-4 text-sm leading-6 text-fg-muted">
             {role === "buyer" && (!order.paid_at || order.needs_review)
               ? "The pickup spot is shown here once your payment is confirmed."
               : `Message ${role === "buyer" ? otherParty : "the buyer"} to agree where to meet.`}
@@ -204,17 +211,17 @@ export default async function OrderPage({ params, searchParams }: {
         )
       )}
 
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm leading-6 text-fg-muted">
         {role === "buyer" ? (
           <>Questions about this order? Message {otherParty} from{" "}
-            <Link href="/messages" className="text-brand-accent hover:underline">Messages</Link>.
+            <Link href="/messages" className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">Messages</Link>.
             {order.seller?.id && (
-              <> You can also see <Link href={`/shop/seller/${order.seller.id}`} className="text-brand-accent hover:underline">their other listings</Link>.</>
+              <> You can also see <Link href={`/shop/seller/${order.seller.id}`} className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">their other listings</Link>.</>
             )}
           </>
         ) : (
           <>If the buyer asks for a refund, contact{" "}
-            <Link href="/support" className="text-brand-accent hover:underline">NexGigs support</Link>: refunds for shop orders are issued by NexGigs.</>
+            <Link href="/support" className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">NexGigs support</Link>: refunds for shop orders are issued by NexGigs.</>
         )}
       </p>
     </div>

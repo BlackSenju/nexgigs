@@ -16,18 +16,18 @@ export function AddressBlock({ heading, name, address, note }: {
   note?: string | null;
 }) {
   return (
-    <section aria-label={heading} className="rounded-xl border border-line bg-card p-4 text-sm">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <MapPin aria-hidden="true" className="h-4 w-4 text-brand-orange" />
+    <section aria-label={heading} className="rounded-card border border-line bg-card p-4 text-sm shadow-card">
+      <h2 className="flex items-center gap-2 font-semibold text-foreground">
+        <MapPin aria-hidden="true" className="h-4 w-4 text-fg-muted" />
         {heading}
       </h2>
-      <address className="mt-2 not-italic leading-relaxed text-zinc-300">
+      <address className="mt-2 not-italic leading-relaxed text-foreground">
         {name && <>{name}<br /></>}
         {address.line1}<br />
         {address.line2 && <>{address.line2}<br /></>}
         {address.city}, {address.state} {address.postal_code}
       </address>
-      {note && <p className="mt-2 whitespace-pre-line text-zinc-400">{note}</p>}
+      {note && <p className="mt-2 whitespace-pre-line text-fg-muted">{note}</p>}
     </section>
   );
 }

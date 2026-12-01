@@ -23,10 +23,11 @@ export function BackButton({ fallbackHref, label = "Back" }: BackButtonProps) {
 
   return (
     <button
+      type="button"
       onClick={handleBack}
-      className="flex items-center gap-1 text-sm text-zinc-400 hover:text-white transition-colors mb-4"
+      className="mb-4 inline-flex min-h-9 items-center gap-1.5 rounded text-sm font-medium text-fg-muted transition-colors hover:text-foreground"
     >
-      <ArrowLeft className="w-4 h-4" />
+      <ArrowLeft aria-hidden="true" className="h-4 w-4" />
       {label}
     </button>
   );

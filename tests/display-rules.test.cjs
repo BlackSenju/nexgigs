@@ -181,3 +181,14 @@ test("a card links to the seller's other listings and shows real sales only", ()
   assert.equal(fresh.soldCount, 0);
   assert.equal(card.toListingCard(result({ total_sold: -4 })).soldCount, 0);
 });
+
+test("a city typed in lower or upper case is tidied; one with its own capitals is left alone", () => {
+  assert.equal(card.tidyPlace("oak creek"), "Oak Creek");
+  assert.equal(card.tidyPlace("  MILWAUKEE "), "Milwaukee");
+  assert.equal(card.tidyPlace("fond du lac"), "Fond Du Lac");
+  assert.equal(card.tidyPlace("winston-salem"), "Winston-Salem");
+  assert.equal(card.tidyPlace("McFarland"), "McFarland");
+  assert.equal(card.tidyPlace("De Pere"), "De Pere");
+  assert.equal(card.tidyPlace(""), null);
+  assert.equal(card.tidyPlace(null), null);
+});

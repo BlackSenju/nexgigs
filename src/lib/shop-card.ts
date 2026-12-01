@@ -39,6 +39,18 @@ export interface ListingCardFields {
   soldCount: number;
 }
 
+/**
+ * A city as people typed it on their profile, tidied for display: "oak creek"
+ * becomes "Oak Creek". Names with their own capitals ("McFarland") are left alone.
+ */
+export function tidyPlace(place: string | null | undefined): string | null {
+  const trimmed = place?.trim().replace(/\s+/g, " ");
+  if (!trimmed) return null;
+  if (trimmed !== trimmed.toLowerCase() && trimmed !== trimmed.toUpperCase()) return trimmed;
+  // Capitalise the first character of each word, after a space or a hyphen.
+  return trimmed.toLowerCase().replace(/(^|[\s-])(\S)/g, (_match, gap: string, letter: string) => gap + letter.toUpperCase());
+}
+
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 /**
@@ -72,7 +84,7 @@ export function toListingCard(item: CardSource): ListingCardFields {
     imageUrl: item.image_url,
     typeLabel: LISTING_TYPE_LABELS[item.listing_type] ?? null,
     fulfillment: fulfillmentLabel(item),
-    place: seller?.city?.trim() || null,
+    place: tidyPlace(seller?.city),
     // Only local results carry a distance, and the card shows it as a band.
     distanceMiles: item.reach === "local" || item.reach === null ? item.distanceMiles : null,
     sellerName,

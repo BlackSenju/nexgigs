@@ -7,8 +7,10 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { Combobox } from "@/components/ui/combobox";
 import { BackButton } from "@/components/ui/back-button";
 import { AIJobAssist } from "@/components/ui/ai-assist";
-import { createShopListing } from "@/lib/actions/shop";
+import { FeeBreakdown } from "@/components/ui/fee-breakdown";
+import { createShopListing, getShopFeeBps } from "@/lib/actions/shop";
 import { DELIVERY_RADIUS_CHOICES } from "@/lib/shop-fulfillment";
+import { dollarsToCents } from "@/lib/shop-quote";
 import { uploadShopImage } from "@/lib/actions/uploads";
 import { createClient } from "@/lib/supabase/client";
 import { SERVICE_CATEGORIES } from "@/lib/constants";
@@ -153,6 +155,12 @@ export default function SellPage() {
       }
     }
     loadData();
+  }, []);
+
+  // The fee checkout charges, so "You get" below matches a real sale.
+  const [feeBps, setFeeBps] = useState<number | null>(null);
+  useEffect(() => {
+    getShopFeeBps().then(setFeeBps).catch(() => setFeeBps(null));
   }, []);
 
   const isPro = ["pro", "elite", "business_starter", "business_growth", "enterprise"].includes(userTier);
@@ -1059,6 +1067,7 @@ export default function SellPage() {
             min={1}
             placeholder="0.00"
           />
+          <FeeBreakdown itemsCents={dollarsToCents(form.price)} feeBps={feeBps} />
 
           {/* Service → Subscription upsell */}
           {form.listingType === "service" && !form.recurringInterval && !pricingSuggestion?.subscriptionSuggestion && (
@@ -1112,11 +1121,11 @@ export default function SellPage() {
           {isPro ? (
             <div className="p-3 rounded-xl bg-card border border-zinc-800 space-y-3">
               <h3 className="text-xs font-bold text-white">
-                {form.listingType === "product" ? "Bundle Deals (Optional — sell more per order)" : "Package Tiers (Optional — increases sales by 40%)"}
+                {form.listingType === "product" ? "Bundle deals (optional)" : "Package tiers (optional)"}
               </h3>
               <p className="text-[10px] text-zinc-500">
                 {form.listingType === "product"
-                  ? "Example: Single item vs 2-piece set vs Full collection. Bundles increase average order value."
+                  ? "Example: Single item vs 2-piece set vs Full collection."
                   : form.listingType === "service" || form.listingType === "subscription"
                     ? "Example: Basic = 30 min session, Standard = 1 hour, Premium = 1 hour + follow-up materials"
                     : form.listingType === "experience"
@@ -1159,16 +1168,6 @@ export default function SellPage() {
                   />
                 </div>
               </div>
-              {form.listingType === "product" && (form.priceBasic || form.priceStandard || form.pricePremium) && (
-                <div className="flex items-center gap-1.5 text-[10px] text-green-400">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>
-                    {form.pricePremium && form.priceBasic
-                      ? `Buyers save $${(Number(form.priceBasic) * 3 - Number(form.pricePremium)).toFixed(0)} on the bundle vs buying separately`
-                      : "Bundle discounts encourage bigger orders"}
-                  </span>
-                </div>
-              )}
             </div>
           ) : (
             <Link href="/subscription" className="block">
@@ -1177,8 +1176,8 @@ export default function SellPage() {
                   <Lock className="w-5 h-5 text-zinc-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-white">Unlock Bundle Deals</p>
-                  <p className="text-xs text-zinc-400">Pro sellers earn 40% more per order</p>
+                  <p className="text-sm font-semibold text-white">Bundle deals and package tiers</p>
+                  <p className="text-xs text-zinc-400">Offer more than one price on a listing with Pro.</p>
                 </div>
               </div>
             </Link>
@@ -1222,8 +1221,7 @@ export default function SellPage() {
             </div>
           </div>
 
-          <p className="text-[10px] text-zinc-500">NexGigs takes a 10% commission on all shop sales. You keep ${form.price ? (Number(form.price) * 0.9).toFixed(2) : "0.00"} per sale.</p>
-          <p className="text-[10px] text-zinc-500">NexGigs reserves the right to mediate disputes and override refund policies to protect buyers.</p>
+          <p className="text-xs leading-5 text-fg-subtle">NexGigs reserves the right to mediate disputes and override refund policies to protect buyers.</p>
 
           {error && <div className="p-2 rounded-lg bg-brand-red/10 text-brand-red text-sm">{error}</div>}
 

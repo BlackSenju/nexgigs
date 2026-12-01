@@ -36,7 +36,7 @@ function methodNote(offer: OfferedMethod, sellerCity: string | null) {
   }
 }
 
-const inputClass = "w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-brand-orange focus:outline-none";
+const inputClass = "field";
 
 /** How the buyer gets a product, how many, and where it goes. */
 export function FulfillmentPicker({ offers, maxQuantity, sellerCity, choice, onChange }: {
@@ -50,9 +50,9 @@ export function FulfillmentPicker({ offers, maxQuantity, sellerCity, choice, onC
   const setAddress = (patch: Partial<AddressDraft>) => onChange({ ...choice, address: { ...choice.address, ...patch } });
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="space-y-4">
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-white">How do you want to get it?</legend>
+        <legend className="mb-2 text-sm font-semibold text-foreground">How do you want to get it?</legend>
         <div className="space-y-2">
           {offers.map((offer) => {
             const Icon = ICONS[offer.method];
@@ -61,8 +61,8 @@ export function FulfillmentPicker({ offers, maxQuantity, sellerCity, choice, onC
               <label
                 key={offer.method}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors",
-                  selected ? "border-brand-orange bg-brand-orange/10" : "border-zinc-700 hover:border-zinc-500",
+                  "flex cursor-pointer items-start gap-3 rounded-control border p-3 transition-colors",
+                  selected ? "border-foreground bg-surface-raised" : "border-line-strong hover:border-fg-subtle",
                 )}
               >
                 <input
@@ -71,12 +71,12 @@ export function FulfillmentPicker({ offers, maxQuantity, sellerCity, choice, onC
                   value={offer.method}
                   checked={selected}
                   onChange={() => onChange({ ...choice, method: offer.method })}
-                  className="mt-1 accent-brand-orange"
+                  className="mt-1 accent-accent"
                 />
-                <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+                <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-fg-muted" />
                 <span>
-                  <span className="block text-sm font-medium text-white">{METHOD_LABELS[offer.method]}</span>
-                  <span className="block text-xs text-zinc-400">{methodNote(offer, sellerCity)}</span>
+                  <span className="block text-sm font-medium text-foreground">{METHOD_LABELS[offer.method]}</span>
+                  <span className="block text-xs leading-5 text-fg-muted">{methodNote(offer, sellerCity)}</span>
                 </span>
               </label>
             );
@@ -85,12 +85,12 @@ export function FulfillmentPicker({ offers, maxQuantity, sellerCity, choice, onC
       </fieldset>
 
       {maxQuantity > 1 && (
-        <label className="flex items-center justify-between gap-3 text-sm text-white">
+        <label className="flex items-center justify-between gap-3 text-sm font-medium text-foreground">
           Quantity
           <select
             value={choice.quantity}
             onChange={(e) => onChange({ ...choice, quantity: Number(e.target.value) })}
-            className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm"
+            className="field w-24"
           >
             {Array.from({ length: maxQuantity }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
@@ -99,10 +99,10 @@ export function FulfillmentPicker({ offers, maxQuantity, sellerCity, choice, onC
 
       {needsAddress && (
         <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-semibold text-white">
+          <legend className="mb-1 text-sm font-semibold text-foreground">
             {choice.method === "shipping" ? "Ship to" : "Deliver to"}
           </legend>
-          <p className="text-xs text-zinc-400">This address is shared with the seller once you&apos;ve paid, so they can deliver or ship it.</p>
+          <p className="text-xs leading-5 text-fg-muted">This address is shared with the seller once you&apos;ve paid, so they can deliver or ship it.</p>
           <input aria-label="Full name" autoComplete="name" placeholder="Full name" maxLength={100}
             value={choice.address.recipientName} onChange={(e) => setAddress({ recipientName: e.target.value })} className={inputClass} />
           <input aria-label="Street address" autoComplete="address-line1" placeholder="Street address" maxLength={200}

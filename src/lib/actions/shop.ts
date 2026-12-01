@@ -7,8 +7,18 @@ import { notifyDiscord } from "@/lib/discord";
 import { sanitizeOrSearch, clampLimit } from "@/lib/postgrest";
 import { dollarsToCents } from "@/lib/shop-quote";
 import { fulfillmentSettingsSchema, toListingColumns } from "@/lib/shop-fulfillment";
+import { parseFeeBps } from "@/lib/fees";
 
 export type ListingType = "product" | "digital" | "service" | "experience" | "subscription";
+
+/**
+ * The NexGigs fee shop checkout charges, in basis points (1000 = 10%), read
+ * from the same setting the checkout route uses. Null when it can't be read,
+ * so sellers are shown no figure rather than a wrong one.
+ */
+export async function getShopFeeBps(): Promise<number | null> {
+  return parseFeeBps(process.env.SHOP_MARKETPLACE_FEE_BPS);
+}
 
 export async function createShopListing(input: {
   title: string;
