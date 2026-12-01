@@ -15,7 +15,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { isFavoriteItem, toggleFavoriteItem } from "@/lib/actions/social";
 import { deleteShopListing } from "@/lib/actions/shop";
-import { dollarsToCents } from "@/lib/shop-quote";
+import { dollarsToCents, MAX_PRODUCT_QUANTITY } from "@/lib/shop-quote";
 import { formatCents } from "@/lib/shop-order-status";
 import { METHOD_LABELS, addressSchema, maxQuantity, offeredMethods } from "@/lib/shop-fulfillment";
 import { EMPTY_ADDRESS, FulfillmentPicker, type ProductChoice } from "./fulfillment-picker";
@@ -140,10 +140,18 @@ function ShopItemPageInner() {
         spotSaved = error ? true : Boolean(has);
       }
 
+      // Low stock may include abandoned holds; release them before showing it.
+      let loaded = data;
+      if (data?.listing_type === "product" && typeof data.stock_quantity === "number"
+          && data.stock_quantity < MAX_PRODUCT_QUANTITY) {
+        const { data: stock, error } = await supabase.rpc("nexgigs_shop_release_stale_holds", { p_item_id: data.id });
+        if (!error && typeof stock === "number") loaded = { ...data, stock_quantity: stock };
+      }
+
       if (cancelled) return;
       setCurrentUserId(user?.id ?? null);
       setPickupSpotSaved(spotSaved);
-      setItem(data as ShopItem | null);
+      setItem(loaded as ShopItem | null);
       setSaved(favorited);
       setLoading(false);
     }

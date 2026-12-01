@@ -390,6 +390,32 @@ test("a payment after the order closed takes stock again, or flags the order whe
   assert.ok(events.some((e) => e.event === "stock_short"));
 });
 
+test("a delivery-and-shipping listing without pickup still counts as local for discovery", async () => {
+  const listing = await product({
+    pickup_enabled: false, local_delivery_enabled: true, delivery_radius_miles: 10, shipping_enabled: true, shipping_fee_cents: 500,
+  });
+  const row = await item(listing.id);
+  assert.equal(row.shipping_type, "both");
+  assert.equal(row.meetup_enabled, false);
+  assert.equal(row.pickup_enabled, false, "the legacy mapping never turns pickup on");
+
+  const shipsOnly = await product({ pickup_enabled: false, shipping_enabled: true });
+  assert.equal((await item(shipsOnly.id)).shipping_type, "shipping");
+});
+
+test("the listing page can release abandoned holds, so stale holds never look sold out", async () => {
+  await savePickupSpot();
+  const listing = await product({ stock_quantity: 1 });
+  const abandoned = await checkout({ listing });
+  const release = async (role) =>
+    (await as(role, null, "select public.nexgigs_shop_release_stale_holds($1) as v", [listing.id])).rows[0].v;
+  assert.equal(await release("anon"), 0, "a live hold stays");
+  await service("update public.nexgigs_shop_orders set checkout_expires_at = now() - interval '11 minutes' where id = $1", [abandoned.order_id]);
+  assert.equal(await release("anon"), 1);
+  assert.equal((await orderRow(abandoned.order_id)).payment_status, "expired");
+  assert.equal(await release("authenticated"), 1, "a second call changes nothing");
+});
+
 test("a checkout abandoned without any Stripe event gives its stock back once well past expiry", async () => {
   await savePickupSpot();
   const listing = await product({ stock_quantity: 1 });

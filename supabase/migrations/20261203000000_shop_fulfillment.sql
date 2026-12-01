@@ -116,9 +116,10 @@ begin
   end if;
 
   if v_new_settings then
-    -- Delivery-only listings read as local, which is what "none" means.
+    -- Discovery reads "none" and "both" as local. Local delivery counts as
+    -- local too, so a delivery-and-shipping listing stays in the local filter.
     new.shipping_type := case
-      when new.shipping_enabled and new.pickup_enabled then 'both'
+      when new.shipping_enabled and (new.pickup_enabled or new.local_delivery_enabled) then 'both'
       when new.shipping_enabled then 'shipping'
       else 'none' end;
     new.meetup_enabled := new.pickup_enabled;
@@ -267,6 +268,44 @@ create trigger nexgigs_shop_orders_stock
 
 revoke execute on function public.nexgigs_shop_items_sync_fulfillment(), public.nexgigs_shop_orders_stock()
   from public, anon, authenticated;
+
+-- ── Abandoned holds ─────────────────────────────────────────────────────
+
+-- Checkouts abandoned without a Stripe expiry event (none was ever recorded)
+-- give their units back once well past their expiry, when Stripe can no
+-- longer take the payment. Called by checkout, and by the listing page
+-- before it shows low stock, so a stale hold never leaves an item looking
+-- sold out. Skip locked: an order a Stripe event is updating right now is
+-- left alone rather than waited on. Returns the item's stock afterwards
+-- (null when untracked); reveals nothing the listing doesn't already show.
+create function public.nexgigs_shop_release_stale_holds(p_item_id uuid)
+returns integer
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_stock integer;
+begin
+  with stale as (
+    update public.nexgigs_shop_orders o
+    set payment_status = 'expired', updated_at = now()
+    where o.id in (
+      select o2.id from public.nexgigs_shop_orders o2
+      where o2.payment_status = 'awaiting_payment'
+        and o2.checkout_expires_at < now() - interval '10 minutes'
+        and exists (select 1 from public.nexgigs_shop_order_lines l
+                    where l.order_id = o2.id and l.item_id = p_item_id and l.stock_taken > 0)
+      for update skip locked
+    )
+    returning o.id
+  )
+  insert into public.nexgigs_shop_order_events (order_id, event, actor, from_status, to_status, detail)
+  select id, 'expired', 'system', 'awaiting_payment', 'expired', '{"reason": "stale_hold"}'::jsonb from stale;
+
+  select stock_quantity into v_stock from public.nexgigs_shop_items where id = p_item_id;
+  return v_stock;
+end $$;
+
+revoke execute on function public.nexgigs_shop_release_stale_holds(uuid) from public;
+grant execute on function public.nexgigs_shop_release_stale_holds(uuid) to anon, authenticated, service_role;
 
 -- ── Create, with fulfillment ────────────────────────────────────────────
 
@@ -433,24 +472,7 @@ begin
       -- The stock trigger may just have returned superseded units.
       select stock_quantity into v_item.stock_quantity from public.nexgigs_shop_items where id = v_item.id;
       if v_item.stock_quantity < v_qty then
-        -- Checkouts abandoned without a Stripe expiry event (none was ever
-        -- recorded) give their units back once well past their expiry.
-        with stale as (
-          update public.nexgigs_shop_orders o
-          set payment_status = 'expired', updated_at = now()
-          where o.id in (
-            select o2.id from public.nexgigs_shop_orders o2
-            where o2.payment_status = 'awaiting_payment'
-              and o2.checkout_expires_at < now() - interval '10 minutes'
-              and exists (select 1 from public.nexgigs_shop_order_lines l
-                          where l.order_id = o2.id and l.item_id = v_item.id and l.stock_taken > 0)
-            for update skip locked
-          )
-          returning o.id
-        )
-        insert into public.nexgigs_shop_order_events (order_id, event, actor, from_status, to_status, detail)
-        select id, 'expired', 'system', 'awaiting_payment', 'expired', '{"reason": "stale_hold"}'::jsonb from stale;
-        select stock_quantity into v_item.stock_quantity from public.nexgigs_shop_items where id = v_item.id;
+        v_item.stock_quantity := public.nexgigs_shop_release_stale_holds(v_item.id);
       end if;
       if v_item.stock_quantity < v_qty then
         return jsonb_build_object('error', 'out_of_stock', 'superseded_session_ids', v_superseded);

@@ -34,6 +34,10 @@ export function FulfillmentForm({ itemId, initial, spot, sellerCity }: {
   const [deliveryFee, setDeliveryFee] = useState(centsToDollars(initial.deliveryFeeCents));
   const [shippingFee, setShippingFee] = useState(centsToDollars(initial.shippingFeeCents));
   const [stock, setStock] = useState(initial.stockQuantity === null ? "" : String(initial.stockQuantity));
+  // The stock this form last loaded or saved. Kept apart from the refreshed
+  // prop: checkouts change stock meanwhile, and only a stock the seller
+  // actually edited may be written, checked against what they saw.
+  const [stockBaseline, setStockBaseline] = useState(initial.stockQuantity);
   const [address, setAddress] = useState<PickupSpot>(spot ?? { line1: "", line2: "", city: "", state: "WI", postalCode: "", instructions: "" });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
@@ -68,11 +72,12 @@ export function FulfillmentForm({ itemId, initial, spot, sellerCity }: {
       }
       const result = await updateListingFulfillment(itemId, {
         ...settings, deliveryFeeCents, shippingFeeCents, stockQuantity,
-      }, initial.stockQuantity);
+      }, stockBaseline);
       if (!result.ok) {
         setMessage({ tone: "error", text: result.error });
         return;
       }
+      setStockBaseline(stockQuantity);
       setMessage({ tone: "ok", text: "Saved." });
       router.refresh();
     } catch {
