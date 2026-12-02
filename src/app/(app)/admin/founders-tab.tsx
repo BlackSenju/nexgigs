@@ -115,9 +115,8 @@ export function FoundersTab() {
           Add Android founders to the Google Play test ({numbers.waiting.length} waiting)
         </h3>
         <ol className="text-xs text-zinc-400 list-decimal pl-5 space-y-1">
-          <li>Press <strong className="text-zinc-200">Copy Google accounts</strong>.</li>
-          <li>In the Play Console: NexGigs → Test and release → Testing → Closed testing → Testers → your email list → paste → Save.</li>
-          <li>Back here, press <strong className="text-zinc-200">Mark added and email them</strong>. Each one gets the opt-in link and install steps.</li>
+          <li>Usually nothing to paste: the Alpha test lets in anyone in the nexgigs-testers Google Group, and the welcome email asks Android founders to join it. Only if someone can&apos;t join the group, press <strong className="text-zinc-200">Copy Google accounts</strong> and paste into the Play Console email list (Test and release → Testing → Closed testing → Testers) as a backup.</li>
+          <li>Once the test is live, press <strong className="text-zinc-200">Mark added and email them</strong>. Each one gets the join-the-group step, the opt-in link and install steps.</li>
         </ol>
         {numbers.waiting.length === 0 ? (
           <p className="text-xs text-zinc-500">Everyone on Android has been added.</p>

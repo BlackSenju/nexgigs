@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { joinFounders, type FounderJoined } from "@/lib/actions/founders";
-import { DEVICES, LAUNCH_AREA_NAME, OFFERS, OFFER_LABELS, type FounderDevice, type FounderOffer } from "@/lib/founders";
+import { DEVICES, LAUNCH_AREA_NAME, OFFERS, OFFER_LABELS, PLAY_TESTER_GROUP_URL, type FounderDevice, type FounderOffer } from "@/lib/founders";
 
 const DEVICE_LABELS: Record<FounderDevice, string> = { android: "Android", iphone: "iPhone", other: "Other" };
 const SITE = "https://nexgigs.com";
@@ -100,7 +100,7 @@ export function FoundersForm({ referralCode }: { referralCode?: string }) {
       {device === "android" && (
         <div className="rounded-lg border border-brand-orange/30 bg-brand-orange/5 p-3 space-y-2">
           <p className="text-xs text-zinc-300 leading-relaxed">
-            Android founders get the app first through Google Play. We&apos;ll add the Google account you use on the Play Store to the test.
+            Android founders get the app first through Google Play. Tell us the Google account you use on the Play Store so we can send you the install steps.
           </p>
           <Input id="playEmail" label="Google Play account (if different)" type="email" inputMode="email" placeholder="you@gmail.com" value={playEmail} onChange={(e) => setPlayEmail(e.target.value)} maxLength={320} />
           <p className="text-[11px] text-zinc-500">Leave blank if it&apos;s the email above.</p>
@@ -180,7 +180,8 @@ function ThankYou({ joined, firstName }: { joined: FounderJoined; firstName: str
       <p className="text-sm text-zinc-400">{body}</p>
       {joined.device === "android" && joined.standing !== "waitlist_area" && (
         <p className="text-sm text-zinc-300 rounded-lg border border-brand-orange/30 bg-brand-orange/5 p-3">
-          You&apos;re on Android: when the Google Play test opens, we&apos;ll email you the link to install the app.
+          You&apos;re on Android: <a href={PLAY_TESTER_GROUP_URL} target="_blank" rel="noopener noreferrer" className="text-brand-orange underline">join the NexGigs testers group</a> now
+          with your Google Play account. When the test opens, we&apos;ll email you the link to install the app.
         </p>
       )}
       <div className="pt-2 space-y-2">

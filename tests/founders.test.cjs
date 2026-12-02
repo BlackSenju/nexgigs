@@ -96,6 +96,7 @@ test("standing: first 100 in the area are founders, then waitlist", () => {
 test("Play opt-in link points at the NexGigs app", () => {
   assert.equal(founders.PLAY_OPT_IN_URL, "https://play.google.com/apps/testing/com.nexgigs.app");
   assert.equal(founders.PLAY_TESTERS_NEEDED, 12);
+  assert.equal(founders.PLAY_TESTER_GROUP_URL, "https://groups.google.com/g/nexgigs-testers");
 });
 
 // A fresh made-up id each run (the "stop emails" link carries one).
@@ -110,6 +111,7 @@ test("welcome email for a founder lists perks, the Android note and the invite l
   assert.doesNotMatch(html, /<Tasha>/);
   for (const perk of founders.FOUNDER_PERKS) assert.ok(html.includes(perk.replace(/'/g, "&#39;")) || html.includes(perk), perk);
   assert.match(html, /Google Play/);
+  assert.ok(html.includes(founders.PLAY_TESTER_GROUP_URL), "asks Android founders to join the testers group");
   assert.match(html, /founders\?ref=ABCDEFGH/);
   assert.match(html, new RegExp(`founders/leave\\?t=${MANAGE_ID}`));
   assert.doesNotMatch(html, /escrow/i);
@@ -122,6 +124,14 @@ test("welcome email outside the area is a waitlist note without perks or the And
   assert.equal(subject, "You're on the NexGigs list");
   assert.doesNotMatch(html, /Founding member badge/);
   assert.doesNotMatch(html, /add your Google account/);
+  assert.ok(!html.includes(founders.PLAY_TESTER_GROUP_URL), "no group link outside the launch area");
+});
+
+test("welcome email on iPhone has no Google Play group link", () => {
+  const { html } = emails.founderWelcomeEmail({
+    firstName: "Ana", standing: "founder", position: 3, device: "iphone", referralCode: "ABCDEFGH", manageToken: MANAGE_ID,
+  });
+  assert.ok(!html.includes(founders.PLAY_TESTER_GROUP_URL));
 });
 
 test("Play invite email names the Google account and links the opt-in page", () => {
@@ -129,6 +139,9 @@ test("Play invite email names the Google account and links the opt-in page", () 
   assert.equal(subject, "Your NexGigs Android app is ready");
   assert.match(html, /tasha\.play@gmail\.com/);
   assert.ok(html.includes(founders.PLAY_OPT_IN_URL));
+  assert.ok(html.includes(founders.PLAY_TESTER_GROUP_URL), "step 1 is joining the testers group");
+  assert.ok(html.indexOf(founders.PLAY_TESTER_GROUP_URL) < html.indexOf("Become a tester"), "join the group before opting in");
+  assert.doesNotMatch(html, /We added/);
   assert.match(html, /Become a tester/);
   assert.match(html, /14 days/);
 });

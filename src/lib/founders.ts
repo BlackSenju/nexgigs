@@ -23,7 +23,13 @@ export const FOUNDER_PERKS = [
 
 /** The Android app on Google Play (android-app/twa-manifest.json). */
 export const PLAY_PACKAGE = "com.nexgigs.app";
-/** Where a tester accepts the invite, once an admin has added their Google account. */
+/**
+ * The open Google Group that is the tester list for the Play test (the
+ * "Closed testing - Alpha" track). Joining it with the Google account used on
+ * Google Play is what lets someone into the test; nobody adds emails by hand.
+ */
+export const PLAY_TESTER_GROUP_URL = "https://groups.google.com/g/nexgigs-testers";
+/** Where a tester accepts the invite, after joining the group. */
 export const PLAY_OPT_IN_URL = `https://play.google.com/apps/testing/${PLAY_PACKAGE}`;
 export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}`;
 /** Google asks new developer accounts for this many testers, opted in for 14 days, before going public. */

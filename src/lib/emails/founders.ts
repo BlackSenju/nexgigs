@@ -7,12 +7,13 @@
 
 import { wrapEmail, button, escapeHtml, type EmailTemplate } from "./base";
 import {
-  FOUNDER_PERKS, LAUNCH_AREA_NAME, PLAY_OPT_IN_URL, type FounderDevice,
+  FOUNDER_PERKS, LAUNCH_AREA_NAME, PLAY_OPT_IN_URL, PLAY_TESTER_GROUP_URL, type FounderDevice,
 } from "@/lib/founders";
 
 const BASE_URL = "https://nexgigs.com";
 const TEXT = "color:#a1a1aa;font-size:15px;line-height:1.6;margin:0 0 16px;";
 const SMALL = "color:#71717a;font-size:13px;line-height:1.6;margin:16px 0 0;";
+const LINK = "color:#FF4D00;text-decoration:underline;";
 
 const leaveUrl = (token: string) => `${BASE_URL}/founders/leave?t=${encodeURIComponent(token)}`;
 export const inviteUrl = (code: string) => `${BASE_URL}/founders?ref=${encodeURIComponent(code)}`;
@@ -42,7 +43,7 @@ export function founderWelcomeEmail(input: {
     ? `<ul style="${TEXT}padding-left:20px;">${FOUNDER_PERKS.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul>`
     : "";
   const android = input.device === "android" && input.standing !== "waitlist_area"
-    ? `<p style="${TEXT}">You're on Android, so you'll get the app first. As soon as the NexGigs test on Google Play opens, we'll add your Google account and email you the link to install it.</p>`
+    ? `<p style="${TEXT}">You're on Android, so you'll get the app first. Get ready now: <a href="${PLAY_TESTER_GROUP_URL}" style="${LINK}">join the NexGigs testers group</a> with the Google account you use on Google Play (one tap, nothing to fill in). As soon as the test opens, we'll email you the link to install the app.</p>`
     : "";
 
   return {
@@ -62,26 +63,27 @@ export function founderWelcomeEmail(input: {
 
 export function founderPlayInviteEmail(input: { firstName: string; playEmail: string; manageToken: string }): EmailTemplate {
   const name = escapeHtml(input.firstName || "there");
-  const preheader = "Your Google Play invite is ready. Install NexGigs in two taps.";
+  const preheader = "The NexGigs test on Google Play is open. Here's how to install it.";
   return {
     subject: "Your NexGigs Android app is ready",
     preheader,
     html: wrapEmail(`
       <h1 style="color:#ffffff;font-size:22px;font-weight:900;margin:0 0 12px;">You're in the Android test, ${name}</h1>
       <p style="${TEXT}">
-        We added <strong style="color:#ffffff;">${escapeHtml(input.playEmail)}</strong> to the NexGigs test on Google Play.
-        On your Android phone, signed in to Google with that account:
+        The NexGigs test on Google Play is open. On your Android phone, signed in to Google as
+        <strong style="color:#ffffff;">${escapeHtml(input.playEmail)}</strong>:
       </p>
       <ol style="${TEXT}padding-left:20px;">
+        <li><a href="${PLAY_TESTER_GROUP_URL}" style="${LINK}">Join the NexGigs testers group</a> (skip this if you already did).</li>
         <li>Open the link below and tap <strong style="color:#ffffff;">Become a tester</strong>.</li>
         <li>Tap the Google Play link on that page and install NexGigs.</li>
         <li>Keep it installed and open it a few times over the next two weeks.</li>
       </ol>
       ${button("Join the test on Google Play", PLAY_OPT_IN_URL)}
       <p style="${SMALL}">
-        Step 3 matters: Google lets NexGigs go public only after testers have used it for 14 days.
+        Step 4 matters: Google lets NexGigs go public only after testers have used it for 14 days.
         Found something broken or confusing? Reply to this email and tell us.
-        If the link says the app isn't available, check you're signed in to Google Play with the account above.
+        If the link says the app isn't available, check you joined the group and are signed in to Google Play with the account above.
       </p>
     `, { preheader, unsubscribeUrl: leaveUrl(input.manageToken) }),
   };
