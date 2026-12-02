@@ -2,6 +2,7 @@
 
 import { ListingCard, ListingGrid, type ListingCardData } from "@/components/shop/listing-card";
 import { Avatar } from "@/components/ui/avatar";
+import { ProfileBanner } from "@/components/profile/profile-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -122,7 +123,7 @@ export default function MyProfilePage() {
 
         // Use maybeSingle() so missing rows return null instead of erroring
         const [profileRes, skillsRes, portfolioRes, xpRes, ratingRes, reviewsRes, shopRes, activeRes, completedRes, postedRes] = await Promise.all([
-          supabase.from("nexgigs_profiles").select("id, first_name, last_initial, avatar_url, bio, city, state, identity_verified, background_checked").eq("id", user.id).maybeSingle(),
+          supabase.from("nexgigs_profiles").select("id, first_name, last_initial, avatar_url, banner_url, bio, city, state, identity_verified, background_checked").eq("id", user.id).maybeSingle(),
           supabase.from("nexgigs_skills").select("*").eq("user_id", user.id),
           supabase.from("nexgigs_portfolio").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
           supabase.from("nexgigs_user_xp").select("*").eq("user_id", user.id).maybeSingle(),
@@ -261,10 +262,13 @@ export default function MyProfilePage() {
 
   return (
     <PageContainer width="narrow" className="space-y-6">
-      <header className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <Avatar src={profile.avatar_url as string} firstName={firstName} lastInitial={lastInitial} size="xl" />
-          <div className="min-w-0">
+      <ProfileBanner url={profile.banner_url as string | null} className="rounded-card" />
+      <header className="!mt-0 flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="-mt-10 ml-4 w-fit rounded-full ring-4 ring-background">
+            <Avatar src={profile.avatar_url as string} firstName={firstName} lastInitial={lastInitial} size="xl" />
+          </div>
+          <div className="mt-3 min-w-0">
             <h1 className="page-title">{firstName} {lastInitial}.</h1>
             <DistanceBand miles={null} place={place} className="mt-2 text-sm" />
             <Link href="/rewards" className="mt-1 block w-fit rounded text-xs text-fg-subtle underline-offset-2 hover:text-foreground hover:underline">

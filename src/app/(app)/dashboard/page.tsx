@@ -18,7 +18,7 @@ import { sendEmail, welcomeEmail } from "@/lib/email";
  * any user landing on the dashboard always has a profile.
  */
 /** What the overview shows. Named, because a session can't select every column. */
-const OVERVIEW_PROFILE_COLUMNS = "first_name, city, state, is_poster";
+const OVERVIEW_PROFILE_COLUMNS = "first_name, last_initial, avatar_url, banner_url, city, state, is_poster";
 
 async function ensureProfileExists(userId: string, email: string, fullName: string | null) {
   let admin;
@@ -161,7 +161,12 @@ export default async function DashboardPage() {
         )}
       </header>
 
-      {onboarding && !onboarding.welcomed && <WelcomeModal firstName={profile?.first_name ?? "there"} />}
+      {onboarding && !onboarding.welcomed && <WelcomeModal
+          firstName={profile?.first_name ?? "there"}
+          lastInitial={profile?.last_initial ?? ""}
+          avatarUrl={profile?.avatar_url ?? null}
+          bannerUrl={profile?.banner_url ?? null}
+        />}
       {onboarding && !onboarding.checklistDismissed && <GettingStartedChecklist initialStatus={onboarding} />}
 
       <section aria-labelledby="dashboard-activity">

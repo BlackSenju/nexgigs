@@ -8,32 +8,32 @@ import { StateSelect } from "@/components/ui/state-select";
 import { CityInput } from "@/components/ui/city-input";
 import { BackButton } from "@/components/ui/back-button";
 import { createClient } from "@/lib/supabase/client";
-import { uploadAvatar } from "@/lib/actions/uploads";
+import { ImageHeaderEditor } from "@/components/profile/image-header-editor";
+import { BusinessLogo } from "@/components/profile/business-logo";
+import type { ImageKind } from "@/lib/profile-images";
 import { addSkill, removeSkill, updateProfile } from "@/lib/actions/profile";
 import { SERVICE_CATEGORIES, SKILL_SUGGESTIONS } from "@/lib/constants";
 import {
-  Shield, Camera, Plus, Loader2, X, ChevronRight,
+  Shield, Plus, Loader2, X, ChevronRight,
   CheckCircle, CreditCard, DollarSign, Award, LogOut,
   User, Globe, Bell, Lock, Sparkles, HelpCircle, Compass, Building2, Ban,
 } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Notice } from "@/components/ui/notice";
 
 /** What this page shows of the member's own row. Their payout id says whether payouts are set up. */
 const SETTINGS_PROFILE_COLUMNS =
-  "id, first_name, last_initial, avatar_url, bio, city, state, neighborhood, business_name, identity_verified, background_checked, is_admin, stripe_connect_account_id";
+  "id, first_name, last_initial, avatar_url, banner_url, business_logo_url, business_banner_url, bio, city, state, neighborhood, business_name, identity_verified, background_checked, is_admin, stripe_connect_account_id";
 
 export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [settingUpPayouts, setSettingUpPayouts] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [showSkillForm, setShowSkillForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null);
   const [skills, setSkills] = useState<Array<Record<string, unknown>>>([]);
-  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [newSkillName, setNewSkillName] = useState("");
   const [newSkillCategory, setNewSkillCategory] = useState("");
@@ -77,15 +77,15 @@ export default function SettingsPage() {
     load();
   }, []);
 
-  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file || !profile) return;
-    setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    const result = await uploadAvatar(formData);
-    if (result.avatarUrl) setProfile({ ...profile, avatar_url: result.avatarUrl });
-    setUploading(false);
+  // Which profile column each picture lives in, so the page shows the new one at once.
+  const IMAGE_COLUMNS: Partial<Record<ImageKind, string>> = {
+    avatar: "avatar_url", banner: "banner_url",
+    business_logo: "business_logo_url", business_banner: "business_banner_url",
+  };
+
+  function handleImageChange(kind: ImageKind, url: string | null) {
+    const column = IMAGE_COLUMNS[kind];
+    if (column) setProfile((current) => (current ? { ...current, [column]: url } : current));
   }
 
   async function handleSaveProfile() {
@@ -138,21 +138,39 @@ export default function SettingsPage() {
       <h1 className="text-xl font-bold text-white mb-6">Settings</h1>
       {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
 
-      {/* Avatar */}
-      <div className="flex items-center gap-4 mb-6 p-4 rounded-xl bg-card border border-line">
-        <div className="relative">
-          <Avatar src={profile.avatar_url as string} firstName={profile.first_name as string} lastInitial={profile.last_initial as string} size="lg" />
-          <button onClick={() => avatarInputRef.current?.click()} disabled={uploading}
-            className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-brand-orange flex items-center justify-center">
-            {uploading ? <Loader2 className="w-3 h-3 text-white animate-spin" /> : <Camera className="w-3 h-3 text-white" />}
-          </button>
-          <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
-        </div>
-        <div>
+      {/* Photo and banner */}
+      <div className="mb-6 rounded-xl bg-card border border-line p-3">
+        <ImageHeaderEditor
+          bannerKind="banner"
+          bannerUrl={(profile.banner_url as string | null) ?? null}
+          pictureKind="avatar"
+          pictureUrl={(profile.avatar_url as string | null) ?? null}
+          picture={<Avatar src={profile.avatar_url as string} firstName={profile.first_name as string} lastInitial={profile.last_initial as string} size="xl" />}
+          onChange={handleImageChange}
+        />
+        <div className="mt-2 px-1">
           <h2 className="text-base font-bold text-white">{profile.first_name as string} {profile.last_initial as string}.</h2>
           <p className="text-xs text-zinc-400">{profile.city as string}, {profile.state as string}</p>
         </div>
       </div>
+
+      {/* The business's own logo and banner, separate from the member's photo */}
+      {Boolean(profile.business_name) && (
+        <div className="mb-6 rounded-xl bg-card border border-line p-3">
+          <h3 className="mb-3 px-1 text-sm font-bold text-white flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-green-400" /> {profile.business_name as string}
+          </h3>
+          <ImageHeaderEditor
+            bannerKind="business_banner"
+            bannerUrl={(profile.business_banner_url as string | null) ?? null}
+            pictureKind="business_logo"
+            pictureUrl={(profile.business_logo_url as string | null) ?? null}
+            picture={<BusinessLogo url={profile.business_logo_url as string | null} name={profile.business_name as string} />}
+            onChange={handleImageChange}
+          />
+          <p className="mt-2 px-1 text-xs text-zinc-400">Shown on your business page instead of your personal photo.</p>
+        </div>
+      )}
 
       {/* Business Profile Prompt — only if no business_name */}
       {!profile.business_name && (

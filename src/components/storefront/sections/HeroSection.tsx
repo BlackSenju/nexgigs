@@ -30,7 +30,7 @@ export function HeroSection({
       aria-labelledby="store-name"
     >
       {heroImageUrl ? (
-        <div className="aspect-[16/9] bg-surface-raised sm:aspect-[3/1]">
+        <div className="aspect-[3/1] bg-surface-raised">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={heroImageUrl} alt="" className="h-full w-full object-cover" />
         </div>

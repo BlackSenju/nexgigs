@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { SafetyActions } from "@/components/safety/safety-actions";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { ProfileBanner } from "@/components/profile/profile-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { DistanceBand } from "@/components/ui/distance-band";
@@ -67,7 +68,7 @@ function ProfileSkeleton() {
 }
 
 const PUBLIC_PROFILE_COLUMNS =
-  "id, first_name, last_initial, avatar_url, bio, city, state, languages, identity_verified, background_checked, is_poster, is_gigger, created_at";
+  "id, first_name, last_initial, avatar_url, banner_url, bio, city, state, languages, identity_verified, background_checked, is_poster, is_gigger, created_at";
 
 export default function PublicProfilePage() {
   const id = String(useParams().id);
@@ -231,14 +232,17 @@ export default function PublicProfilePage() {
   return (
     <PageContainer width="narrow" className="space-y-8">
       <header>
-        <div className="flex items-start gap-4">
+        <ProfileBanner url={profile.banner_url as string | null} className="rounded-card" />
+        <div className="-mt-10 ml-4 w-fit rounded-full ring-4 ring-background">
           <Avatar
             src={profile.avatar_url as string | null}
             firstName={firstName}
             lastInitial={lastInitial}
             size="xl"
           />
-          <div className="min-w-0 flex-1">
+        </div>
+        <div className="mt-3">
+          <div className="min-w-0">
             <h1 className="page-title">{firstName} {lastInitial}.</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
               <DistanceBand miles={null} place={place} className="text-sm" />

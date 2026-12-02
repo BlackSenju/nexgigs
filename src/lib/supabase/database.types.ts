@@ -1453,7 +1453,9 @@ export type Database = {
         Row: {
           avatar_url: string | null
           background_checked: boolean | null
+          banner_url: string | null
           bio: string | null
+          business_banner_url: string | null
           business_description: string | null
           business_logo_url: string | null
           business_name: string | null
@@ -1506,7 +1508,9 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           background_checked?: boolean | null
+          banner_url?: string | null
           bio?: string | null
+          business_banner_url?: string | null
           business_description?: string | null
           business_logo_url?: string | null
           business_name?: string | null
@@ -1559,7 +1563,9 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           background_checked?: boolean | null
+          banner_url?: string | null
           bio?: string | null
+          business_banner_url?: string | null
           business_description?: string | null
           business_logo_url?: string | null
           business_name?: string | null

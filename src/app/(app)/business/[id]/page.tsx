@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackButton } from "@/components/ui/back-button";
+import { ProfileBanner } from "@/components/profile/profile-banner";
+import { BusinessLogo } from "@/components/profile/business-logo";
 import { SERVICE_CATEGORIES } from "@/lib/constants";
 import { getBusinessProfile, getBusinessListings } from "@/lib/actions/business";
 
@@ -51,6 +53,7 @@ interface BusinessProfile {
   business_description: string | null;
   business_website: string | null;
   business_logo_url: string | null;
+  business_banner_url: string | null;
   business_verified: boolean;
   hiring_categories: string[];
   team_size: string | null;
@@ -168,23 +171,12 @@ export default function BusinessProfilePage() {
       <BackButton fallbackHref="/jobs" />
 
       {/* Header */}
-      <div className="p-5 rounded-xl border border-line bg-card mb-4">
-        <div className="flex items-start gap-4">
-          {/* Logo placeholder */}
-          <div className="w-16 h-16 rounded-xl bg-zinc-800 border border-line-strong flex items-center justify-center flex-shrink-0">
-            {profile.business_logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={profile.business_logo_url}
-                alt={displayName}
-                className="w-full h-full rounded-xl object-cover"
-              />
-            ) : (
-              <Building2 className="w-8 h-8 text-zinc-500" />
-            )}
-          </div>
+      <div className="rounded-xl border border-line bg-card mb-4 overflow-hidden">
+        <ProfileBanner url={profile.business_banner_url} />
+        <div className="px-5 pb-5 flex items-start gap-4">
+          <BusinessLogo url={profile.business_logo_url} name={displayName} size="md" className="-mt-8 ring-4 ring-card" />
 
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 pt-3">
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold text-white truncate">
                 {displayName}

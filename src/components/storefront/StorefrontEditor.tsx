@@ -19,6 +19,7 @@ import {
   unpublishStorefront,
 } from "@/lib/actions/storefronts";
 import { STOREFRONT_ICON_OPTIONS } from "@/components/storefront/StorefrontLogo";
+import { ShopHeroField, ShopLogoField } from "@/components/storefront/ShopImageFields";
 import * as Lucide from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -75,6 +76,8 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
   const [previewKey, setPreviewKey] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
+  // Choosing "Upload" shows the uploader; the logo only switches once a picture is saved.
+  const [logoMode, setLogoMode] = useState<"icon" | "image">(initialStorefront.logo_kind);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSentRef = useRef<string>(JSON.stringify(form));
@@ -259,15 +262,18 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
               />
             </Field>
 
-            <Field label="Logo">
+            <Field label="Logo" as="div">
               <div className="space-y-3">
                 <div className="inline-flex rounded-lg ring-1 ring-zinc-800 bg-zinc-900 p-1 text-sm">
                   <button
                     type="button"
-                    onClick={() => set("logo_kind", "icon")}
+                    onClick={() => {
+                      setLogoMode("icon");
+                      if (form.logo_kind === "image") setForm((f) => ({ ...f, logo_kind: "icon", logo_value: "" }));
+                    }}
                     className={
                       "px-3 py-1 rounded-md transition-colors " +
-                      (form.logo_kind === "icon"
+                      (logoMode === "icon"
                         ? "bg-zinc-800 text-white"
                         : "text-zinc-400 hover:text-white")
                     }
@@ -276,43 +282,40 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => set("logo_kind", "image")}
+                    onClick={() => setLogoMode("image")}
                     className={
                       "px-3 py-1 rounded-md transition-colors " +
-                      (form.logo_kind === "image"
+                      (logoMode === "image"
                         ? "bg-zinc-800 text-white"
                         : "text-zinc-400 hover:text-white")
                     }
                   >
-                    Upload (paid)
+                    Upload
                   </button>
                 </div>
 
-                {form.logo_kind === "icon" ? (
+                {logoMode === "icon" ? (
                   <IconPicker
                     selected={form.logo_value}
                     brandColor={form.brand_color}
                     onSelect={(name) => set("logo_value", name)}
                   />
                 ) : (
-                  <input
-                    type="url"
-                    value={form.logo_value}
-                    onChange={(e) => set("logo_value", e.target.value)}
-                    placeholder="https://… (image upload coming soon)"
-                    className={inputCls}
+                  <ShopLogoField
+                    url={form.logo_kind === "image" && form.logo_value ? form.logo_value : null}
+                    onChange={(url) =>
+                      setForm((f) => (url
+                        ? { ...f, logo_kind: "image", logo_value: url }
+                        : { ...f, logo_kind: "icon", logo_value: "" }))}
                   />
                 )}
               </div>
             </Field>
 
-            <Field label="Hero image URL" hint="Optional. A wide background photo for your hero section.">
-              <input
-                type="url"
-                value={form.hero_image_url}
-                onChange={(e) => set("hero_image_url", e.target.value)}
-                placeholder="https://…"
-                className={inputCls}
+            <Field label="Banner" hint="Optional. A wide photo across the top of your shop." as="div">
+              <ShopHeroField
+                url={form.hero_image_url || null}
+                onChange={(url) => set("hero_image_url", url ?? "")}
               />
             </Field>
           </Section>
@@ -437,20 +440,23 @@ function Section({
 function Field({
   label,
   hint,
+  as: Wrapper = "label",
   children,
 }: {
   label: string;
   hint?: string;
+  /** "div" for fields with several buttons or a dialog, where a label would pass clicks to the first button. */
+  as?: "label" | "div";
   children: React.ReactNode;
 }) {
   return (
-    <label className="block">
+    <Wrapper className="block">
       <div className="flex items-baseline justify-between mb-1">
         <span className="text-sm font-medium text-zinc-300">{label}</span>
         {hint && <span className="text-xs text-zinc-600 ml-2">{hint}</span>}
       </div>
       {children}
-    </label>
+    </Wrapper>
   );
 }
 

@@ -378,10 +378,15 @@ test("it refuses to finish if a private column is still readable some other way"
 
 // ── The app's code against the grants ───────────────────────────────────────
 
+// The columns this migration grants, plus any a later migration makes public on purpose.
 function grantList(table) {
-  const match = MIGRATION.match(new RegExp(`grant select \\(([^)]+)\\) on public\\.${table} to anon, authenticated;`));
-  assert.ok(match, `column grant for ${table}`);
-  return match[1].split(",").map((name) => name.trim()).filter(Boolean);
+  const pattern = new RegExp(`grant select \\(([^)]+)\\) on public\\.${table} to anon, authenticated;`, "g");
+  const dir = resolve(ROOT, "supabase/migrations");
+  const later = readdirSync(dir).filter((name) => name > "20261206000000").sort()
+    .map((name) => readFileSync(join(dir, name), "utf8"));
+  const matches = [MIGRATION, ...later].flatMap((sql) => [...sql.matchAll(pattern)]);
+  assert.ok(matches.length > 0, `column grant for ${table}`);
+  return matches.flatMap((match) => match[1].split(",").map((name) => name.trim()).filter(Boolean));
 }
 const GRANTED = { nexgigs_profiles: grantList("nexgigs_profiles"), nexgigs_jobs: grantList("nexgigs_jobs") };
 

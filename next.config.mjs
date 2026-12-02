@@ -55,6 +55,11 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Cropped pictures are sent through a server action, whose default limit
+  // is 1 MB. The action itself refuses anything over 5 MB.
+  experimental: {
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   async headers() {
     return [
       {

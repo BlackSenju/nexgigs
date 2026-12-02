@@ -84,7 +84,7 @@ export async function getBusinessProfile(userId: string) {
   const { data, error } = await supabase
     .from("nexgigs_profiles")
     .select(
-      "id, first_name, last_initial, business_name, business_type, business_description, business_website, business_logo_url, business_verified, hiring_categories, team_size, is_poster, created_at"
+      "id, first_name, last_initial, business_name, business_type, business_description, business_website, business_logo_url, business_banner_url, business_verified, hiring_categories, team_size, is_poster, created_at"
     )
     .eq("id", userId)
     .single();

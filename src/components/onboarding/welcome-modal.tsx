@@ -11,20 +11,28 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { markWelcomeSeen } from "@/lib/actions/onboarding";
+import { Avatar } from "@/components/ui/avatar";
+import { ImageHeaderEditor } from "@/components/profile/image-header-editor";
 
 type WelcomeModalProps = {
   firstName: string;
+  lastInitial?: string;
+  avatarUrl?: string | null;
+  bannerUrl?: string | null;
 };
 
 /**
  * Full-screen onboarding modal shown once to new members.
  *
- * Offers three next steps: build profile with AI, take a tour,
- * or skip. Any interaction calls `markWelcomeSeen()` so the
- * modal never re-appears for this user.
+ * First a "make it yours" step for a photo and banner (each saves as soon as
+ * it's cropped, so Skip loses nothing already added), then three next steps:
+ * build profile with AI, take a tour, or skip. Finishing either way calls
+ * `markWelcomeSeen()` so the modal never re-appears for this user.
  */
-export function WelcomeModal({ firstName }: WelcomeModalProps) {
+export function WelcomeModal({ firstName, lastInitial = "", avatarUrl = null, bannerUrl = null }: WelcomeModalProps) {
   const [open, setOpen] = useState(true);
+  const [step, setStep] = useState<"look" | "next">("look");
+  const [look, setLook] = useState({ avatar: avatarUrl, banner: bannerUrl });
   const [, startTransition] = useTransition();
 
   if (!open) return null;
@@ -74,6 +82,57 @@ export function WelcomeModal({ firstName }: WelcomeModalProps) {
           <X className="w-4 h-4" />
         </button>
 
+        {step === "look" ? (
+        <div className="relative p-6">
+          <div className="flex items-center gap-2 mb-1">
+            <Sparkles className="w-5 h-5 text-brand-orange" />
+            <span className="text-xs uppercase tracking-wider text-brand-orange font-bold">
+              Welcome aboard
+            </span>
+          </div>
+          <h2
+            id="welcome-modal-title"
+            className="text-2xl font-bold text-white leading-tight"
+          >
+            Make it yours, {firstName}
+          </h2>
+          <p className="mt-2 text-sm text-zinc-400 leading-relaxed">
+            Add a photo and a banner so people know who they&apos;re working with.
+            You can change them anytime in Settings.
+          </p>
+
+          <ImageHeaderEditor
+            className="mt-5"
+            bannerKind="banner"
+            bannerUrl={look.banner}
+            pictureKind="avatar"
+            pictureUrl={look.avatar}
+            picture={<Avatar src={look.avatar} firstName={firstName} lastInitial={lastInitial} size="xl" />}
+            onChange={(kind, url) =>
+              setLook((current) => (kind === "avatar" ? { ...current, avatar: url } : { ...current, banner: url }))}
+          />
+
+          <div className="mt-6 space-y-2">
+            <button
+              type="button"
+              onClick={() => setStep("next")}
+              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-brand-orange hover:bg-brand-orange/90 text-white text-sm font-bold transition-colors"
+            >
+              {look.avatar || look.banner ? "Looks good" : "Next"}
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            {!look.avatar && !look.banner && (
+              <button
+                type="button"
+                onClick={() => setStep("next")}
+                className="w-full px-4 py-2 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+              >
+                Skip for now
+              </button>
+            )}
+          </div>
+        </div>
+        ) : (
         <div className="relative p-6">
           {/* Header */}
           <div className="flex items-center gap-2 mb-1">
@@ -152,6 +211,7 @@ export function WelcomeModal({ firstName }: WelcomeModalProps) {
             </button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

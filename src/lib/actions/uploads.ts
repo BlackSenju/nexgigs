@@ -5,58 +5,6 @@ import { logAuditEvent } from "@/lib/audit";
 import { safeError } from "@/lib/safe-error";
 
 /**
- * Upload a user avatar. Overwrites any existing avatar.
- * File path: avatars/{userId}/avatar.{ext}
- */
-export async function uploadAvatar(formData: FormData) {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { error: "Not authenticated" };
-
-  const file = formData.get("file") as File;
-  if (!file) return { error: "No file provided" };
-
-  // Validate
-  const maxSize = 5 * 1024 * 1024; // 5MB
-  if (file.size > maxSize) return { error: "File must be under 5MB" };
-
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-  if (!allowedTypes.includes(file.type)) {
-    return { error: "Only JPEG, PNG, WebP, and GIF images are allowed" };
-  }
-
-  const ext = file.name.split(".").pop() ?? "jpg";
-  const path = `${user.id}/avatar.${ext}`;
-
-  // Upload (upsert to overwrite)
-  const { error: uploadError } = await supabase.storage
-    .from("avatars")
-    .upload(path, file, { upsert: true, contentType: file.type });
-
-  if (uploadError) return { error: safeError("uploads.uploadAvatar", uploadError, "The upload didn't go through. Please try again.") };
-
-  // Get public URL
-  const { data: urlData } = supabase.storage
-    .from("avatars")
-    .getPublicUrl(path);
-
-  const avatarUrl = urlData.publicUrl;
-
-  // Update profile
-  await supabase
-    .from("nexgigs_profiles")
-    .update({ avatar_url: avatarUrl })
-    .eq("id", user.id);
-
-  await logAuditEvent(user.id, "profile.updated", "avatar", user.id);
-
-  return { avatarUrl };
-}
-
-/**
  * Upload a portfolio item.
  * File path: portfolio/{userId}/{timestamp}_{filename}
  */
