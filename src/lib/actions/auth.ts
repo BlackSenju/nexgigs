@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { linkFounderAccount } from "@/lib/founder-link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import {
@@ -132,6 +133,8 @@ export async function signup(input: SignupInput) {
         console.error("[signup] Welcome email failed:", err);
       }
     })(),
+    // Founding member badge, when they signed up on /founders with this email.
+    linkFounderAccount(newUserId),
     logAuditEvent(newUserId, "auth.signup", "user", newUserId, {
       accountType: parsed.data.accountType,
       city: parsed.data.city,
@@ -180,6 +183,8 @@ export async function ensureOAuthProfile(input: {
   }
 
   if (existing) {
+    // A returning Google sign-in: pick up founder perks if they joined /founders since.
+    await linkFounderAccount(user.id);
     return { success: true, alreadyExists: true };
   }
 
@@ -239,6 +244,7 @@ export async function ensureOAuthProfile(input: {
       accountType: input.accountType ?? "gigger",
       provider: "google",
     }).catch(() => null),
+    linkFounderAccount(user.id),
   ]);
 
   if (!notifyResult.discord.sent) {
@@ -310,6 +316,8 @@ export async function login(input: LoginInput, next?: string | null) {
   const userId = data.user?.id;
   if (userId) {
     logAuditEvent(userId, "auth.login", "user", userId).catch(() => {});
+    // Awaited: redirect() ends the action, and this must finish first. It never throws.
+    await linkFounderAccount(userId);
   }
 
   redirect(safeNextPath(next));

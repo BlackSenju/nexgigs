@@ -23,6 +23,7 @@ export async function newestListings(limit = 8): Promise<HomeFeed<ShopResult>> {
 
 type GigRow = {
   id: string;
+  poster_id: string | null;
   title: string;
   description: string | null;
   category: string;
@@ -46,7 +47,7 @@ export async function newestGigs(limit = 4): Promise<HomeFeed<GigCardData>> {
     const { data, error } = await supabase
       .from("nexgigs_jobs")
       .select(`
-        id, title, description, category, city, neighborhood,
+        id, poster_id, title, description, category, city, neighborhood,
         price, price_min, price_max, hourly_rate, duration_type,
         is_urgent, is_remote, applications_count, created_at,
         poster:nexgigs_profiles!poster_id(first_name, last_initial)
@@ -75,6 +76,7 @@ export async function newestGigs(limit = 4): Promise<HomeFeed<GigCardData>> {
         isUrgent: row.is_urgent,
         isRemote: row.is_remote,
         posterName: poster ? `${poster.first_name} ${poster.last_initial}.` : null,
+        posterId: row.poster_id,
         createdAt: row.created_at,
         applicationsCount: row.applications_count,
       };

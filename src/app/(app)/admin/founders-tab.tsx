@@ -5,6 +5,7 @@ import { Copy, Loader2, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { adminMarkAddedToPlay, getAdminFounders, type AdminFounder } from "@/lib/actions/admin-founders";
+import { FounderLinkPanel } from "./founder-link-panel";
 import { FOUNDER_LIMIT, OFFER_LABELS, PLAY_MARK_LIMIT, PLAY_TESTERS_NEEDED } from "@/lib/founders";
 
 const OFFER_SHORT = { sell: "Sells", services: "Services", both: "Both" } as const;
@@ -147,6 +148,8 @@ export function FoundersTab() {
         {notice && <p className="text-xs text-zinc-300" role="status">{notice}</p>}
       </section>
 
+      <FounderLinkPanel founders={founders} onChanged={load} />
+
       <section className="space-y-2">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-white">Everyone ({founders.length})</h3>
@@ -161,13 +164,16 @@ export function FoundersTab() {
             <table className="w-full text-xs">
               <thead className="bg-card text-zinc-500 text-left">
                 <tr>
-                  <th className="px-3 py-2">Name</th><th className="px-3 py-2">Email</th><th className="px-3 py-2">Zip</th>
+                  <th className="px-3 py-2">#</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Email</th><th className="px-3 py-2">Zip</th>
                   <th className="px-3 py-2">Does</th><th className="px-3 py-2">Phone</th><th className="px-3 py-2">Invited</th><th className="px-3 py-2">Joined</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800">
                 {founders.map((f) => (
                   <tr key={f.id} className={cn(f.unsubscribed && "opacity-50")}>
+                    <td className="px-3 py-2 text-zinc-400" title={f.linkedUserId ? "Badge on their account" : undefined}>
+                      {f.founderNumber ?? "–"}{f.linkedUserId ? " ✓" : ""}
+                    </td>
                     <td className="px-3 py-2 text-white">
                       {f.firstName}
                       {f.businessName && <span className="block text-zinc-500">{f.businessName}</span>}

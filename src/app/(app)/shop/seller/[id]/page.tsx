@@ -10,6 +10,7 @@ import { BackButton } from "@/components/ui/back-button";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { DistanceBand } from "@/components/ui/distance-band";
+import { FounderBadge } from "@/components/ui/founder-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { PageContainer, PageHeader } from "@/components/ui/page-header";
@@ -178,6 +179,7 @@ export default function SellerShopPage() {
               {seller.first_name} {seller.last_initial}.
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
+              <FounderBadge userId={sellerId} size="md" />
               <DistanceBand miles={null} place={place} className="text-sm" />
               {!itemsFailed && (
                 <span>{items.length} {items.length === 1 ? "listing" : "listings"}</span>

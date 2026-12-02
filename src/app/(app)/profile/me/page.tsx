@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ChipGroup } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DistanceBand } from "@/components/ui/distance-band";
+import { FounderBadge } from "@/components/ui/founder-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice, type NoticeTone } from "@/components/ui/notice";
 import { PageContainer, PageHeader } from "@/components/ui/page-header";
@@ -270,6 +271,7 @@ export default function MyProfilePage() {
           </div>
           <div className="mt-3 min-w-0">
             <h1 className="page-title">{firstName} {lastInitial}.</h1>
+            <FounderBadge userId={userId} size="md" className="mt-2" />
             <DistanceBand miles={null} place={place} className="mt-2 text-sm" />
             <Link href="/rewards" className="mt-1 block w-fit rounded text-xs text-fg-subtle underline-offset-2 hover:text-foreground hover:underline">
               {xp ? <>Level {Number(xp.current_level ?? 1)}{levelTitle && <> &middot; {levelTitle}</>}</> : "Rewards"}

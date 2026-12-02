@@ -31,6 +31,7 @@ function toGigCard(job: SavedJobRow): GigCardData {
     durationType: job.duration_type,
     isUrgent: job.is_urgent,
     posterName: poster?.first_name ? `${poster.first_name}${poster.last_initial ? ` ${poster.last_initial}.` : ""}` : null,
+    posterId: job.poster_id,
     createdAt: job.created_at,
     applicationsCount: job.applications_count,
   };

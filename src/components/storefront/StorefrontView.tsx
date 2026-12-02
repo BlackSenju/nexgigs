@@ -42,6 +42,7 @@ export function StorefrontView({
             logoValue={storefront.logo_value}
             primaryCtaHref={packages.length > 0 && showsCatalog ? "#packages" : undefined}
             primaryCtaLabel="Browse catalog"
+            ownerId={storefront.user_id}
           />
         );
       case "packages":

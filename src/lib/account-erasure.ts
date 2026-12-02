@@ -15,7 +15,7 @@ import { safeError } from "@/lib/safe-error";
 type Admin = ReturnType<typeof createAdminClient>;
 
 /** Clean-up steps after the database erase, in the order they run. Each can be retried on its own. */
-export const CLEANUP_STEPS = ["files", "plan", "signIn"] as const;
+export const CLEANUP_STEPS = ["files", "plan", "founder", "signIn"] as const;
 export type CleanupStep = (typeof CLEANUP_STEPS)[number];
 
 /** Storage folders a member's uploads live in (see lib/actions/uploads.ts and profile-images.ts). */
@@ -83,6 +83,7 @@ export async function runCleanupSteps(admin: Admin, userId: string, scope: strin
   const run: Record<CleanupStep, () => Promise<void>> = {
     files: () => removeUploads(admin, userId),
     plan: () => cancelPaidPlan(admin, userId),
+    founder: () => unlinkFounder(admin, userId),
     signIn: () => removeSignIn(admin, userId),
   };
   const failed: CleanupStep[] = [];
@@ -127,6 +128,22 @@ async function cancelPaidPlan(admin: Admin, userId: string): Promise<void> {
   if (subscription.status !== "canceled") await stripe.subscriptions.cancel(plan.stripe_subscription_id);
   const { error: updateError } = await admin.from("nexgigs_subscriptions").update({ status: "cancelled" }).eq("user_id", userId);
   if (updateError) throw updateError;
+}
+
+/**
+ * Takes the Founding member badge off an erased account and frees the founder
+ * row, so the number never shows on a deleted profile. The sign-in is only
+ * soft-deleted, so the foreign keys never fire on their own.
+ */
+async function unlinkFounder(admin: Admin, userId: string): Promise<void> {
+  const { error: badgeError } = await admin.from("nexgigs_founder_badges").delete().eq("user_id", userId);
+  if (badgeError) throw badgeError;
+  const { error: founderError } = await admin.from("nexgigs_founders").update({ user_id: null, linked_at: null }).eq("user_id", userId);
+  if (founderError) throw founderError;
+  // The free Founding plan ends with the account; paid plans are handled by the plan step.
+  const { error: perkError } = await admin.from("nexgigs_subscriptions").update({ status: "expired" })
+    .eq("user_id", userId).eq("founder_perk", true);
+  if (perkError) throw perkError;
 }
 
 /**

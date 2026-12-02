@@ -44,6 +44,8 @@ export const LIMITS = {
    * purpose: at a market or a meetup, many people share one Wi-Fi.
    */
   founderSignupPerIp: { max: 20, windowSeconds: 15 * 60 },
+  /** Founder plan picks and switches by one account. Only two can ever change anything. */
+  founderPlanPerUser: { max: 10, windowSeconds: 10 * 60 },
   /** Shop checkouts started by one account. */
   checkoutPerUser: { max: 20, windowSeconds: 10 * 60 },
   /** Shop checkouts started from one network address. */

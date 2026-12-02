@@ -116,10 +116,15 @@ function fakeAdmin({ listError = null, deleteError = null, plan = null } = {}) {
         remove: async () => ({ error: null }),
       }),
     },
-    from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: plan, error: null }) }) }),
-      update: () => ({ eq: async () => ({ error: null }) }),
-    }),
+    from: () => {
+      // Awaitable at any point in a chain of .eq() filters, like the real query builder.
+      const done = { eq: () => done, then: (resolve) => resolve({ error: null }) };
+      return {
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: plan, error: null }) }) }),
+        update: () => done,
+        delete: () => done,
+      };
+    },
     auth: { admin: { deleteUser: async (id, soft) => { calls.push(`deleteUser ${id} ${soft}`); return { error: deleteError }; } } },
   };
   return { admin, calls };

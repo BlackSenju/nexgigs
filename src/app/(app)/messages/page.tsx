@@ -7,6 +7,7 @@ import { SafetyActions } from "@/components/safety/safety-actions";
 import { ReportDialog } from "@/components/safety/report-dialog";
 import { ContentChecker } from "@/components/ui/ai-assist";
 import { Notice } from "@/components/ui/notice";
+import { FounderBadge } from "@/components/ui/founder-badge";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -358,10 +359,13 @@ export default function MessagesPage({ searchParams }: { searchParams: MessagesS
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-white">
-                      {convo.otherUser
-                        ? `${convo.otherUser.first_name} ${convo.otherUser.last_initial}.`
-                        : "Unknown"}
+                    <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-white">
+                      <span className="truncate">
+                        {convo.otherUser
+                          ? `${convo.otherUser.first_name} ${convo.otherUser.last_initial}.`
+                          : "Unknown"}
+                      </span>
+                      <FounderBadge userId={convo.otherUser?.id} />
                     </span>
                     <span className="text-xs text-zinc-500">
                       {convo.lastMessageAt ? formatTime(convo.lastMessageAt) : ""}
@@ -404,10 +408,11 @@ export default function MessagesPage({ searchParams }: { searchParams: MessagesS
           <User className="w-4 h-4 text-zinc-400" />
         </div>
         <div>
-          <div className="text-sm font-semibold text-white">
+          <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
             {activeConvo?.otherUser
               ? `${activeConvo.otherUser.first_name} ${activeConvo.otherUser.last_initial}.`
               : "Unknown"}
+            <FounderBadge userId={activeConvo?.otherUser?.id} />
           </div>
           {activeConvo?.jobTitle && (
             <div className="text-xs text-zinc-500">{activeConvo.jobTitle}</div>

@@ -185,6 +185,9 @@ export async function POST(request: NextRequest) {
             user_id: userId,
             tier,
             stripe_subscription_id: sub.id,
+            // A paid plan replaces any Founding free months, so the daily
+            // founder-perks job never switches it off.
+            founder_perk: false,
             status: sub.status === "active" ? "active" : sub.status,
             price_monthly: (sub.items?.data?.[0]?.price?.unit_amount ?? 0) / 100,
             current_period_end: sub.current_period_end

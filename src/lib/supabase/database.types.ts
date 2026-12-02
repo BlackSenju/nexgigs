@@ -585,6 +585,32 @@ export type Database = {
           },
         ]
       }
+      nexgigs_founder_badges: {
+        Row: {
+          created_at: string
+          founder_number: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          founder_number: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          founder_number?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexgigs_founder_badges_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "nexgigs_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexgigs_founders: {
         Row: {
           business_name: string | null
@@ -596,13 +622,18 @@ export type Database = {
           id: string
           in_launch_area: boolean
           instagram: string | null
+          linked_at: string | null
           manage_token: string
           offers: string
+          perk_plan: string | null
+          perk_plan_chosen_at: string | null
+          perk_plan_switched_at: string | null
           play_added_at: string | null
           play_email: string | null
           referral_code: string
           referred_by: string | null
           unsubscribed_at: string | null
+          user_id: string | null
           zip_code: string
         }
         Insert: {
@@ -615,13 +646,18 @@ export type Database = {
           id?: string
           in_launch_area: boolean
           instagram?: string | null
+          linked_at?: string | null
           manage_token?: string
           offers: string
+          perk_plan?: string | null
+          perk_plan_chosen_at?: string | null
+          perk_plan_switched_at?: string | null
           play_added_at?: string | null
           play_email?: string | null
           referral_code: string
           referred_by?: string | null
           unsubscribed_at?: string | null
+          user_id?: string | null
           zip_code: string
         }
         Update: {
@@ -634,13 +670,18 @@ export type Database = {
           id?: string
           in_launch_area?: boolean
           instagram?: string | null
+          linked_at?: string | null
           manage_token?: string
           offers?: string
+          perk_plan?: string | null
+          perk_plan_chosen_at?: string | null
+          perk_plan_switched_at?: string | null
           play_added_at?: string | null
           play_email?: string | null
           referral_code?: string
           referred_by?: string | null
           unsubscribed_at?: string | null
+          user_id?: string | null
           zip_code?: string
         }
         Relationships: [
@@ -2840,6 +2881,7 @@ export type Database = {
         Row: {
           created_at: string | null
           current_period_end: string | null
+          founder_perk: boolean
           id: string
           price_monthly: number | null
           status: string | null
@@ -2850,6 +2892,7 @@ export type Database = {
         Insert: {
           created_at?: string | null
           current_period_end?: string | null
+          founder_perk?: boolean
           id?: string
           price_monthly?: number | null
           status?: string | null
@@ -2860,6 +2903,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           current_period_end?: string | null
+          founder_perk?: boolean
           id?: string
           price_monthly?: number | null
           status?: string | null
@@ -3511,6 +3555,21 @@ export type Database = {
       nexgigs_note_erase_problems: {
         Args: { p_user_id: string; p_problems: string[] }
         Returns: undefined
+      }
+      nexgigs_founder_numbers: {
+        Args: never
+        Returns: {
+          founder_id: string
+          founder_number: number
+        }[]
+      }
+      nexgigs_link_founders: {
+        Args: { p_user_id?: string }
+        Returns: number
+      }
+      nexgigs_admin_link_founder: {
+        Args: { p_founder_id: string; p_user_id: string }
+        Returns: number
       }
       nexgigs_admin_find_member: {
         Args: { p_email: string }

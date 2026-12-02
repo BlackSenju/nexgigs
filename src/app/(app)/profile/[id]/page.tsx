@@ -8,6 +8,7 @@ import { ProfileBanner } from "@/components/profile/profile-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { DistanceBand } from "@/components/ui/distance-band";
+import { FounderBadge } from "@/components/ui/founder-badge";
 import { Notice } from "@/components/ui/notice";
 import { PageContainer, PageHeader } from "@/components/ui/page-header";
 import { Rating } from "@/components/ui/rating";
@@ -253,6 +254,7 @@ export default function PublicProfilePage() {
           <div className="min-w-0">
             <h1 className="page-title">{firstName} {lastInitial}.</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <FounderBadge userId={id} size="md" />
               <DistanceBand miles={null} place={place} className="text-sm" />
               <Rating average={avgRating} count={totalRatings} className="text-sm" />
             </div>

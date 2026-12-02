@@ -10,6 +10,7 @@ import { BackButton } from "@/components/ui/back-button";
 import { createClient } from "@/lib/supabase/client";
 import { ImageHeaderEditor } from "@/components/profile/image-header-editor";
 import { BusinessLogo } from "@/components/profile/business-logo";
+import { FounderPerksCard } from "@/components/profile/founder-perks-card";
 import type { ImageKind } from "@/lib/profile-images";
 import { addSkill, removeSkill, updateProfile } from "@/lib/actions/profile";
 import { SERVICE_CATEGORIES, SKILL_SUGGESTIONS } from "@/lib/constants";
@@ -205,6 +206,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Bio & Location */}
+      <FounderPerksCard />
+
       <div className="p-4 rounded-xl bg-card border border-line mb-4">
         <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><User className="w-4 h-4 text-brand-orange" /> Profile Info</h3>
         <div className="space-y-3">

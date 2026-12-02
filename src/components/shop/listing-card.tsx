@@ -4,6 +4,7 @@ import { DistanceBand } from "@/components/ui/distance-band";
 import { Price } from "@/components/ui/price";
 import { Rating } from "@/components/ui/rating";
 import { cn } from "@/lib/utils";
+import { FounderBadge } from "@/components/ui/founder-badge";
 
 /** Everything a listing card can show. Only `id`, `title` and `price` are required. */
 export interface ListingCardData {
@@ -23,6 +24,8 @@ export interface ListingCardData {
   /** Miles to that city's centre, if the visitor chose a location. */
   distanceMiles?: number | null;
   sellerName?: string | null;
+  /** For the Founding member badge next to the name. */
+  sellerId?: string | null;
   /** The seller's other listings. */
   sellerHref?: string | null;
   /** Completed sales of this listing; nothing is shown for 0. */
@@ -48,7 +51,7 @@ interface ListingCardProps {
 export function ListingCard({ listing, target, headingLevel: Heading = "h2", className }: ListingCardProps) {
   const {
     id, title, price, priceSuffix, imageUrl, typeLabel, fulfillment, place, distanceMiles,
-    sellerName, sellerHref, soldCount, rating,
+    sellerName, sellerId, sellerHref, soldCount, rating,
   } = listing;
   const hasRating = Boolean(rating && rating.count > 0);
   const sold = Number(soldCount ?? 0);
@@ -111,6 +114,7 @@ export function ListingCard({ listing, target, headingLevel: Heading = "h2", cla
                   {sellerName}
                 </Link>
               ) : sellerName}
+              <FounderBadge userId={sellerId} className="ml-1" />
             </p>
           )}
         </div>

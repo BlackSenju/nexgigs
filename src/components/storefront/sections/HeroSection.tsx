@@ -1,3 +1,4 @@
+import { FounderBadge } from "@/components/ui/founder-badge";
 import { StorefrontLogo } from "../StorefrontLogo";
 
 export interface HeroSectionProps {
@@ -8,6 +9,8 @@ export interface HeroSectionProps {
   logoValue: string | null;
   primaryCtaHref?: string;
   primaryCtaLabel?: string;
+  /** The owner's account, for the Founding member badge. */
+  ownerId?: string;
 }
 
 /**
@@ -23,6 +26,7 @@ export function HeroSection({
   logoValue,
   primaryCtaHref,
   primaryCtaLabel = "See offerings",
+  ownerId,
 }: HeroSectionProps) {
   return (
     <section
@@ -52,6 +56,7 @@ export function HeroSection({
             <h1 id="store-name" className="break-words text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
               {businessName}
             </h1>
+            <FounderBadge userId={ownerId} size="md" className="mt-2" />
             {tagline && (
               <p className="mt-2 text-base leading-7 text-fg-muted sm:text-lg">{tagline}</p>
             )}

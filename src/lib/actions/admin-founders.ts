@@ -1,6 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { isAdmin } from "@/lib/actions/admin";
+import { createClient } from "@/lib/supabase/server";
+import { logAuditEvent } from "@/lib/audit";
+import { safeError } from "@/lib/safe-error";
+import { accountSqlError } from "@/lib/account-erasure";
+import { isFounderPerkPlan, type FounderPerkPlan } from "@/lib/founder-perks";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { founderPlayInviteEmail } from "@/lib/emails/founders";
@@ -22,6 +29,11 @@ export interface AdminFounder {
   unsubscribed: boolean;
   playAddedAt: string | null;
   createdAt: string;
+  /** 1 to 100 for founders, null for the waitlist. */
+  founderNumber: number | null;
+  /** The NexGigs account that has the perks, once linked. */
+  linkedUserId: string | null;
+  perkPlan: FounderPerkPlan | null;
 }
 
 type Fail = { ok: false; error: string };
@@ -32,11 +44,17 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function getAdminFounders(): Promise<{ ok: true; founders: AdminFounder[] } | Fail> {
   if (!(await isAdmin())) return { ok: false, error: "Admin access required." };
-  const { data, error } = await createAdminClient()
-    .from("nexgigs_founders")
-    .select("id, email, first_name, zip_code, in_launch_area, offers, business_name, instagram, device, play_email, referral_code, referred_by, unsubscribed_at, play_added_at, created_at")
-    .order("created_at", { ascending: true })
-    .limit(LIST_LIMIT);
+  const admin = createAdminClient();
+  const [{ data, error }, numbers] = await Promise.all([
+    admin
+      .from("nexgigs_founders")
+      .select("id, email, first_name, zip_code, in_launch_area, offers, business_name, instagram, device, play_email, referral_code, referred_by, unsubscribed_at, play_added_at, created_at, user_id, perk_plan")
+      .order("created_at", { ascending: true })
+      .limit(LIST_LIMIT),
+    admin.rpc("nexgigs_founder_numbers"),
+  ]);
+  if (numbers.error) console.error("[admin-founders.numbers]", numbers.error.message);
+  const numberById = new Map((numbers.data ?? []).map((n) => [n.founder_id, n.founder_number]));
   if (error) {
     console.error("[admin-founders.list]", error.message);
     return { ok: false, error: "Couldn't load founders. Try again." };
@@ -64,6 +82,9 @@ export async function getAdminFounders(): Promise<{ ok: true; founders: AdminFou
       unsubscribed: row.unsubscribed_at !== null,
       playAddedAt: row.play_added_at,
       createdAt: row.created_at,
+      founderNumber: numberById.get(row.id) ?? null,
+      linkedUserId: row.user_id,
+      perkPlan: isFounderPerkPlan(row.perk_plan) ? row.perk_plan : null,
     })),
   };
 }
@@ -114,4 +135,68 @@ export async function adminMarkAddedToPlay(ids: string[]): Promise<{ ok: true; m
     }
   }
   return { ok: true, marked: doneIds.length, emailed: outcomes.filter((o) => o.emailed).length, failed: candidates.length - doneIds.length };
+}
+
+async function adminId(): Promise<string | null> {
+  if (!(await isAdmin())) return null;
+  const { data: { user } } = await createClient().auth.getUser();
+  return user?.id ?? null;
+}
+
+const linkInput = z.object({
+  founderId: z.string().regex(UUID),
+  email: z.string().trim().toLowerCase().email().max(320),
+});
+
+/**
+ * Gives a founder their perks on an account with a different email from the
+ * one they used on /founders (they asked support). Same email links by itself.
+ */
+export async function adminLinkFounder(founderId: string, email: string): Promise<{ ok: true; founderNumber: number } | Fail> {
+  const id = await adminId();
+  if (!id) return { ok: false, error: "Admin access required." };
+  const parsed = linkInput.safeParse({ founderId, email });
+  if (!parsed.success) return { ok: false, error: "Enter the email the founder signs in to NexGigs with." };
+
+  const admin = createAdminClient();
+  const { data: members, error: findError } = await admin.rpc("nexgigs_admin_find_member", { p_email: parsed.data.email });
+  if (findError) return { ok: false, error: safeError("adminFounders.find", findError, "We couldn't look that up. Please try again.") };
+  const member = members?.[0];
+  if (!member || member.erased_at) return { ok: false, error: "No NexGigs account uses that email." };
+
+  const { data: number, error } = await admin.rpc("nexgigs_admin_link_founder", { p_founder_id: parsed.data.founderId, p_user_id: member.id });
+  // The function's own P0001 sentences are written for people (see the migration); anything else is logged.
+  if (error) return { ok: false, error: accountSqlError("adminFounders.link", error, "We couldn't link that founder. Please try again.") };
+  await logAuditEvent(id, "admin.action", "founder", parsed.data.founderId, { action: "founder_linked", user_id: member.id });
+  revalidatePath("/admin");
+  return { ok: true, founderNumber: number };
+}
+
+/** Undoes a link made to the wrong account: badge off, free plan off, founder free to link again. */
+export async function adminUnlinkFounder(founderId: string): Promise<{ ok: true } | Fail> {
+  const id = await adminId();
+  if (!id) return { ok: false, error: "Admin access required." };
+  if (typeof founderId !== "string" || !UUID.test(founderId)) return { ok: false, error: "That isn't a founder." };
+
+  const admin = createAdminClient();
+  const { data: founder, error: findError } = await admin.from("nexgigs_founders").select("user_id").eq("id", founderId).maybeSingle();
+  if (findError) return { ok: false, error: safeError("adminFounders.unlink.find", findError, "We couldn't load that founder. Please try again.") };
+  const userId = founder?.user_id;
+  if (!userId) return { ok: false, error: "That founder isn't linked to an account." };
+
+  // Plan choice resets too, so the right account gets its own pick and switch.
+  const steps = [
+    () => admin.from("nexgigs_founder_badges").delete().eq("user_id", userId),
+    () => admin.from("nexgigs_subscriptions").update({ status: "expired" }).eq("user_id", userId).eq("founder_perk", true),
+    () => admin.from("nexgigs_founders")
+      .update({ user_id: null, linked_at: null, perk_plan: null, perk_plan_chosen_at: null, perk_plan_switched_at: null })
+      .eq("id", founderId),
+  ];
+  for (const step of steps) {
+    const { error } = await step();
+    if (error) return { ok: false, error: safeError("adminFounders.unlink", error, "The unlink stopped partway. Press it again to finish.") };
+  }
+  await logAuditEvent(id, "admin.action", "founder", founderId, { action: "founder_unlinked", user_id: userId });
+  revalidatePath("/admin");
+  return { ok: true };
 }

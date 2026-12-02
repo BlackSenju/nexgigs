@@ -55,6 +55,7 @@ export interface ListingCardFields {
   place: string | null;
   distanceMiles: number | null;
   sellerName: string | null;
+  sellerId: string | null;
   sellerHref: string | null;
   /** Completed sales, from the listing's own counter; 0 shows nothing. */
   soldCount: number;
@@ -109,6 +110,7 @@ export function toListingCard(item: CardSource): ListingCardFields {
     // Only local results carry a distance, and the card shows it as a band.
     distanceMiles: item.reach === "local" || item.reach === null ? item.distanceMiles : null,
     sellerName,
+    sellerId: seller?.id ?? null,
     sellerHref: sellerName && seller?.id ? `/shop/seller/${seller.id}` : null,
     soldCount: Math.max(0, Math.floor(Number(item.total_sold ?? 0))) || 0,
   };

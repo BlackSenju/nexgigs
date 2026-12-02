@@ -40,6 +40,7 @@ export interface GigFeedItem {
   isUrgent: boolean;
   isRemote: boolean;
   posterName: string | null;
+  posterId: string | null;
   posterRating: { average: number; count: number } | null;
   createdAt: string;
   applicationsCount: number;
@@ -159,6 +160,7 @@ export async function searchGigs(raw: GigFeedInput = {}): Promise<GigFeedResult>
       posterName: poster?.first_name
         ? (poster.last_initial ? `${poster.first_name} ${poster.last_initial}.` : poster.first_name)
         : null,
+      posterId: row.poster_id ?? null,
       posterRating: ratings.get(row.poster_id ?? "") ?? null,
       createdAt: row.created_at,
       applicationsCount: Number(row.applications_count ?? 0),

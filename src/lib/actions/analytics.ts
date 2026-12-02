@@ -90,7 +90,7 @@ export async function getSavedJobs() {
       job_id,
       created_at,
       job:nexgigs_jobs(
-        id, title, category, city, neighborhood, price, price_min, price_max,
+        id, poster_id, title, category, city, neighborhood, price, price_min, price_max,
         hourly_rate, duration_type, is_urgent, status, applications_count,
         views_count, created_at,
         poster:nexgigs_profiles!poster_id(first_name, last_initial)

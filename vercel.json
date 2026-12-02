@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/account-deletions",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/founder-perks",
+      "schedule": "30 9 * * *"
     }
   ]
 }

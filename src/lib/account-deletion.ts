@@ -65,6 +65,7 @@ export function formatDeletionDate(iso: string): string {
 export const CLEANUP_STEP_LABELS: Record<string, string> = {
   files: "Uploaded photos weren't all removed",
   plan: "The paid plan wasn't cancelled in Stripe",
+  founder: "The Founding member badge wasn't taken off",
   signIn: "The sign-in wasn't removed",
   audit: "The erase wasn't written to the audit log",
 };
