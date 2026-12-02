@@ -111,7 +111,7 @@ export default function GhostWallPage() {
       {/* Header */}
       <div className="flex items-center gap-3 mb-2">
         <Ghost className="w-6 h-6 text-brand-red" />
-        <h1 className="text-xl font-bold text-white">Ghost Wall of Shame</h1>
+        <h1 className="text-xl font-bold text-foreground">Ghost Wall of Shame</h1>
       </div>
       <p className="text-sm text-zinc-400 mb-6">
         Users with 3+ ghost reports in the last 90 days appear here.
@@ -166,7 +166,7 @@ export default function GhostWallPage() {
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-white">{ghost.name}</span>
+                    <span className="font-bold text-foreground">{ghost.name}</span>
                     <span className="text-xs text-brand-red font-bold">
                       {ghost.ghost_count} reports
                     </span>

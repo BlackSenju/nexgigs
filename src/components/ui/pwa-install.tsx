@@ -64,14 +64,14 @@ export function PWAInstallPrompt() {
           <div className="flex-1">
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-sm font-bold text-white">Get the NexGigs App</h3>
+                <h3 className="text-sm font-bold text-foreground">Get the NexGigs App</h3>
                 <p className="text-xs text-zinc-400 mt-0.5">
                   {isIOS
                     ? "Tap the share button, then \"Add to Home Screen\""
                     : "Install NexGigs for a faster, app-like experience"}
                 </p>
               </div>
-              <button onClick={handleDismiss} className="text-zinc-500 hover:text-white p-1">
+              <button onClick={handleDismiss} className="text-zinc-500 hover:text-foreground p-1">
                 <X className="w-4 h-4" />
               </button>
             </div>

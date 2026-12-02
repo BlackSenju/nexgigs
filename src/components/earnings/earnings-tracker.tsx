@@ -120,8 +120,8 @@ export function EarningsTracker() {
   return (
     <div className="p-4 rounded-xl bg-card border border-line">
       <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-          <Target className="w-4 h-4 text-brand-orange" />
+        <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+          <Target className="w-4 h-4 text-accent-ink" />
           Earnings Goal
         </h3>
         <div className="flex gap-1">
@@ -132,8 +132,8 @@ export function EarningsTracker() {
               className={cn(
                 "px-2 py-0.5 rounded text-xs font-medium transition-colors",
                 period === p
-                  ? "bg-brand-orange text-white"
-                  : "text-zinc-500 hover:text-white"
+                  ? "bg-brand-orange text-accent-fg"
+                  : "text-zinc-500 hover:text-foreground"
               )}
             >
               {p.charAt(0).toUpperCase() + p.slice(1)}
@@ -145,7 +145,7 @@ export function EarningsTracker() {
       {/* Progress bar */}
       <div className="mb-2">
         <div className="flex items-center justify-between text-xs mb-1">
-          <span className="text-white font-bold">${current.toFixed(0)}</span>
+          <span className="text-foreground font-bold">${current.toFixed(0)}</span>
           <span className="text-zinc-500">${goal} goal</span>
         </div>
         <div className="h-2 rounded-full bg-zinc-800 overflow-hidden">
@@ -170,7 +170,7 @@ export function EarningsTracker() {
           </>
         ) : (
           <>
-            <TrendingUp className="w-3.5 h-3.5 text-brand-orange" />
+            <TrendingUp className="w-3.5 h-3.5 text-accent-ink" />
             <span className="text-xs text-zinc-400">
               ${remaining.toFixed(0)} to hit your {period} goal
             </span>
@@ -187,7 +187,7 @@ export function EarningsTracker() {
       {isFree && (
         <Link href="/subscription">
           <div className="mt-2 pt-2 border-t border-line text-center">
-            <span className="text-xs text-zinc-500 hover:text-brand-orange transition-colors">
+            <span className="text-xs text-zinc-500 hover:text-accent-ink-hover transition-colors">
               Upgrade to Pro to set custom goals &rarr;
             </span>
           </div>

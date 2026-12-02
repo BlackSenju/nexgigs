@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "How to delete your NexGigs account, what we erase, what we keep and why, and how to change your mind.",
 };
 
-const H2 = "mt-10 text-lg font-bold text-white";
+const H2 = "mt-10 text-lg font-bold text-foreground";
 const P = "mt-3 text-zinc-400 leading-relaxed";
 const LI = "ml-5 list-disc text-zinc-400 leading-relaxed";
 
@@ -24,7 +24,7 @@ export default function DeleteAccountInfoPage({ searchParams }: { searchParams: 
       <div className="border-b border-line">
         <div className="mx-auto max-w-3xl px-4 py-6">
           <Link href="/" className="text-xl font-bold">
-            <span className="text-brand-orange">Nex</span><span className="text-white">Gigs</span>
+            <span className="text-accent-ink">Nex</span><span className="text-foreground">Gigs</span>
           </Link>
         </div>
       </div>
@@ -34,7 +34,7 @@ export default function DeleteAccountInfoPage({ searchParams }: { searchParams: 
           <div role="status" className="mb-10 flex gap-3 rounded-xl border border-success/30 bg-success/10 p-4">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
             <div>
-              <p className="font-semibold text-white">Your account is set to be deleted in {DELETION_GRACE_DAYS} days.</p>
+              <p className="font-semibold text-foreground">Your account is set to be deleted in {DELETION_GRACE_DAYS} days.</p>
               <p className="mt-1 text-sm text-zinc-400">
                 You&apos;re signed out on every device, and we&apos;ve emailed you the date. Sign back in before then to keep it.
               </p>
@@ -42,7 +42,7 @@ export default function DeleteAccountInfoPage({ searchParams }: { searchParams: 
           </div>
         )}
 
-        <h1 className="text-3xl font-bold text-white sm:text-4xl">Deleting your NexGigs account</h1>
+        <h1 className="text-3xl font-bold text-foreground sm:text-4xl">Deleting your NexGigs account</h1>
         <p className={P}>
           You can delete your account whenever you like. There&apos;s a {DELETION_GRACE_DAYS}-day grace period in case you
           change your mind, and your profile, listings and shop are hidden from everyone during it.
@@ -51,14 +51,14 @@ export default function DeleteAccountInfoPage({ searchParams }: { searchParams: 
         <h2 className={H2}>How to delete it</h2>
         <ol className="mt-3 space-y-1">
           <li className="ml-5 list-decimal text-zinc-400">
-            <Link href="/login?redirect=/settings/account" className="text-brand-orange hover:underline">Sign in</Link>{" "}
+            <Link href="/login?redirect=/settings/account" className="text-accent-ink hover:underline">Sign in</Link>{" "}
             on the website or in the app.
           </li>
-          <li className="ml-5 list-decimal text-zinc-400">Go to <strong className="text-white">Settings → Account and data</strong>.</li>
-          <li className="ml-5 list-decimal text-zinc-400">Choose <strong className="text-white">Delete my account</strong> and type DELETE to confirm.</li>
+          <li className="ml-5 list-decimal text-zinc-400">Go to <strong className="text-foreground">Settings → Account and data</strong>.</li>
+          <li className="ml-5 list-decimal text-zinc-400">Choose <strong className="text-foreground">Delete my account</strong> and type DELETE to confirm.</li>
         </ol>
         <p className={P}>
-          Can&apos;t sign in? Email <a href="mailto:support@nexgigs.com" className="text-brand-orange hover:underline">support@nexgigs.com</a>{" "}
+          Can&apos;t sign in? Email <a href="mailto:support@nexgigs.com" className="text-accent-ink hover:underline">support@nexgigs.com</a>{" "}
           from the address on your account and we&apos;ll do it for you.
         </p>
 
@@ -79,7 +79,7 @@ export default function DeleteAccountInfoPage({ searchParams }: { searchParams: 
         <ul className="mt-3 space-y-1">
           <li className={LI}>Your profile, gigs, listings and shop are hidden, and your shop takes no new orders.</li>
           <li className={LI}>You&apos;re signed out everywhere.</li>
-          <li className={LI}>Sign back in and choose <strong className="text-white">Keep my account</strong> to undo it. Everything comes back as it was.</li>
+          <li className={LI}>Sign back in and choose <strong className="text-foreground">Keep my account</strong> to undo it. Everything comes back as it was.</li>
         </ul>
 
         <h2 className={H2}>What we erase</h2>
@@ -106,7 +106,7 @@ export default function DeleteAccountInfoPage({ searchParams }: { searchParams: 
 
         <h2 className={H2}>Just want a break?</h2>
         <p className={P}>
-          You don&apos;t have to delete anything. <strong className="text-white">Close my shop</strong>, in the same settings
+          You don&apos;t have to delete anything. <strong className="text-foreground">Close my shop</strong>, in the same settings
           page, stops new orders and takes your listings out of search. Your shop page stays up saying it&apos;s closed, your
           reviews are kept, and you can reopen any time.
         </p>

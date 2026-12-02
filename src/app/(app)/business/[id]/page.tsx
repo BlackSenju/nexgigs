@@ -178,11 +178,11 @@ export default function BusinessProfilePage() {
 
           <div className="flex-1 min-w-0 pt-3">
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-white truncate">
+              <h1 className="text-xl font-bold text-foreground truncate">
                 {displayName}
               </h1>
               {profile.business_verified && (
-                <BadgeCheck className="w-5 h-5 text-brand-orange flex-shrink-0" />
+                <BadgeCheck className="w-5 h-5 text-accent-ink flex-shrink-0" />
               )}
             </div>
 
@@ -205,7 +205,7 @@ export default function BusinessProfilePage() {
                   href={websiteHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sm text-brand-orange hover:underline mt-1"
+                  className="inline-flex items-center gap-1 text-sm text-accent-ink hover:underline mt-1"
                 >
                   <Globe className="w-3.5 h-3.5" />
                   Website
@@ -226,15 +226,15 @@ export default function BusinessProfilePage() {
       {/* Hiring Categories */}
       {categoryNames.length > 0 && (
         <div className="p-4 rounded-xl border border-line bg-card mb-4">
-          <h2 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
-            <Briefcase className="w-4 h-4 text-brand-orange" />
+          <h2 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+            <Briefcase className="w-4 h-4 text-accent-ink" />
             Hiring For
           </h2>
           <div className="flex flex-wrap gap-2">
             {categoryNames.map((name) => (
               <span
                 key={name}
-                className="px-3 py-1 rounded-full bg-brand-orange/10 border border-brand-orange/20 text-xs font-medium text-brand-orange"
+                className="px-3 py-1 rounded-full bg-brand-orange/10 border border-brand-orange/20 text-xs font-medium text-accent-ink"
               >
                 {name}
               </span>
@@ -245,8 +245,8 @@ export default function BusinessProfilePage() {
 
       {/* Active Job Listings */}
       <div className="mb-4">
-        <h2 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-          <Briefcase className="w-4 h-4 text-brand-orange" />
+        <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+          <Briefcase className="w-4 h-4 text-accent-ink" />
           Active Listings ({jobs.length})
         </h2>
 
@@ -265,7 +265,7 @@ export default function BusinessProfilePage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-white truncate">
+                      <h3 className="text-sm font-bold text-foreground truncate">
                         {job.title}
                       </h3>
                       {job.is_urgent && (
@@ -286,7 +286,7 @@ export default function BusinessProfilePage() {
                       </span>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-brand-orange whitespace-nowrap flex items-center gap-0.5">
+                  <span className="text-sm font-bold text-accent-ink whitespace-nowrap flex items-center gap-0.5">
                     <DollarSign className="w-3.5 h-3.5" />
                     {formatPrice(job).replace("$", "")}
                   </span>
@@ -299,7 +299,7 @@ export default function BusinessProfilePage() {
 
       {/* CTA */}
       <div className="p-5 rounded-xl border border-brand-orange/30 bg-brand-orange/5 text-center">
-        <h3 className="text-lg font-bold text-white mb-1">
+        <h3 className="text-lg font-bold text-foreground mb-1">
           Want to work with {displayName}?
         </h3>
         <p className="text-sm text-zinc-400 mb-3">
@@ -312,8 +312,8 @@ export default function BusinessProfilePage() {
 
       {/* Reviews Placeholder */}
       <div className="mt-4 p-5 rounded-xl border border-line bg-card">
-        <h2 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-          <Star className="w-4 h-4 text-brand-orange" />
+        <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+          <Star className="w-4 h-4 text-accent-ink" />
           Reviews
         </h2>
         <div className="text-center py-4">

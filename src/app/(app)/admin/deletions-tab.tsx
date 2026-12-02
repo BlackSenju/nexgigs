@@ -13,7 +13,7 @@ import {
 } from "@/lib/account-deletion";
 
 const CARD = "rounded-xl border border-line bg-card p-4";
-const INPUT = "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-white";
+const INPUT = "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-foreground";
 
 /**
  * Admin queue for account deletions: start one for a member who emailed
@@ -49,13 +49,13 @@ export function DeletionsTab() {
       {!loading && !error && (
         <>
           <section aria-labelledby="deletions-cleanup" className="space-y-3">
-            <h2 id="deletions-cleanup" className="text-sm font-bold text-white">Needs clean-up ({cleanup.length})</h2>
+            <h2 id="deletions-cleanup" className="text-sm font-bold text-foreground">Needs clean-up ({cleanup.length})</h2>
             {cleanup.length === 0
               ? <p className="text-sm text-zinc-500">Every erased account finished cleanly.</p>
               : cleanup.map((row) => <CleanupCard key={row.id} row={row} onChanged={load} />)}
           </section>
           <section aria-labelledby="deletions-waiting" className="space-y-3">
-            <h2 id="deletions-waiting" className="text-sm font-bold text-white">In the {DELETION_GRACE_DAYS} days ({waiting.length})</h2>
+            <h2 id="deletions-waiting" className="text-sm font-bold text-foreground">In the {DELETION_GRACE_DAYS} days ({waiting.length})</h2>
             {waiting.length === 0
               ? <p className="text-sm text-zinc-500">Nobody is waiting to be deleted.</p>
               : waiting.map((row) => <WaitingCard key={row.id} row={row} onChanged={async () => { setCancels((n) => n + 1); await load(); }} />)}
@@ -121,8 +121,8 @@ function FindMember({ onStarted, cancels }: { onStarted: () => Promise<void>; ca
 
   return (
     <section className={CARD} aria-labelledby="deletions-find">
-      <h2 id="deletions-find" className="flex items-center gap-2 text-sm font-bold text-white">
-        <Trash2 className="h-4 w-4 text-brand-orange" aria-hidden="true" /> Delete an account for a member
+      <h2 id="deletions-find" className="flex items-center gap-2 text-sm font-bold text-foreground">
+        <Trash2 className="h-4 w-4 text-accent-ink" aria-hidden="true" /> Delete an account for a member
       </h2>
       <p className="mt-1 text-xs text-zinc-400">
         For members who can&apos;t sign in and emailed support. Only act on a request sent from the address on the
@@ -141,12 +141,12 @@ function FindMember({ onStarted, cancels }: { onStarted: () => Promise<void>; ca
       {match === null && <p className="mt-3 text-sm text-zinc-400">No member signs in with that address.</p>}
       {match && (
         <div className="mt-3 rounded-lg border border-line-strong bg-surface-raised p-3 text-sm">
-          <p className="font-semibold text-white">{match.name} <span className="font-normal text-zinc-400">· {match.email}</span></p>
+          <p className="font-semibold text-foreground">{match.name} <span className="font-normal text-zinc-400">· {match.email}</span></p>
           {match.erasedAt && <p className="mt-1 text-zinc-400">Already deleted on {formatDeletionDate(match.erasedAt)}.</p>}
           {match.deletionScheduledFor && !match.erasedAt && (
             <p className="mt-1 text-zinc-400">Already set to be deleted on {formatDeletionDate(match.deletionScheduledFor)}. Cancel it below if they changed their mind.</p>
           )}
-          {match.suspended && <p className="mt-1 text-xs text-brand-orange">Suspended. Deleting still works, and their reports and moderation records are kept.</p>}
+          {match.suspended && <p className="mt-1 text-xs text-accent-ink">Suspended. Deleting still works, and their reports and moderation records are kept.</p>}
           <BlockerList blockers={match.blockers} label="Has to be finished first:" />
           {canStart && (
             <div className="mt-3 space-y-2">
@@ -196,7 +196,7 @@ function WaitingCard({ row, onChanged }: { row: AdminDeletionRow; onChanged: () 
 
   return (
     <article className={CARD}>
-      <p className="text-sm font-semibold text-white">{row.name} <span className="font-normal text-zinc-400">· {row.email ?? "no email"}</span></p>
+      <p className="text-sm font-semibold text-foreground">{row.name} <span className="font-normal text-zinc-400">· {row.email ?? "no email"}</span></p>
       <dl className="mt-2 grid gap-1 text-xs sm:grid-cols-[8rem_1fr]">
         <dt className="text-zinc-500">Deleted on</dt>
         <dd className="text-zinc-200">{row.scheduledFor ? formatDeletionDate(row.scheduledFor) : "—"}</dd>
@@ -207,7 +207,7 @@ function WaitingCard({ row, onChanged }: { row: AdminDeletionRow; onChanged: () 
         </dd>
         {row.note && (<><dt className="text-zinc-500">Note</dt><dd className="whitespace-pre-wrap text-zinc-300">{row.note}</dd></>)}
         {row.postponedCount > 0 && (
-          <><dt className="text-zinc-500">Postponed</dt><dd className="text-brand-orange">{row.postponedCount} {row.postponedCount === 1 ? "time" : "times"}: something was still open</dd></>
+          <><dt className="text-zinc-500">Postponed</dt><dd className="text-accent-ink">{row.postponedCount} {row.postponedCount === 1 ? "time" : "times"}: something was still open</dd></>
         )}
       </dl>
       <BlockerList blockers={row.blockers} label="Open now (the erase waits for these):" />
@@ -249,8 +249,8 @@ function CleanupCard({ row, onChanged }: { row: AdminDeletionRow; onChanged: () 
 
   return (
     <article className={CARD}>
-      <p className="flex items-center gap-2 text-sm font-semibold text-white">
-        <AlertTriangle className="h-4 w-4 text-brand-orange" aria-hidden="true" />
+      <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <AlertTriangle className="h-4 w-4 text-accent-ink" aria-hidden="true" />
         Erased {row.erasedAt ? formatDeletionDate(row.erasedAt) : ""} <span className="font-mono text-xs font-normal text-zinc-500">{row.id}</span>
       </p>
       <ul className="mt-2 space-y-1">

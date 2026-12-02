@@ -46,7 +46,7 @@ export function ReportsTab({ onMemberSuspended }: { onMemberSuspended?: () => vo
             aria-pressed={view === v}
             className={cn(
               "rounded-lg px-3 py-1.5 text-xs font-medium",
-              view === v ? "bg-surface-raised text-white" : "text-zinc-400 hover:text-white",
+              view === v ? "bg-surface-raised text-foreground" : "text-zinc-400 hover:text-foreground",
             )}
           >
             {v === "open" ? "Needs review" : "Closed"}
@@ -112,8 +112,8 @@ function ReportCard({ report, onChanged, onMemberSuspended }: {
   return (
     <article className="rounded-xl border border-line bg-card p-4">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <Flag className="h-3.5 w-3.5 text-brand-orange" aria-hidden="true" />
-        <span className="font-semibold text-white">{reasonLabel(report.reason)}</span>
+        <Flag className="h-3.5 w-3.5 text-accent-ink" aria-hidden="true" />
+        <span className="font-semibold text-foreground">{reasonLabel(report.reason)}</span>
         <span className="text-zinc-500">· {TARGET_NOUN[report.targetType]}</span>
         <span className="text-zinc-500">· {when(report.createdAt)}</span>
         {report.status !== "open" && (
@@ -126,12 +126,12 @@ function ReportCard({ report, onChanged, onMemberSuspended }: {
 
       <dl className="mt-3 grid gap-1 text-sm sm:grid-cols-[8rem_1fr]">
         <dt className="text-zinc-500">Reported</dt>
-        <dd className="text-white">
+        <dd className="text-foreground">
           {report.reported ? (
             <>
               <Link href={`/profile/${report.reported.id}`} className="underline-offset-2 hover:underline">{report.reported.name}</Link>
               {report.reported.openReports > 1 && (
-                <span className="ml-2 text-xs text-brand-orange">{report.reported.openReports} open reports</span>
+                <span className="ml-2 text-xs text-accent-ink">{report.reported.openReports} open reports</span>
               )}
               {report.reported.suspended && <span className="ml-2 text-xs text-brand-red">Suspended</span>}
             </>
@@ -173,7 +173,7 @@ function ReportCard({ report, onChanged, onMemberSuspended }: {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={1000}
-              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-white"
+              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-foreground"
             />
           </label>
           <div className="flex flex-wrap gap-2">

@@ -69,7 +69,7 @@ export function GigCard({ gig, headingLevel: Heading = "h2", className }: GigCar
         <Heading className="text-base font-semibold leading-snug text-foreground">
           <Link
             href={`/jobs/${gig.id}`}
-            className="rounded-card after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-accent-hover"
+            className="rounded-card after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-focus"
           >
             {gig.title}
           </Link>

@@ -42,8 +42,8 @@ export default function SafetyPage() {
     <div className="max-w-2xl mx-auto px-4 py-4">
       <BackButton fallbackHref="/profile/me" />
       <div className="flex items-center gap-3 mb-2">
-        <Shield className="w-6 h-6 text-brand-orange" />
-        <h1 className="text-xl font-bold text-white">Safety Center</h1>
+        <Shield className="w-6 h-6 text-accent-ink" />
+        <h1 className="text-xl font-bold text-foreground">Safety Center</h1>
       </div>
       <p className="text-sm text-zinc-400 mb-6">
         Your safety is our priority. Here&apos;s how NexGigs protects you.
@@ -73,10 +73,10 @@ export default function SafetyPage() {
             className="p-4 rounded-xl bg-card border border-line flex gap-3"
           >
             <div className="w-10 h-10 rounded-lg bg-brand-orange/10 flex items-center justify-center flex-shrink-0">
-              <feature.icon className="w-5 h-5 text-brand-orange" />
+              <feature.icon className="w-5 h-5 text-accent-ink" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">{feature.title}</h3>
+              <h3 className="text-sm font-bold text-foreground">{feature.title}</h3>
               <p className="mt-0.5 text-sm text-zinc-400">{feature.description}</p>
             </div>
           </div>
@@ -85,7 +85,7 @@ export default function SafetyPage() {
 
       {/* Emergency contact setup */}
       <div className="mt-8 p-4 rounded-xl bg-card border border-line">
-        <h2 className="text-base font-bold text-white mb-2">Emergency Contact</h2>
+        <h2 className="text-base font-bold text-foreground mb-2">Emergency Contact</h2>
         <p className="text-sm text-zinc-400 mb-3">
           Set up an emergency contact who will be notified if you use the panic button.
         </p>

@@ -347,7 +347,7 @@ export default function BulkHiringPage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 flex justify-center">
-        <Loader2 className="w-6 h-6 text-brand-orange animate-spin" />
+        <Loader2 className="w-6 h-6 text-accent-ink animate-spin" />
       </div>
     );
   }
@@ -358,7 +358,7 @@ export default function BulkHiringPage() {
         <BackButton fallbackHref="/dashboard" />
         <div className="text-center py-16">
           <Lock className="w-10 h-10 text-zinc-600 mx-auto" />
-          <h1 className="mt-4 text-xl font-bold text-white">
+          <h1 className="mt-4 text-xl font-bold text-foreground">
             Bulk Hiring Tools
           </h1>
           <p className="mt-2 text-sm text-zinc-400 max-w-md mx-auto">
@@ -380,8 +380,8 @@ export default function BulkHiringPage() {
       <BackButton fallbackHref="/dashboard" />
 
       <div className="mb-4">
-        <h1 className="text-xl font-bold text-white flex items-center gap-2">
-          <Briefcase className="w-5 h-5 text-brand-orange" />
+        <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+          <Briefcase className="w-5 h-5 text-accent-ink" />
           Bulk Hiring
         </h1>
         <p className="text-sm text-zinc-400 mt-1">
@@ -396,8 +396,8 @@ export default function BulkHiringPage() {
           className={cn(
             "px-4 py-2 text-sm font-semibold transition-colors",
             tab === "post"
-              ? "text-brand-orange border-b-2 border-brand-orange"
-              : "text-zinc-400 hover:text-white"
+              ? "text-accent-ink border-b-2 border-brand-orange"
+              : "text-zinc-400 hover:text-foreground"
           )}
         >
           <Briefcase className="w-4 h-4 inline mr-1" />
@@ -408,8 +408,8 @@ export default function BulkHiringPage() {
           className={cn(
             "px-4 py-2 text-sm font-semibold transition-colors",
             tab === "manage"
-              ? "text-brand-orange border-b-2 border-brand-orange"
-              : "text-zinc-400 hover:text-white"
+              ? "text-accent-ink border-b-2 border-brand-orange"
+              : "text-zinc-400 hover:text-foreground"
           )}
         >
           <Users className="w-4 h-4 inline mr-1" />
@@ -537,7 +537,7 @@ export default function BulkHiringPage() {
                       }
                       placeholder="Describe the job in detail..."
                       rows={3}
-                      className="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-line text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+                      className="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-line text-sm text-foreground placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
                     />
                   </div>
                 </div>
@@ -583,7 +583,7 @@ export default function BulkHiringPage() {
 
           {postResults && postResults.length > 0 && (
             <div className="mt-4 p-4 rounded-xl bg-card border border-line">
-              <h3 className="text-sm font-bold text-white mb-2">
+              <h3 className="text-sm font-bold text-foreground mb-2">
                 Results:{" "}
                 {postResults.filter((r) => r.success).length} posted,{" "}
                 {postResults.filter((r) => !r.success).length} failed
@@ -600,7 +600,7 @@ export default function BulkHiringPage() {
                       <XCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                     )}
                     <div className="flex-1 min-w-0">
-                      <span className="text-white truncate block">
+                      <span className="text-foreground truncate block">
                         {r.title}
                       </span>
                       {r.error && (
@@ -633,7 +633,7 @@ export default function BulkHiringPage() {
             <button
               onClick={toggleSelectAll}
               disabled={filteredApplications.length === 0}
-              className="text-xs text-brand-orange hover:underline disabled:opacity-50"
+              className="text-xs text-accent-ink hover:underline disabled:opacity-50"
             >
               {allVisibleSelected ? "Deselect all" : "Select all"}
             </button>
@@ -669,7 +669,7 @@ export default function BulkHiringPage() {
           </div>
 
           {bulkActionMsg && (
-            <div className="mb-4 p-3 rounded-lg bg-zinc-800/50 border border-line-strong text-sm text-white">
+            <div className="mb-4 p-3 rounded-lg bg-zinc-800/50 border border-line-strong text-sm text-foreground">
               {bulkActionMsg}
             </div>
           )}
@@ -682,7 +682,7 @@ export default function BulkHiringPage() {
 
           {appsLoading ? (
             <div className="flex justify-center py-12">
-              <Loader2 className="w-6 h-6 text-brand-orange animate-spin" />
+              <Loader2 className="w-6 h-6 text-accent-ink animate-spin" />
             </div>
           ) : filteredApplications.length === 0 ? (
             <div className="text-center py-12">
@@ -717,7 +717,7 @@ export default function BulkHiringPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm font-bold text-white truncate">
+                          <h3 className="text-sm font-bold text-foreground truncate">
                             {app.job?.title ?? "Unknown job"}
                           </h3>
                           <p className="text-xs text-zinc-400 mt-0.5">
@@ -726,7 +726,7 @@ export default function BulkHiringPage() {
                             {app.gigger?.city}, {app.gigger?.state}
                           </p>
                           {app.bid_amount !== null && (
-                            <p className="text-xs text-brand-orange mt-1 font-semibold">
+                            <p className="text-xs text-accent-ink mt-1 font-semibold">
                               Bid: ${Number(app.bid_amount).toFixed(2)}
                             </p>
                           )}

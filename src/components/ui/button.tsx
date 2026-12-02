@@ -9,7 +9,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 // `gap-2` spaces an icon from its label. Icons written before the gap existed
 // carry their own margin (`mr-2`); `[&>svg]:mx-0` cancels it so they don't double up.
 const BASE =
-  "inline-flex items-center justify-center gap-2 [&>svg]:mx-0 [&>svg]:shrink-0 rounded-control font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-hover disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 [&>svg]:mx-0 [&>svg]:shrink-0 rounded-control font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   // The one filled orange control on a screen: the thing we want people to do.
@@ -17,7 +17,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   secondary: "bg-surface-raised text-foreground hover:bg-surface-hover active:bg-line-strong",
   outline: "border border-line-strong text-foreground hover:border-fg-subtle hover:bg-card active:bg-surface-raised",
   ghost: "text-fg-muted hover:bg-card hover:text-foreground",
-  danger: "bg-danger-solid text-white hover:bg-red-500 active:bg-red-700",
+  danger: "bg-danger-solid text-white hover:bg-danger-solid/90 active:bg-danger-solid/80",
 };
 
 const SIZES: Record<ButtonSize, string> = {

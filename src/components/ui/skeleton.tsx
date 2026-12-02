@@ -12,7 +12,7 @@ export function Skeleton({ className, ...props }: HTMLAttributes<HTMLDivElement>
       aria-hidden="true"
       className={cn(
         "relative overflow-hidden rounded-control bg-surface-raised",
-        "before:absolute before:inset-0 before:-translate-x-full before:animate-shimmer before:bg-gradient-to-r before:from-transparent before:via-white/[0.06] before:to-transparent",
+        "before:absolute before:inset-0 before:-translate-x-full before:animate-shimmer before:bg-gradient-to-r before:from-transparent before:via-foreground/[0.06] before:to-transparent",
         className,
       )}
       {...props}

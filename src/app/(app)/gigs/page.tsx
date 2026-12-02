@@ -73,7 +73,7 @@ function GigRow({ status, aside, title, href, meta, amount, children }: {
         {href ? (
           <Link
             href={href}
-            className="rounded-card after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-accent-hover"
+            className="rounded-card after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-focus"
           >
             {title}
           </Link>

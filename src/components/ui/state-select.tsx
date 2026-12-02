@@ -85,7 +85,7 @@ export function StateSelect({ value, onChange, label, error, id: givenId }: Stat
                   aria-label="Search states"
                   placeholder="Search states..."
                   autoFocus
-                  className="min-h-9 w-full rounded-control border border-line-strong bg-card py-1.5 pl-8 pr-3 text-sm text-foreground placeholder:text-fg-subtle focus:border-accent-hover focus:outline-none focus:ring-1 focus:ring-accent-hover"
+                  className="min-h-9 w-full rounded-control border border-line-strong bg-card py-1.5 pl-8 pr-3 text-sm text-foreground placeholder:text-fg-subtle focus:border-accent-hover focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
             </div>

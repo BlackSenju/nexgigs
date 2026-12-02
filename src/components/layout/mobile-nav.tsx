@@ -43,7 +43,7 @@ export function MobileNav() {
                 current ? "text-foreground" : "text-fg-subtle hover:text-foreground",
               )}
             >
-              <Icon aria-hidden="true" className={cn("h-5 w-5", current && "text-accent")} />
+              <Icon aria-hidden="true" className={cn("h-5 w-5", current && "text-accent-ink")} />
               <span>{label}</span>
             </Link>
           );

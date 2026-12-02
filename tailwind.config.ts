@@ -5,8 +5,14 @@ import type { Config } from "tailwindcss";
  * `src/app/globals.css`; this file gives them Tailwind names.
  *
  * Rules of the system:
- *   - One accent (`accent`, #FF4D00) on a near-black base. Accent is for the
- *     primary action, the active state and focus. Body text is never orange.
+ *   - Two looks with the same names: off-white (the default) and dark, set by
+ *     <html data-theme>. Use token names, never raw `white`/`black`, so a
+ *     screen works in both. `text-white` is only for text on a photo or a
+ *     solid red/black fill.
+ *   - One accent (`accent`, #FF4D00). Accent fills are for the primary
+ *     action and the active state, with `text-accent-fg` on top. Orange
+ *     text, links and icons use `text-accent-ink`, which is darkened in the
+ *     off-white look so it stays readable. Body text is never orange.
  *   - Three surface steps: `background` < `card` < `surface-raised`.
  *   - Text has three strengths: `foreground`, `fg-muted`, `fg-subtle`.
  *     12px (`text-xs`) is the smallest size.
@@ -18,7 +24,14 @@ import type { Config } from "tailwindcss";
  */
 const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
+/** A Tailwind colour scale whose shades are theme variables (`--green-400`). */
+const scale = (name: string) =>
+  Object.fromEntries(SHADES.map((shade) => [shade, token(`${name}-${shade}`)]));
+
 const config: Config = {
+  // Themes switch on <html data-theme="dark">; `dark:` variants follow it.
+  darkMode: ["selector", '[data-theme="dark"]'],
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -49,7 +62,10 @@ const config: Config = {
           hover: token("accent-hover"),
           press: token("accent-press"),
           fg: token("on-accent"),
+          ink: token("accent-ink"),
+          "ink-hover": token("accent-ink-hover"),
         },
+        focus: token("focus"),
         success: token("success"),
         warning: token("warning"),
         danger: {
@@ -66,24 +82,23 @@ const config: Config = {
           black: token("bg"),
           steel: token("surface-hover"),
           white: "#FFFFFF",
-          red: "#FF1A1A",
+          red: token("brand-red"),
         },
-        // `zinc-*` is all over the older screens. Mapped to neutral greys that
-        // sit on the near-black base; 500 is lifted so small grey text passes
-        // contrast on `background` and `card`.
-        zinc: {
-          50: "#fafafa",
-          100: "#f5f5f5",
-          200: "#e5e5e5",
-          300: "#d4d4d4",
-          400: "#a8a8a8",
-          500: "#8a8a8a",
-          600: "#525252",
-          700: "#404040",
-          800: "#2a2a2a",
-          900: "#171717",
-          950: "#0a0a0a",
-        },
+        // `zinc-*` is all over the older screens. Each shade is a theme
+        // variable: in dark it is a neutral grey on the near-black base (500 is
+        // lifted so small grey text passes contrast); in off-white the scale
+        // runs the other way, so `text-zinc-400` is still secondary text and
+        // `bg-zinc-900` is still a card.
+        zinc: scale("zinc"),
+        // Status colours on older screens flip the same way, so
+        // `text-green-400` on dark becomes a readable green-700 on off-white.
+        red: scale("red"),
+        green: scale("green"),
+        blue: scale("blue"),
+        yellow: scale("yellow"),
+        amber: scale("amber"),
+        emerald: scale("emerald"),
+        orange: scale("orange"),
       },
       fontFamily: {
         sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
@@ -100,8 +115,8 @@ const config: Config = {
         card: "1rem", // 16px
       },
       boxShadow: {
-        card: "inset 0 1px 0 0 rgb(255 255 255 / 0.03), 0 1px 2px 0 rgb(0 0 0 / 0.4)",
-        pop: "0 12px 40px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06)",
+        card: "var(--shadow-card)",
+        pop: "var(--shadow-pop)",
       },
       maxWidth: {
         page: "72rem",

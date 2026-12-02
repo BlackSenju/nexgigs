@@ -12,10 +12,10 @@ export default function GuildsPage() {
 
       <div className="flex flex-col items-center text-center py-16">
         <div className="w-16 h-16 rounded-card bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center mb-6">
-          <Users className="w-8 h-8 text-brand-orange" />
+          <Users className="w-8 h-8 text-accent-ink" />
         </div>
 
-        <h1 className="text-2xl font-bold text-white mb-2">
+        <h1 className="text-2xl font-bold text-foreground mb-2">
           Guilds — Coming Soon
         </h1>
 

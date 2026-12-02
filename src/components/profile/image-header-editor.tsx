@@ -20,7 +20,7 @@ interface ImageHeaderEditorProps {
 }
 
 const ROUND_BUTTON =
-  "flex h-8 w-8 items-center justify-center rounded-full bg-brand-orange text-white shadow-pop transition-colors hover:bg-brand-orange/90 disabled:opacity-60";
+  "flex h-8 w-8 items-center justify-center rounded-full bg-brand-orange text-accent-fg shadow-pop transition-colors hover:bg-brand-orange/90 disabled:opacity-60";
 
 /**
  * A banner with the photo or logo overlapping its bottom edge, the way other

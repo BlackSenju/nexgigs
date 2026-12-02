@@ -101,7 +101,7 @@ export default function AdminPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
         <Shield className="w-10 h-10 text-brand-red mx-auto" />
-        <h1 className="mt-4 text-xl font-bold text-white">Access Denied</h1>
+        <h1 className="mt-4 text-xl font-bold text-foreground">Access Denied</h1>
         <p className="mt-2 text-zinc-400">Admin access required.</p>
       </div>
     );
@@ -110,8 +110,8 @@ export default function AdminPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-4">
       <div className="flex items-center gap-3 mb-6">
-        <Shield className="w-6 h-6 text-brand-orange" />
-        <h1 className="text-xl font-bold text-white">Admin Dashboard</h1>
+        <Shield className="w-6 h-6 text-accent-ink" />
+        <h1 className="text-xl font-bold text-foreground">Admin Dashboard</h1>
       </div>
 
       {/* Tabs */}
@@ -122,7 +122,7 @@ export default function AdminPage() {
             onClick={() => setTab(t)}
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors",
-              tab === t ? "bg-brand-orange text-white" : "text-zinc-400 hover:text-white bg-card"
+              tab === t ? "bg-brand-orange text-accent-fg" : "text-zinc-400 hover:text-foreground bg-card"
             )}
           >
             {t}
@@ -161,7 +161,7 @@ export default function AdminPage() {
               <div key={j.id as string} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-line">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-white">{j.title as string}</span>
+                    <span className="text-sm font-medium text-foreground">{j.title as string}</span>
                     <span className={cn(
                       "text-xs px-1.5 py-0.5 rounded",
                       j.status === "open" ? "bg-green-900/30 text-green-400" :
@@ -217,7 +217,7 @@ export default function AdminPage() {
                   </span>
                 </div>
                 <div className="mt-1 text-sm text-zinc-300">
-                  <span className="text-white font-medium">
+                  <span className="text-foreground font-medium">
                     {reported ? `${reported.first_name} ${reported.last_initial}.` : "Unknown"}
                   </span>{" "}
                   reported by{" "}
@@ -258,7 +258,7 @@ export default function AdminPage() {
                 <span className="text-zinc-500 w-32 flex-shrink-0">
                   {new Date(entry.created_at as string).toLocaleString()}
                 </span>
-                <span className="text-brand-orange font-mono w-28 flex-shrink-0">
+                <span className="text-accent-ink font-mono w-28 flex-shrink-0">
                   {entry.action as string}
                 </span>
                 <span className="text-zinc-400">
@@ -292,8 +292,8 @@ function StatCard({
 }) {
   return (
     <div className="p-4 rounded-xl bg-card border border-line">
-      <Icon className={cn("w-5 h-5", color === "red" ? "text-brand-red" : "text-brand-orange")} />
-      <div className="mt-2 text-2xl font-bold text-white">{value}</div>
+      <Icon className={cn("w-5 h-5", color === "red" ? "text-brand-red" : "text-accent-ink")} />
+      <div className="mt-2 text-2xl font-bold text-foreground">{value}</div>
       <div className="text-xs text-zinc-400">{label}</div>
     </div>
   );
@@ -382,7 +382,7 @@ function UserManagement({
         placeholder="Search users by name or city..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className="w-full px-4 py-2 rounded-xl bg-card border border-line text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+        className="w-full px-4 py-2 rounded-xl bg-card border border-line text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
       />
 
       <p className="text-xs text-zinc-500">
@@ -415,7 +415,7 @@ function UserManagement({
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium text-white">
+                  <span className="text-sm font-medium text-foreground">
                     {u.first_name as string} {u.last_initial as string}.
                   </span>
                   {Boolean(u.is_admin) && (
@@ -461,8 +461,8 @@ function UserManagement({
                         className={cn(
                           "px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors",
                           currentTier === tier.value
-                            ? "border-brand-orange bg-brand-orange/10 text-white"
-                            : "border-line-strong text-zinc-400 hover:border-zinc-500 hover:text-white"
+                            ? "border-brand-orange bg-brand-orange/10 text-foreground"
+                            : "border-line-strong text-zinc-400 hover:border-zinc-500 hover:text-foreground"
                         )}
                       >
                         {tierLoading === (u.id as string) ? "..." : tier.label}
@@ -476,7 +476,7 @@ function UserManagement({
                   <Button
                     variant="outline"
                     size="sm"
-                    className={cn("text-xs", Boolean(u.is_admin) ? "border-brand-orange text-brand-orange" : "")}
+                    className={cn("text-xs", Boolean(u.is_admin) ? "border-brand-orange text-accent-ink" : "")}
                     onClick={() => handleToggleAdmin(u.id as string, Boolean(u.is_admin))}
                   >
                     <Shield className="w-3 h-3 mr-1" />
@@ -588,7 +588,7 @@ function SupportManagement({
             onClick={() => setFilter(f)}
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors",
-              filter === f ? "bg-brand-orange text-white" : "text-zinc-400 hover:text-white bg-card"
+              filter === f ? "bg-brand-orange text-accent-fg" : "text-zinc-400 hover:text-foreground bg-card"
             )}
           >
             {f}
@@ -607,7 +607,7 @@ function SupportManagement({
             <div className="p-3">
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <span className="text-sm font-medium text-white truncate">
+                  <span className="text-sm font-medium text-foreground truncate">
                     {ticket.subject as string}
                   </span>
                   <span className={cn("text-xs px-1.5 py-0.5 rounded font-medium whitespace-nowrap", PRIORITY_BADGE[ticket.priority as string] ?? "bg-zinc-800 text-zinc-400")}>
@@ -657,7 +657,7 @@ function SupportManagement({
                   value={responseText}
                   onChange={(e) => setResponseText(e.target.value)}
                   rows={3}
-                  className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+                  className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
                   placeholder="Type your response..."
                 />
                 <Button

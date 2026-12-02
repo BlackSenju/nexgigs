@@ -229,7 +229,7 @@ function ApplicantManagementPageInner() {
       <div className="max-w-4xl mx-auto px-4 py-4">
         <BackButton fallbackHref="/dashboard" />
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-6 h-6 text-brand-orange animate-spin" />
+          <Loader2 className="w-6 h-6 text-accent-ink animate-spin" />
           <span className="ml-2 text-zinc-400">Loading applicants...</span>
         </div>
       </div>
@@ -242,7 +242,7 @@ function ApplicantManagementPageInner() {
       {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
 
       {/* Header */}
-      <h1 className="text-2xl font-bold text-white">
+      <h1 className="text-2xl font-bold text-foreground">
         {filteredJobTitle ? "Applicants" : "Applicant Management"}
       </h1>
       <p className="text-sm text-zinc-400 mt-1">
@@ -254,29 +254,29 @@ function ApplicantManagementPageInner() {
       {/* Stats Row */}
       <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-4 rounded-xl bg-card border border-line">
-          <Users className="w-5 h-5 text-brand-orange" />
-          <div className="mt-2 text-2xl font-bold text-white">
+          <Users className="w-5 h-5 text-accent-ink" />
+          <div className="mt-2 text-2xl font-bold text-foreground">
             {stats.total}
           </div>
           <div className="text-xs text-zinc-400">Total Applications</div>
         </div>
         <div className="p-4 rounded-xl bg-card border border-line">
           <Clock className="w-5 h-5 text-yellow-400" />
-          <div className="mt-2 text-2xl font-bold text-white">
+          <div className="mt-2 text-2xl font-bold text-foreground">
             {stats.pending}
           </div>
           <div className="text-xs text-zinc-400">Pending</div>
         </div>
         <div className="p-4 rounded-xl bg-card border border-line">
           <CheckCircle className="w-5 h-5 text-green-400" />
-          <div className="mt-2 text-2xl font-bold text-white">
+          <div className="mt-2 text-2xl font-bold text-foreground">
             {stats.accepted}
           </div>
           <div className="text-xs text-zinc-400">Accepted</div>
         </div>
         <div className="p-4 rounded-xl bg-card border border-line">
           <XCircle className="w-5 h-5 text-red-400" />
-          <div className="mt-2 text-2xl font-bold text-white">
+          <div className="mt-2 text-2xl font-bold text-foreground">
             {stats.rejected}
           </div>
           <div className="text-xs text-zinc-400">Rejected</div>
@@ -292,8 +292,8 @@ function ApplicantManagementPageInner() {
             className={cn(
               "px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors",
               filter === tab.value
-                ? "bg-brand-orange text-white"
-                : "bg-card text-zinc-400 border border-line hover:text-white"
+                ? "bg-brand-orange text-accent-fg"
+                : "bg-card text-zinc-400 border border-line hover:text-foreground"
             )}
           >
             {tab.label} ({tab.count})
@@ -331,7 +331,7 @@ function ApplicantManagementPageInner() {
               {/* Info */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-white font-bold text-sm">
+                  <span className="text-foreground font-bold text-sm">
                     {app.gigger?.first_name} {app.gigger?.last_initial}.
                   </span>
                   <StatusBadge status={app.status} />
@@ -410,7 +410,7 @@ export default function ApplicantManagementPage() {
         <div className="max-w-4xl mx-auto px-4 py-4">
           <BackButton fallbackHref="/dashboard" />
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-6 h-6 text-brand-orange animate-spin" />
+            <Loader2 className="w-6 h-6 text-accent-ink animate-spin" />
             <span className="ml-2 text-zinc-400">Loading applicants...</span>
           </div>
         </div>

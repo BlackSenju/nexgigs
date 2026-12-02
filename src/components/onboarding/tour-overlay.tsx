@@ -165,7 +165,7 @@ export function TourOverlay() {
             type="button"
             onClick={handleClose}
             aria-label="Close tour"
-            className="absolute top-3 right-3 p-1 text-zinc-500 hover:text-white z-10"
+            className="absolute top-3 right-3 p-1 text-zinc-500 hover:text-foreground z-10"
           >
             <X className="w-5 h-5" />
           </button>
@@ -183,7 +183,7 @@ export function TourOverlay() {
           </div>
 
           {/* Title */}
-          <h2 id="tour-title" className="text-xl font-bold text-white mb-2">
+          <h2 id="tour-title" className="text-xl font-bold text-foreground mb-2">
             {current.title}
           </h2>
 

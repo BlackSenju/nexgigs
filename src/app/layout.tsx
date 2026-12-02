@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
+import { ThemeScript } from "@/components/theme/theme-script";
+import { DEFAULT_THEME, THEME_COLORS } from "@/lib/theme";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
@@ -20,13 +22,14 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "NexGigs",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#12110F",
+  // Swapped to the saved look by ThemeScript before first paint.
+  themeColor: THEME_COLORS[DEFAULT_THEME],
   width: "device-width",
   initialScale: 1,
 };
@@ -37,8 +40,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} data-theme={DEFAULT_THEME} suppressHydrationWarning>
       <head>
+        <ThemeScript />
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
       </head>
       <body className="bg-background text-foreground font-sans antialiased">

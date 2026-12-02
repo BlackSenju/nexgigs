@@ -31,9 +31,9 @@ export default async function StorefrontPreviewPage() {
   const { view, error } = await getMyStorefrontPreview();
   if (error || !view) {
     return (
-      <div className="min-h-screen bg-black px-4 py-12 text-center text-zinc-300">
+      <div className="min-h-screen bg-background px-4 py-12 text-center text-fg-muted">
         <p>{error ? "We couldn't load your storefront preview." : "You don't have a storefront yet."}</p>
-        <Link href="/dashboard/storefront" target="_top" className="mt-3 inline-block font-semibold text-brand-orange hover:underline">
+        <Link href="/dashboard/storefront" target="_top" className="mt-3 inline-block font-semibold text-accent-ink hover:underline">
           Open the storefront editor
         </Link>
       </div>

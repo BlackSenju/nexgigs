@@ -128,16 +128,16 @@ export default function AIProfileBuilderPage() {
       <BackButton fallbackHref="/settings" />
 
       <div className="flex items-center gap-2 mb-6">
-        <Sparkles className="w-5 h-5 text-brand-orange" />
-        <h1 className="text-xl font-bold text-white">AI Profile Builder</h1>
+        <Sparkles className="w-5 h-5 text-accent-ink" />
+        <h1 className="text-xl font-bold text-foreground">AI Profile Builder</h1>
       </div>
 
       {/* Step 1: Quick Info */}
       {step === "input" && (
         <div className="space-y-4">
           <div className="p-4 rounded-xl bg-card border border-line">
-            <h2 className="text-sm font-bold text-white mb-1 flex items-center gap-1.5">
-              <User className="w-4 h-4 text-brand-orange" /> Tell us about yourself
+            <h2 className="text-sm font-bold text-foreground mb-1 flex items-center gap-1.5">
+              <User className="w-4 h-4 text-accent-ink" /> Tell us about yourself
             </h2>
             <p className="text-xs text-zinc-400 mb-3">
               A few words is all AI needs to write your full profile.
@@ -147,7 +147,7 @@ export default function AIProfileBuilderPage() {
               value={experience}
               onChange={(e) => setExperience(e.target.value)}
               rows={4}
-              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
               placeholder="e.g. I'm a personal trainer with 5 years experience, also do meal prep and nutrition coaching"
             />
 
@@ -188,13 +188,13 @@ export default function AIProfileBuilderPage() {
       {step === "generating" && (
         <div className="flex flex-col items-center justify-center py-16 space-y-4">
           <div className="relative">
-            <Sparkles className="w-10 h-10 text-brand-orange animate-pulse" />
+            <Sparkles className="w-10 h-10 text-accent-ink animate-pulse" />
           </div>
           <div className="text-center">
-            <p className="text-sm font-bold text-white">AI is writing your profile...</p>
+            <p className="text-sm font-bold text-foreground">AI is writing your profile...</p>
             <p className="text-xs text-zinc-500 mt-1">This takes about 10 seconds</p>
           </div>
-          <Loader2 className="w-5 h-5 animate-spin text-brand-orange" />
+          <Loader2 className="w-5 h-5 animate-spin text-accent-ink" />
         </div>
       )}
 
@@ -204,8 +204,8 @@ export default function AIProfileBuilderPage() {
           {/* Bio */}
           <div className="p-4 rounded-xl bg-card border border-line">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                <Edit3 className="w-3.5 h-3.5 text-brand-orange" /> Your Bio
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                <Edit3 className="w-3.5 h-3.5 text-accent-ink" /> Your Bio
               </h3>
               <span className="text-xs text-zinc-500">Editable</span>
             </div>
@@ -213,15 +213,15 @@ export default function AIProfileBuilderPage() {
               value={editedBio}
               onChange={(e) => setEditedBio(e.target.value)}
               rows={5}
-              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
             />
           </div>
 
           {/* Service Description */}
           <div className="p-4 rounded-xl bg-card border border-line">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-brand-orange" /> Service Description
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-accent-ink" /> Service Description
               </h3>
               <span className="text-xs text-zinc-500">Editable</span>
             </div>
@@ -229,14 +229,14 @@ export default function AIProfileBuilderPage() {
               value={editedService}
               onChange={(e) => setEditedService(e.target.value)}
               rows={3}
-              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
             />
           </div>
 
           {/* Suggested Rate */}
           <div className="p-3 rounded-xl bg-card border border-line flex items-center justify-between">
             <span className="text-sm text-zinc-300">Suggested Hourly Rate</span>
-            <span className="text-lg font-bold text-brand-orange">
+            <span className="text-lg font-bold text-accent-ink">
               ${result.suggestedHourlyRate}/hr
             </span>
           </div>
@@ -249,7 +249,7 @@ export default function AIProfileBuilderPage() {
                 {result.suggestedCategories.map((cat) => (
                   <span
                     key={cat}
-                    className="px-2 py-0.5 rounded-md bg-brand-orange/10 border border-brand-orange/20 text-xs text-brand-orange"
+                    className="px-2 py-0.5 rounded-md bg-brand-orange/10 border border-brand-orange/20 text-xs text-accent-ink"
                   >
                     {cat}
                   </span>
@@ -310,7 +310,7 @@ export default function AIProfileBuilderPage() {
         <div className="flex flex-col items-center justify-center py-16 space-y-4">
           <CheckCircle className="w-12 h-12 text-green-400" />
           <div className="text-center">
-            <p className="text-lg font-bold text-white">Profile Updated!</p>
+            <p className="text-lg font-bold text-foreground">Profile Updated!</p>
             <p className="text-sm text-zinc-400 mt-1">You&apos;re ready to get hired.</p>
           </div>
           <div className="flex gap-3 mt-2">

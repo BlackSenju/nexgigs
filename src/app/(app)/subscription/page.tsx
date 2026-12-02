@@ -196,7 +196,7 @@ function SubscriptionPageInner() {
     <div className="max-w-2xl mx-auto px-4 py-4">
       <BackButton fallbackHref="/settings" />
       {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
-      <h1 className="text-xl font-bold text-white mb-1">Upgrade Your Plan</h1>
+      <h1 className="text-xl font-bold text-foreground mb-1">Upgrade Your Plan</h1>
       <p className="text-sm text-zinc-400 mb-4">
         {tab === "gigger"
           ? "Earn more, get seen first, and keep more of what you make."
@@ -210,8 +210,8 @@ function SubscriptionPageInner() {
           className={cn(
             "flex-1 py-2 px-3 rounded-md text-sm font-semibold transition-colors",
             tab === "gigger"
-              ? "bg-brand-orange text-white"
-              : "text-zinc-400 hover:text-white"
+              ? "bg-brand-orange text-accent-fg"
+              : "text-zinc-400 hover:text-foreground"
           )}
         >
           For Giggers
@@ -221,8 +221,8 @@ function SubscriptionPageInner() {
           className={cn(
             "flex-1 py-2 px-3 rounded-md text-sm font-semibold transition-colors",
             tab === "business"
-              ? "bg-brand-orange text-white"
-              : "text-zinc-400 hover:text-white"
+              ? "bg-brand-orange text-accent-fg"
+              : "text-zinc-400 hover:text-foreground"
           )}
         >
           For Businesses
@@ -247,18 +247,18 @@ function SubscriptionPageInner() {
                 tier.popular ? "border-brand-orange bg-brand-orange/5" : isCurrent ? "border-zinc-600 bg-card" : "border-line bg-card"
               )}
             >
-              {tier.popular && <span className="text-xs font-medium text-brand-orange mb-2 block">Recommended</span>}
+              {tier.popular && <span className="text-xs font-medium text-accent-ink mb-2 block">Recommended</span>}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <tier.icon className={cn("w-5 h-5", tier.popular ? "text-brand-orange" : "text-zinc-400")} />
-                  <h3 className="text-lg font-bold text-white">{tier.name}</h3>
+                  <tier.icon className={cn("w-5 h-5", tier.popular ? "text-accent-ink" : "text-zinc-400")} />
+                  <h3 className="text-lg font-bold text-foreground">{tier.name}</h3>
                 </div>
                 <div className="text-right">
                   {tier.price === 0 ? (
-                    <span className="text-lg font-bold text-white">Free</span>
+                    <span className="text-lg font-bold text-foreground">Free</span>
                   ) : (
                     <>
-                      <span className="text-2xl font-bold text-white">${tier.price}</span>
+                      <span className="text-2xl font-bold text-foreground">${tier.price}</span>
                       <span className="text-xs text-zinc-500">/mo</span>
                     </>
                   )}
@@ -267,7 +267,7 @@ function SubscriptionPageInner() {
               <div className="mt-3 space-y-1.5">
                 {tier.features.map((f) => (
                   <div key={f.text} className="flex items-center gap-2 text-sm">
-                    <CheckCircle className={cn("w-3.5 h-3.5 flex-shrink-0", f.built ? "text-brand-orange" : "text-zinc-600")} />
+                    <CheckCircle className={cn("w-3.5 h-3.5 flex-shrink-0", f.built ? "text-accent-ink" : "text-zinc-600")} />
                     <span className={f.built ? "text-zinc-300" : "text-zinc-500"}>{f.text}</span>
                     {!f.built && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-zinc-800 text-zinc-500 font-medium">Soon</span>}
                   </div>

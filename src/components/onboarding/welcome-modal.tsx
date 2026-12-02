@@ -68,7 +68,7 @@ export function WelcomeModal({ firstName, lastInitial = "", avatarUrl = null, ba
       aria-modal="true"
       aria-labelledby="welcome-modal-title"
     >
-      <div className="relative w-full max-w-md rounded-card bg-gradient-to-br from-zinc-900 via-zinc-900 to-black border border-brand-orange/30 shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-md rounded-card bg-gradient-to-br from-card via-card to-background border border-brand-orange/30 shadow-2xl overflow-hidden">
         {/* Decorative gradient glow */}
         <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-brand-orange/10 via-transparent to-transparent" />
 
@@ -76,7 +76,7 @@ export function WelcomeModal({ firstName, lastInitial = "", avatarUrl = null, ba
         <button
           type="button"
           onClick={handleClose}
-          className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-zinc-800/80 hover:bg-zinc-700 flex items-center justify-center text-zinc-400 hover:text-white transition-colors"
+          className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-zinc-800/80 hover:bg-zinc-700 flex items-center justify-center text-zinc-400 hover:text-foreground transition-colors"
           aria-label="Close welcome modal"
         >
           <X className="w-4 h-4" />
@@ -85,14 +85,14 @@ export function WelcomeModal({ firstName, lastInitial = "", avatarUrl = null, ba
         {step === "look" ? (
         <div className="relative p-6">
           <div className="flex items-center gap-2 mb-1">
-            <Sparkles className="w-5 h-5 text-brand-orange" />
-            <span className="text-xs uppercase tracking-wider text-brand-orange font-bold">
+            <Sparkles className="w-5 h-5 text-accent-ink" />
+            <span className="text-xs uppercase tracking-wider text-accent-ink font-bold">
               Welcome aboard
             </span>
           </div>
           <h2
             id="welcome-modal-title"
-            className="text-2xl font-bold text-white leading-tight"
+            className="text-2xl font-bold text-foreground leading-tight"
           >
             Make it yours, {firstName}
           </h2>
@@ -116,7 +116,7 @@ export function WelcomeModal({ firstName, lastInitial = "", avatarUrl = null, ba
             <button
               type="button"
               onClick={() => setStep("next")}
-              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-brand-orange hover:bg-brand-orange/90 text-white text-sm font-bold transition-colors"
+              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-brand-orange hover:bg-brand-orange/90 text-accent-fg text-sm font-bold transition-colors"
             >
               {look.avatar || look.banner ? "Looks good" : "Next"}
               <ArrowRight className="w-4 h-4" />
@@ -136,14 +136,14 @@ export function WelcomeModal({ firstName, lastInitial = "", avatarUrl = null, ba
         <div className="relative p-6">
           {/* Header */}
           <div className="flex items-center gap-2 mb-1">
-            <Sparkles className="w-5 h-5 text-brand-orange" />
-            <span className="text-xs uppercase tracking-wider text-brand-orange font-bold">
+            <Sparkles className="w-5 h-5 text-accent-ink" />
+            <span className="text-xs uppercase tracking-wider text-accent-ink font-bold">
               Welcome aboard
             </span>
           </div>
           <h2
             id="welcome-modal-title"
-            className="text-2xl font-bold text-white leading-tight"
+            className="text-2xl font-bold text-foreground leading-tight"
           >
             Welcome to NexGigs, {firstName}! <span aria-hidden="true">👋</span>
           </h2>
@@ -155,19 +155,19 @@ export function WelcomeModal({ firstName, lastInitial = "", avatarUrl = null, ba
           {/* Feature highlights */}
           <div className="mt-5 space-y-2">
             <FeatureRow
-              icon={<Briefcase className="w-4 h-4 text-brand-orange" />}
+              icon={<Briefcase className="w-4 h-4 text-accent-ink" />}
               emoji="💼"
               title="Earn from your skills"
               description="Get hired for gigs near you"
             />
             <FeatureRow
-              icon={<Hammer className="w-4 h-4 text-brand-orange" />}
+              icon={<Hammer className="w-4 h-4 text-accent-ink" />}
               emoji="🔨"
               title="Hire trusted locals"
               description="Post a job and find help fast"
             />
             <FeatureRow
-              icon={<ShoppingBag className="w-4 h-4 text-brand-orange" />}
+              icon={<ShoppingBag className="w-4 h-4 text-accent-ink" />}
               emoji="🛒"
               title="Buy & sell in the shop"
               description="Products and services in your area"
@@ -189,7 +189,7 @@ export function WelcomeModal({ firstName, lastInitial = "", avatarUrl = null, ba
             <Link
               href="/settings/ai-profile"
               onClick={handleAiProfile}
-              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-brand-orange hover:bg-brand-orange/90 text-white text-sm font-bold transition-colors"
+              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-brand-orange hover:bg-brand-orange/90 text-accent-fg text-sm font-bold transition-colors"
             >
               <Sparkles className="w-4 h-4" />
               Build My Profile with AI
@@ -198,7 +198,7 @@ export function WelcomeModal({ firstName, lastInitial = "", avatarUrl = null, ba
             <button
               type="button"
               onClick={handleTour}
-              className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-line-strong text-white text-sm font-semibold transition-colors"
+              className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-line-strong text-foreground text-sm font-semibold transition-colors"
             >
               Take a Tour
             </button>
@@ -235,7 +235,7 @@ function FeatureRow({ icon, emoji, title, description }: FeatureRowProps) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
           {icon}
-          <h3 className="text-sm font-bold text-white truncate">{title}</h3>
+          <h3 className="text-sm font-bold text-foreground truncate">{title}</h3>
         </div>
         <p className="text-xs text-zinc-400 truncate">{description}</p>
       </div>

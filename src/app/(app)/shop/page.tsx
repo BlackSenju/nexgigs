@@ -184,7 +184,7 @@ function ShopBrowser() {
             value={searchText}
             maxLength={100}
             onChange={(e) => setSearchText(e.target.value)}
-            className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
+            className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
         </label>
         <label className="relative border-t border-line sm:w-56 sm:border-l sm:border-t-0">
@@ -196,7 +196,7 @@ function ShopBrowser() {
             value={nearText}
             maxLength={80}
             onChange={(e) => setNearText(e.target.value)}
-            className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
+            className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
         </label>
         <Button type="submit" size="lg" className="sm:px-7">Search</Button>

@@ -214,7 +214,7 @@ export default function TalentPoolPage() {
           <div className="w-16 h-16 rounded-card bg-zinc-800 border border-line-strong flex items-center justify-center mx-auto mb-4">
             <Lock className="w-8 h-8 text-zinc-500" />
           </div>
-          <h1 className="text-xl font-bold text-white mb-2">Talent Pool</h1>
+          <h1 className="text-xl font-bold text-foreground mb-2">Talent Pool</h1>
           <p className="text-sm text-zinc-400 mb-6">
             Save your favorite giggers for future hiring. Available on Business
             Growth ($79.99/mo) and Enterprise ($199.99/mo) plans.
@@ -235,10 +235,10 @@ export default function TalentPoolPage() {
       <div className="flex items-center justify-between mt-2 mb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center">
-            <Users className="w-5 h-5 text-brand-orange" />
+            <Users className="w-5 h-5 text-accent-ink" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Your Talent Pool</h1>
+            <h1 className="text-xl font-bold text-foreground">Your Talent Pool</h1>
             <p className="text-xs text-zinc-400">
               {entries.length} gigger{entries.length !== 1 ? "s" : ""} saved
             </p>
@@ -254,14 +254,14 @@ export default function TalentPoolPage() {
           placeholder="Search by name, city, or tag..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900 border border-line text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900 border border-line text-sm text-foreground placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
         />
         {search && (
           <button
             onClick={() => setSearch("")}
             className="absolute right-3 top-1/2 -translate-y-1/2"
           >
-            <X className="w-4 h-4 text-zinc-500 hover:text-white" />
+            <X className="w-4 h-4 text-zinc-500 hover:text-foreground" />
           </button>
         )}
       </div>
@@ -313,7 +313,7 @@ export default function TalentPoolPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-white truncate">
+                    <h3 className="text-sm font-bold text-foreground truncate">
                       {g.first_name} {g.last_initial}.
                     </h3>
                     <button
@@ -348,14 +348,14 @@ export default function TalentPoolPage() {
                 {entry.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-orange/10 text-xs text-brand-orange font-medium"
+                    className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-orange/10 text-xs text-accent-ink font-medium"
                   >
                     {tag}
                     <button
                       onClick={() =>
                         handleRemoveTag(entry.id, entry.tags, tag)
                       }
-                      className="hover:text-white"
+                      className="hover:text-foreground"
                     >
                       <X className="w-2.5 h-2.5" />
                     </button>
@@ -374,7 +374,7 @@ export default function TalentPoolPage() {
                       value={tagText}
                       onChange={(e) => setTagText(e.target.value)}
                       placeholder="tag name"
-                      className="w-20 px-2 py-0.5 rounded-full bg-zinc-800 border border-line-strong text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+                      className="w-20 px-2 py-0.5 rounded-full bg-zinc-800 border border-line-strong text-xs text-foreground placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
                     />
                     <Button
                       type="submit"
@@ -385,7 +385,7 @@ export default function TalentPoolPage() {
                       {savingTag ? (
                         <Loader2 className="w-3 h-3 animate-spin" />
                       ) : (
-                        <Star className="w-3 h-3 text-brand-orange" />
+                        <Star className="w-3 h-3 text-accent-ink" />
                       )}
                     </Button>
                     <button
@@ -404,7 +404,7 @@ export default function TalentPoolPage() {
                       setAddingTagId(entry.id);
                       setTagText("");
                     }}
-                    className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-zinc-800 border border-line-strong text-xs text-zinc-400 hover:text-white hover:border-zinc-600 transition-colors"
+                    className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-zinc-800 border border-line-strong text-xs text-zinc-400 hover:text-foreground hover:border-zinc-600 transition-colors"
                   >
                     <Plus className="w-2.5 h-2.5" /> tag
                   </button>
@@ -420,7 +420,7 @@ export default function TalentPoolPage() {
                     onChange={(e) => setNoteText(e.target.value)}
                     placeholder="Add a note about this gigger..."
                     rows={2}
-                    className="w-full px-3 py-2 rounded-lg bg-zinc-800 border border-line-strong text-xs text-white placeholder:text-zinc-500 resize-none focus:outline-none focus:border-brand-orange/50"
+                    className="w-full px-3 py-2 rounded-lg bg-zinc-800 border border-line-strong text-xs text-foreground placeholder:text-zinc-500 resize-none focus:outline-none focus:border-brand-orange/50"
                   />
                   <div className="flex gap-2 mt-1">
                     <Button
@@ -461,7 +461,7 @@ export default function TalentPoolPage() {
                     setEditingNoteId(entry.id);
                     setNoteText("");
                   }}
-                  className="mt-2 text-xs text-zinc-500 hover:text-brand-orange transition-colors"
+                  className="mt-2 text-xs text-zinc-500 hover:text-accent-ink-hover transition-colors"
                 >
                   + Add Note
                 </button>
