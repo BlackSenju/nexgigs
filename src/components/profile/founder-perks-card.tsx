@@ -17,6 +17,18 @@ function shortDate(iso: string): string {
 }
 
 /**
+ * What the free plan is doing right now. Only says it "is on" when a picked
+ * plan is actually on: before a pick, or while a paid plan is kept, it isn't.
+ */
+function freePlanLine(perks: MyFounderPerks): string {
+  if (perks.ended) return "Your free months are over. Thanks for being one of the first 100.";
+  const until = perks.lastDay ? `through ${longDate(perks.lastDay)}` : `for ${FOUNDER_PERK_MONTHS} months from launch day`;
+  if (!perks.plan) return `Pick a plan below. It's free ${until}.`;
+  if (perks.paidPlanKept) return `Your free plan is saved and runs ${until}.`;
+  return perks.lastDay ? `Your free plan runs ${until}.` : `Your free plan is on now, and runs ${until}.`;
+}
+
+/**
  * Settings card for Founding 100 members: their number, and the free plan
  * they pick (once, with one switch in the first 30 days). Shows nothing for
  * everyone else.
@@ -59,12 +71,7 @@ export function FounderPerksCard() {
         <BadgeCheck className="w-4 h-4 text-brand-orange" /> Founding member #{perks.number}
       </h3>
       <p className="text-xs text-zinc-400 mb-3">
-        Your badge shows on your profile, shop, listings and messages.{" "}
-        {perks.ended
-          ? "Your free months are over. Thanks for being one of the first 100."
-          : perks.lastDay
-            ? `Your free plan runs through ${longDate(perks.lastDay)}.`
-            : `Your free plan is on now, and runs ${FOUNDER_PERK_MONTHS} months from launch day.`}
+        Your badge shows on your profile, shop, listings and messages. {freePlanLine(perks)}
       </p>
 
       {!perks.ended && (
