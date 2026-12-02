@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Smartphone, Download, CheckCircle, Loader2, Share, Plus } from "lucide-react";
+import { Smartphone, Download, CheckCircle, Share, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { signupBetaTester } from "@/lib/actions/beta-tester";
+import Link from "next/link";
 
 export function InstallAndBeta() {
   const [isIOS, setIsIOS] = useState(false);
@@ -13,11 +12,6 @@ export function InstallAndBeta() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [showIOSInstructions, setShowIOSInstructions] = useState(false);
-
-  // Beta tester form state
-  const [email, setEmail] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     const ua = typeof window !== "undefined" ? navigator.userAgent : "";
@@ -44,30 +38,6 @@ export function InstallAndBeta() {
     } else if (isIOS) {
       setShowIOSInstructions(true);
     }
-  }
-
-  async function handleBetaSignup(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email.trim()) return;
-
-    setSubmitting(true);
-    setMessage(null);
-
-    const result = await signupBetaTester({
-      email: email.trim(),
-      deviceType: "android",
-    });
-
-    if (result.error) {
-      setMessage({ type: "error", text: result.error });
-    } else {
-      setMessage({
-        type: "success",
-        text: result.message ?? "You're on the list!",
-      });
-      setEmail("");
-    }
-    setSubmitting(false);
   }
 
   if (isStandalone) return null;
@@ -141,48 +111,24 @@ export function InstallAndBeta() {
                 <Smartphone className="w-6 h-6 text-brand-orange" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white">Android Beta Tester</h3>
-                <p className="text-xs text-brand-orange">Early access on Play Store</p>
+                <h3 className="text-lg font-bold text-white">Founding 100</h3>
+                <p className="text-xs text-brand-orange">Early access, Android first</p>
               </div>
             </div>
             <p className="text-sm text-zinc-400 mb-4 leading-relaxed">
-              Get exclusive access to the NexGigs Android app before public launch.
-              Help shape the platform and earn beta tester rewards.
+              Be one of the first 100 in Milwaukee: a founding badge, 6 months of a
+              paid plan free, and the Android app before anyone else.
             </p>
 
-            {message?.type === "success" ? (
-              <div className="p-4 rounded-xl bg-green-900/20 border border-green-700/30 text-center">
-                <CheckCircle className="w-5 h-5 text-green-400 mx-auto" />
-                <p className="mt-2 text-sm text-green-300">{message.text}</p>
-              </div>
-            ) : (
-              <form onSubmit={handleBetaSignup} className="space-y-3">
-                <Input
-                  type="email"
-                  placeholder="your@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  disabled={submitting}
-                />
-                {message?.type === "error" && (
-                  <p className="text-xs text-brand-red">{message.text}</p>
-                )}
-                <Button type="submit" className="w-full" disabled={submitting}>
-                  {submitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Signing up...
-                    </>
-                  ) : (
-                    "Join Beta Testers"
-                  )}
-                </Button>
-                <p className="text-[10px] text-zinc-500 text-center">
-                  Android users only. We&apos;ll email you the Play Store link when testing opens.
-                </p>
-              </form>
-            )}
+            <Link
+              href="/founders"
+              className="flex w-full items-center justify-center rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-orange/90 transition-colors"
+            >
+              Join the Founding 100
+            </Link>
+            <p className="mt-2 text-[10px] text-zinc-500 text-center">
+              Milwaukee sellers and gig workers. Android founders get the Google Play test first.
+            </p>
           </div>
         </div>
       </div>

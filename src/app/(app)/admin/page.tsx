@@ -33,8 +33,9 @@ import {
   adminSetTier,
 } from "@/lib/actions/admin";
 import { getAllTickets, respondToTicket } from "@/lib/actions/support";
+import { FoundersTab } from "./founders-tab";
 
-const TABS = ["Overview", "Users", "Jobs", "Ghost Reports", "Support", "Audit Log"];
+const TABS = ["Overview", "Founders", "Users", "Jobs", "Ghost Reports", "Support", "Audit Log"];
 
 export default function AdminPage() {
   const [loading, setLoading] = useState(true);
@@ -140,6 +141,8 @@ export default function AdminPage() {
       )}
 
       {/* Users */}
+      {tab === "Founders" && <FoundersTab />}
+
       {tab === "Users" && (
         <UserManagement
           users={users}

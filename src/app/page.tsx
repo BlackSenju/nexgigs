@@ -92,9 +92,12 @@ export default async function LandingPage({
       {/* Hero */}
       <section className="pt-32 pb-20 px-4">
         <div className="mx-auto max-w-4xl text-center">
-          <span className="inline-block text-xs font-medium text-brand-orange bg-brand-orange/10 px-3 py-1 rounded-full mb-6">
-            🚀 Beta Phase — Now Live in Milwaukee
-          </span>
+          <Link
+            href="/founders"
+            className="inline-block text-xs font-medium text-brand-orange bg-brand-orange/10 hover:bg-brand-orange/20 px-3 py-1 rounded-full mb-6 transition-colors"
+          >
+            🚀 Milwaukee: join the Founding 100 →
+          </Link>
           <h1 className="text-5xl sm:text-7xl font-black leading-tight">
             <span className="text-white">Your city.</span>{" "}
             <span className="text-gradient">Your skill.</span>{" "}
