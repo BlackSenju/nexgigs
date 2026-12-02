@@ -1,6 +1,5 @@
 import * as Lucide from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,7 +29,10 @@ export function StorefrontLogo({
         className={cn("overflow-hidden rounded-card border border-line bg-surface-raised", className)}
         style={{ width: size, height: size }}
       >
-        <Image
+        {/* A plain img: uploads are already cropped to size, and the image
+            optimizer isn't set up for Supabase storage, so it refuses them. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={value}
           alt={`${businessName} logo`}
           width={size}

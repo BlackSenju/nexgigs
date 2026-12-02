@@ -315,6 +315,8 @@ test("the banner and pictures appear and can be changed everywhere they belong",
   for (const [file, patterns] of Object.entries(pages)) {
     for (const pattern of patterns) assert.match(read(file), pattern, `${file}: ${pattern}`);
   }
+  // The image optimizer refuses storage links (no remote hosts are set up), so the logo is a plain img.
+  assert.doesNotMatch(read("src/components/storefront/StorefrontLogo.tsx"), /next\/image/);
   // No more pasting links for shop pictures.
   assert.doesNotMatch(read("src/components/storefront/StorefrontEditor.tsx"), /placeholder="https:\/\/…/);
 });
