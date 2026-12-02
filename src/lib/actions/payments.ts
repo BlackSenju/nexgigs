@@ -13,6 +13,7 @@ import { logAuditEvent } from "@/lib/audit";
 import { awardXP, checkMilestones } from "@/lib/actions/xp";
 import { safeError } from "@/lib/safe-error";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { SUSPENDED_MESSAGE } from "@/lib/safety";
 
 /**
  * Hire a gigger for a job — creates hired_job record and authorizes payment.
@@ -56,6 +57,18 @@ export async function hireGigger(input: {
   if (job.poster_id !== user.id) return { error: "You can only hire on your own jobs" };
   if (job.status !== "open") return { error: "Job is not available to hire on" };
 
+  // Before Stripe, like the checks above: a suspended poster can't hire, and
+  // nobody hires someone they're blocked with (either way).
+  const [suspended, blocked] = await Promise.all([
+    supabase.rpc("nexgigs_is_suspended", { p_user_id: user.id }),
+    supabase.rpc("nexgigs_has_block_with", { p_other: input.giggerId }),
+  ]);
+  if (suspended.error || blocked.error) {
+    return { error: safeError("payments.hire.safety", suspended.error ?? blocked.error, "We couldn't check this hire. Please try again.") };
+  }
+  if (suspended.data) return { error: SUSPENDED_MESSAGE };
+  if (blocked.data) return { error: "You can't hire this member" };
+
   // Get poster profile (for Stripe customer)
   const { data: poster } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
@@ -91,7 +104,8 @@ export async function hireGigger(input: {
         user.id,
         `${poster.first_name} ${poster.last_initial}.`
       );
-      await supabase
+      // Billing details are written by the server only.
+      await createAdminClient()
         .from("nexgigs_profiles")
         .update({ stripe_customer_id: customerI })
         .eq("id", user.id);

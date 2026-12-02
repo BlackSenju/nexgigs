@@ -53,6 +53,10 @@ export const LIMITS = {
   fulfillPerUser: { max: 120, windowSeconds: 10 * 60 },
   /** New conversations opened by one account. Opening one you already have counts too. */
   conversationStartPerUser: { max: 30, windowSeconds: 10 * 60 },
+  /** Reports filed by one account. Each one emails NexGigs. */
+  reportPerUser: { max: 10, windowSeconds: 60 * 60 },
+  /** Blocks and unblocks by one account. */
+  blockPerUser: { max: 30, windowSeconds: 10 * 60 },
   /** Reviews written or changed by one account. */
   reviewPerUser: { max: 20, windowSeconds: 10 * 60 },
   /** Instant-match lookups by one account. Each one compares member locations. */

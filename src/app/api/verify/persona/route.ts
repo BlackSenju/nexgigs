@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createPersonaInquiry } from "@/lib/persona";
 import { logAuditEvent } from "@/lib/audit";
 import { safeError } from "@/lib/safe-error";
@@ -37,7 +38,8 @@ export async function POST() {
     });
 
     // Save inquiry ID
-    await supabase
+    // Verification details are written by the server only.
+    await createAdminClient()
       .from("nexgigs_profiles")
       .update({ persona_inquiry_id: inquiryId })
       .eq("id", user.id);

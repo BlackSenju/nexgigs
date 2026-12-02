@@ -1,5 +1,7 @@
 "use client";
 
+import { SafetyActions } from "@/components/safety/safety-actions";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bookmark, Briefcase, Calendar, Clock, Share2, Trash2, Zap } from "lucide-react";
@@ -108,6 +110,7 @@ export default function JobDetailPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [isOwner, setIsOwner] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const [viewStart] = useState(Date.now());
 
   async function handleDelete() {
@@ -215,6 +218,7 @@ export default function JobDetailPage() {
         // Check if current user already applied or is the poster
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
+          setSignedIn(true);
           // Check if user is the job poster
           if (data.poster_id === user.id) {
             setIsOwner(true);
@@ -460,6 +464,13 @@ export default function JobDetailPage() {
               <ButtonLink href={`/profile/${poster.id}`} variant="outline" size="sm" className="mt-4 w-full">
                 View profile
               </ButtonLink>
+              {signedIn && !isOwner && (
+                <SafetyActions
+                  target={{ type: "gig", id: String(job.id) }}
+                  member={{ id: String(poster.id), name: posterName || "this member" }}
+                  className="mt-3 -ml-2"
+                />
+              )}
             </section>
           )}
         </div>

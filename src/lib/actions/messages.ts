@@ -128,7 +128,8 @@ export async function sendMessage(conversationId: string, content: string) {
     .select()
     .single();
 
-  if (error) return { error: safeError("messages.sendMessage", error, "We couldn't save that. Please try again.") };
+  // A block or a suspension refuses the message with a sentence meant for people.
+  if (error) return { error: sqlError("messages.sendMessage", error, "We couldn't save that. Please try again.") };
 
   // Return message with moderation warnings (message still sends, but user sees warning)
   const messageWithWarnings = { ...message, warnings };
@@ -230,7 +231,10 @@ const PLAIN_ERRORS = new Set(["22023", "P0002", "42501"]);
 const TOO_MANY = "You've started a lot of conversations in the last few minutes. Wait a little, then try again.";
 
 function sqlError(scope: string, error: { code?: string; message?: string } | null, fallback: string): string {
-  if (error?.code && PLAIN_ERRORS.has(error.code) && error.message) return error.message;
+  // 42501 is also Postgres's own "permission denied" and row-security error,
+  // which name tables; only our own sentences go through.
+  if (error?.code && PLAIN_ERRORS.has(error.code) && error.message
+      && !/row-level security|permission denied/i.test(error.message)) return error.message;
   return safeError(scope, error, fallback);
 }
 

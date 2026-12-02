@@ -1,6 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { SafetyActions } from "@/components/safety/safety-actions";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -279,6 +280,13 @@ export default function PublicProfilePage() {
             </Button>
           )}
         </div>
+        {viewerId && viewerId !== id && (
+          <SafetyActions
+            target={{ type: "member", id }}
+            member={{ id, name: `${firstName} ${lastInitial}.` }}
+            className="mt-2"
+          />
+        )}
         <div aria-live="polite">
           {poolFailed && (
             <Notice tone="danger" className="mt-3">We couldn&apos;t update your talent pool. Try again.</Notice>

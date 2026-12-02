@@ -93,6 +93,8 @@ function loadSubscribe({ env = {}, createSession, overLimit = false }) {
     "@/lib/request-limits": { withinLimits: async () => !overLimit },
     "@/lib/safe-error": load("src/lib/safe-error.ts"),
     "@/lib/supabase/server": { createClient: () => fakeSupabase({ stripe_customer_id: "cus_1" }) },
+    // A new billing id is saved with the service role (the profile guard).
+    "@/lib/supabase/admin": { createAdminClient: () => fakeSupabase({}) },
     "@/lib/stripe": {
       stripe: { checkout: { sessions: { create: createSession } } },
       createCustomer: async () => "cus_new",

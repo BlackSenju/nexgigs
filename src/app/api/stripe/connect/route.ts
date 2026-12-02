@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   createConnectAccount,
   createOnboardingLink,
@@ -68,8 +69,9 @@ export async function POST(request: Request) {
       origin
     );
 
-    // Save account ID to profile
-    await supabase
+    // Save account ID to profile. Payout details are written by the server
+    // only (the profile guard refuses them from a member's own session).
+    await createAdminClient()
       .from("nexgigs_profiles")
       .update({ stripe_connect_account_id: accountId })
       .eq("id", user.id);

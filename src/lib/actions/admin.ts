@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeError } from "@/lib/safe-error";
+import { logAuditEvent } from "@/lib/audit";
 
 /**
  * Check if current user is admin.
@@ -20,6 +21,11 @@ export async function isAdmin(): Promise<boolean> {
     .maybeSingle();
 
   return data?.is_admin === true;
+}
+
+async function currentUserId(): Promise<string | null> {
+  const { data: { user } } = await createClient().auth.getUser();
+  return user?.id ?? null;
 }
 
 /**
@@ -77,7 +83,7 @@ export async function getAdminUsers(limit = 50) {
     .select(`
       id, first_name, last_initial, city, state, verification_tier,
       identity_verified, background_checked, is_admin, is_gigger, is_poster,
-      avatar_url, created_at
+      avatar_url, created_at, suspended_at, suspension_reason
     `)
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -164,23 +170,33 @@ export async function adminDeleteJob(jobId: string) {
 }
 
 /**
- * Admin: suspend a user (set verification_tier to 'suspended').
+ * Admin: suspend a member. They can still sign in and see their orders and
+ * messages, but can't message, list, publish, buy, post gigs or apply, and
+ * their listings, shop and gigs are hidden (20261209000000). Their
+ * verification level is kept for when they're restored.
  */
-export async function adminSuspendUser(userId: string) {
+export async function adminSuspendUser(userId: string, reason?: string) {
   const admin = await isAdmin();
   if (!admin) return { error: "Not authorized" };
+  const actor = await currentUserId();
+  if (actor === userId) return { error: "You can't suspend yourself" };
 
   const supabase = createAdminClient();
+  const note = reason?.trim().slice(0, 500) || null;
   const { error } = await supabase
     .from("nexgigs_profiles")
-    .update({ verification_tier: "suspended" })
+    .update({ suspended_at: new Date().toISOString(), suspension_reason: note })
     .eq("id", userId);
+  if (error) return { error: safeError("admin.adminSuspendUser", error) };
 
-  return error ? { error: safeError("admin.adminSuspendUser", error) } : { success: true };
+  await logAuditEvent(actor, "admin.action", "profile", userId, { action: "suspended", reason: note });
+  return { success: true };
 }
 
 /**
- * Admin: unsuspend a user.
+ * Admin: restore a suspended member, with the verification level they had.
+ * Members suspended the old way (verification_tier = 'suspended') go back to
+ * basic, since their earlier level wasn't kept.
  */
 export async function adminUnsuspendUser(userId: string) {
   const admin = await isAdmin();
@@ -189,10 +205,18 @@ export async function adminUnsuspendUser(userId: string) {
   const supabase = createAdminClient();
   const { error } = await supabase
     .from("nexgigs_profiles")
-    .update({ verification_tier: "basic" })
+    .update({ suspended_at: null, suspension_reason: null })
     .eq("id", userId);
+  if (error) return { error: safeError("admin.adminUnsuspendUser", error) };
+  const { error: legacyError } = await supabase
+    .from("nexgigs_profiles")
+    .update({ verification_tier: "basic" })
+    .eq("id", userId)
+    .eq("verification_tier", "suspended");
+  if (legacyError) return { error: safeError("admin.adminUnsuspendUser.legacy", legacyError) };
 
-  return error ? { error: safeError("admin.adminUnsuspendUser", error) } : { success: true };
+  await logAuditEvent(await currentUserId(), "admin.action", "profile", userId, { action: "restored" });
+  return { success: true };
 }
 
 /**

@@ -26,6 +26,8 @@ const fees = {};
 compileFunction(transpile("src/lib/fees.ts"), ["require", "exports"])(require, fees);
 const supabaseTypes = {};
 compileFunction(transpile("src/lib/supabase/types.ts"), ["require", "exports"])(require, supabaseTypes);
+const safety = {};
+compileFunction(transpile("src/lib/safety.ts"), ["require", "exports"])(require, safety);
 
 const itemId = "5f32b23d-e165-4a31-a136-e5d889813643";
 const orderId = "0a0a0a0a-0000-4000-8000-000000000001";
@@ -59,8 +61,9 @@ function setup({
   sessionError = null,
   existingSession = { status: "open", url: "https://checkout.stripe.com/existing" },
   overLimit = false,
+  suspended = false,
 } = {}) {
-  const calls = { queries: [], accounts: [], sessions: [], retrieved: [], rpc: [], expired: [], limits: [] };
+  const calls = { queries: [], accounts: [], sessions: [], retrieved: [], rpc: [], sessionRpc: [], expired: [], limits: [] };
   const listing = {
     id: itemId, seller_id: sellerId, title: "Woodworking lesson",
     price: "30.00", price_basic: "12.35", listing_type: "service", ...item,
@@ -85,6 +88,11 @@ function setup({
   const supabase = {
     auth: { getUser: async () => ({ data: { user } }) },
     from: tableReader("session"),
+    async rpc(name, args) {
+      calls.sessionRpc.push({ name, args });
+      if (name === "nexgigs_is_suspended") return { data: suspended, error: null };
+      return { data: null, error: { code: "42883", message: "unexpected rpc" } };
+    },
   };
   const admin = {
     from: tableReader("service_role"),
@@ -137,6 +145,7 @@ function setup({
     if (name === "@/lib/api-response") return apiResponse;
     if (name === "@/lib/fees") return fees;
     if (name === "@/lib/supabase/types") return supabaseTypes;
+    if (name === "@/lib/safety") return safety;
     if (name === "@/lib/request-limits") {
       return {
         clientAddress: (headers) => headers.get("x-forwarded-for") ?? "unknown",
@@ -417,6 +426,18 @@ test("the order function's refusals reach the buyer as plain messages", async ()
     assert.match((await response.json()).error, pattern, code);
     assert.deepEqual(calls.sessions, [], code);
   }
+});
+
+test("a suspended buyer can't check out, not even by repeating an earlier request", async () => {
+  const repeat = storedOrder({ created: false, stripe_checkout_session_id: "cs_test_existing" });
+  const { calls, checkout } = setup({ suspended: true, order: repeat });
+  const response = await checkout();
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /Your account is suspended/);
+  assert.deepEqual(calls.sessionRpc, [{ name: "nexgigs_is_suspended", args: { p_user_id: buyerId } }]);
+  assert.deepEqual(calls.rpc, [], "no order is made or reused");
+  assert.deepEqual(calls.retrieved, [], "the earlier session isn't handed back");
+  assert.deepEqual(calls.sessions, []);
 });
 
 test("a new checkout expires the buyer's earlier Stripe sessions for the item", async () => {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SafetyActions } from "@/components/safety/safety-actions";
 import { notFound, redirect } from "next/navigation";
 import { LifeBuoy, MessageCircle, Receipt } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -175,6 +176,10 @@ export default async function OrderPage({ params, searchParams }: {
             <MessageCircle aria-hidden="true" className="h-4 w-4" />
             {role === "buyer" ? `Message ${otherParty}` : "Message the buyer"}
           </ButtonLink>
+          <SafetyActions
+            target={{ type: "order", id: order.id }}
+            member={{ id: role === "buyer" ? order.seller_id : order.buyer_id, name: otherParty }}
+          />
         </div>
       )}
 

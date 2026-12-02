@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { SafetyActions } from "@/components/safety/safety-actions";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Bookmark, MessageSquare, Settings2, Share2, ShoppingBag, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
@@ -536,6 +537,13 @@ function ShopItemPageInner() {
               <Link href={`/shop/seller/${item.seller.id}`} className="mt-3 inline-block rounded text-sm font-medium text-fg-muted underline-offset-2 hover:text-foreground hover:underline">
                 See everything {item.seller.first_name} sells
               </Link>
+              {currentUserId && !isOwner && (
+                <SafetyActions
+                  target={{ type: "listing", id: item.id }}
+                  member={{ id: item.seller.id, name: `${item.seller.first_name} ${item.seller.last_initial}.` }}
+                  className="mt-3 -ml-2"
+                />
+              )}
             </section>
           )}
         </div>

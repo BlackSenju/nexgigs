@@ -24,6 +24,7 @@ export interface AdminNotification {
     | "payment_received"
     | "payment_failed"
     | "ghost_reported"
+    | "report_submitted"
     | "support_ticket"
     | "security_alert"
     | "account_deleted"
@@ -90,6 +91,7 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
     payment_received: "payment_received",
     payment_failed: "security_alert",
     ghost_reported: "ghost_report",
+    report_submitted: "security_alert",
     support_ticket: "security_alert",
     security_alert: "security_alert",
     account_deleted: "security_alert",

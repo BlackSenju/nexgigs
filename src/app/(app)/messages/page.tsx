@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Search, Send, ArrowLeft, User, Loader2, Sparkles } from "lucide-react";
+import { SafetyActions } from "@/components/safety/safety-actions";
+import { ReportDialog } from "@/components/safety/report-dialog";
 import { ContentChecker } from "@/components/ui/ai-assist";
 import { Notice } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
@@ -82,6 +84,8 @@ export default function MessagesPage({ searchParams }: { searchParams: MessagesS
   const [notice, setNotice] = useState<string | null>(null);
   const [recipient, setRecipient] = useState<LinkTarget["recipient"] | null>(null);
   const [starting, setStarting] = useState(false);
+  // One report form for the whole chat, opened for whichever message.
+  const [reportingMessageId, setReportingMessageId] = useState<string | null>(null);
   // The first line an order link fills in; sending only that says nothing.
   const [draft, setDraft] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -409,6 +413,15 @@ export default function MessagesPage({ searchParams }: { searchParams: MessagesS
             <div className="text-xs text-zinc-500">{activeConvo.jobTitle}</div>
           )}
         </div>
+        {activeConvo?.otherUser && (
+          <SafetyActions
+            key={activeConvo.otherUser.id}
+            target={{ type: "member", id: activeConvo.otherUser.id }}
+            member={{ id: activeConvo.otherUser.id, name: `${activeConvo.otherUser.first_name} ${activeConvo.otherUser.last_initial}.` }}
+            compact
+            className="ml-auto"
+          />
+        )}
       </div>
 
       {/* Messages */}
@@ -437,14 +450,23 @@ export default function MessagesPage({ searchParams }: { searchParams: MessagesS
               </div>
               <span
                 className={cn(
-                  "text-xs text-zinc-600 mt-0.5 block",
-                  isMe ? "text-right" : ""
+                  "text-xs text-zinc-600 mt-0.5 flex items-center gap-2",
+                  isMe ? "justify-end" : ""
                 )}
               >
                 {new Date(msg.created_at).toLocaleTimeString([], {
                   hour: "numeric",
                   minute: "2-digit",
                 })}
+                {!isMe && (
+                  <button
+                    type="button"
+                    onClick={() => setReportingMessageId(msg.id)}
+                    className="rounded text-zinc-600 underline-offset-2 hover:text-zinc-300 hover:underline"
+                  >
+                    Report
+                  </button>
+                )}
               </span>
             </div>
           );
@@ -507,6 +529,13 @@ export default function MessagesPage({ searchParams }: { searchParams: MessagesS
           </button>
         </div>
       </div>
+
+      <ReportDialog
+        open={reportingMessageId !== null}
+        targetType="message"
+        targetId={reportingMessageId ?? ""}
+        onClose={() => setReportingMessageId(null)}
+      />
     </div>
   );
 }

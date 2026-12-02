@@ -14,6 +14,7 @@ import { apiError, rateLimited } from "@/lib/api-response";
 import { parseFeeBps } from "@/lib/fees";
 import { clientAddress, withinLimits } from "@/lib/request-limits";
 import { asJson } from "@/lib/supabase/types";
+import { SUSPENDED_MESSAGE } from "@/lib/safety";
 
 const checkoutInput = z.object({
   itemId: z.uuid(),
@@ -32,6 +33,7 @@ const checkoutInput = z.object({
 // Stripe needs a session's expiry at least 30 minutes after it is created.
 // The order fixes its expiry an hour out; past this margin, start a new order.
 const MIN_SESSION_SECONDS = 31 * 60;
+const ORDER_REFUSALS = new Set([SUSPENDED_MESSAGE, "This listing isn't available"]);
 
 interface StoredAddress {
   recipient_name: string;
@@ -128,6 +130,15 @@ export async function POST(request: NextRequest) {
     itemId, tier = null, fulfillmentMethod = null, quantity = null, address = null,
     expectedTotalCents = null, requestId = randomUUID(),
   } = result.data;
+
+  // New orders are refused by the database for a suspended buyer, but a
+  // repeated request reuses the order it already made, so check here too.
+  // A suspended or blocked seller needs no check: the listing read below goes
+  // through the buyer's session, which no longer sees their listings.
+  const { data: suspended, error: suspendedError } = await supabase.rpc("nexgigs_is_suspended", { p_user_id: user.id });
+  if (suspendedError) return apiError("server_error", "Could not start checkout");
+  if (suspended) return apiError("forbidden", SUSPENDED_MESSAGE);
+
   const { data: item, error: itemError } = await supabase
     .from("nexgigs_shop_items")
     .select("id, title, price, price_basic, price_standard, price_premium, listing_type, seller_id")
@@ -199,6 +210,11 @@ export async function POST(request: NextRequest) {
       // Only stored for delivery and shipping; never kept for other methods.
       p_address: sendsToAddress && address ? toStoredAddress(address) : null,
     });
+    // A suspended account, or a block between buyer and seller (the order
+    // safety trigger, 20261209000000): its sentence is meant for people.
+    if (orderError?.code === "42501" && ORDER_REFUSALS.has(orderError.message)) {
+      return apiError("forbidden", orderError.message);
+    }
     if (orderError || !stored) {
       console.error("Shop order could not be saved", orderError?.code ?? "no data");
       return apiError("server_error", "Could not start checkout");

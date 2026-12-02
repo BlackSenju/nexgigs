@@ -151,6 +151,24 @@ export type Database = {
         }
         Relationships: []
       }
+      nexgigs_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       nexgigs_businesses: {
         Row: {
           approved_at: string | null
@@ -1482,6 +1500,8 @@ export type Database = {
           team_size: string | null
           verification_tier: string | null
           zip_code: string
+          suspended_at: string | null
+          suspension_reason: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -1533,6 +1553,8 @@ export type Database = {
           team_size?: string | null
           verification_tier?: string | null
           zip_code: string
+          suspended_at?: string | null
+          suspension_reason?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -1584,6 +1606,8 @@ export type Database = {
           team_size?: string | null
           verification_tier?: string | null
           zip_code?: string
+          suspended_at?: string | null
+          suspension_reason?: string | null
         }
         Relationships: []
       }
@@ -1704,6 +1728,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      nexgigs_reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          evidence: Json
+          id: string
+          reason: string
+          reported_user_id: string | null
+          reporter_id: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          target_id: string
+          target_type: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          evidence?: Json
+          id?: string
+          reason: string
+          reported_user_id?: string | null
+          reporter_id: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          evidence?: Json
+          id?: string
+          reason?: string
+          reported_user_id?: string | null
+          reporter_id?: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: []
       }
       nexgigs_saved_jobs: {
         Row: {
@@ -3248,6 +3320,26 @@ export type Database = {
       }
       nexgigs_shop_reviews: {
         Args: { p_item_id?: string | null; p_limit?: number; p_seller_id?: string | null }
+        Returns: Json
+      }
+      nexgigs_block_member: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      nexgigs_unblock_member: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      nexgigs_has_block_with: {
+        Args: { p_other: string }
+        Returns: boolean
+      }
+      nexgigs_is_suspended: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
+      nexgigs_report_submit: {
+        Args: { p_target_type: string; p_target_id: string; p_reason: string; p_details: string | null }
         Returns: Json
       }
       nexgigs_open_conversation: {

@@ -33,8 +33,12 @@ import {
   adminSetTier,
 } from "@/lib/actions/admin";
 import { getAllTickets, respondToTicket } from "@/lib/actions/support";
+import { ReportsTab } from "./reports-tab";
 
-const TABS = ["Overview", "Users", "Jobs", "Ghost Reports", "Support", "Audit Log"];
+// Suspended the new way (suspended_at) or the old way (verification_tier).
+const isSuspended = (u: Record<string, unknown>) => Boolean(u.suspended_at) || u.verification_tier === "suspended";
+
+const TABS = ["Overview", "Reports", "Users", "Jobs", "Ghost Reports", "Support", "Audit Log"];
 
 export default function AdminPage() {
   const [loading, setLoading] = useState(true);
@@ -230,6 +234,9 @@ export default function AdminPage() {
         </div>
       )}
 
+      {/* Reports */}
+      {tab === "Reports" && <ReportsTab />}
+
       {/* Support */}
       {tab === "Support" && (
         <SupportManagement
@@ -414,7 +421,7 @@ function UserManagement({
                   {Boolean(u.identity_verified) && (
                     <Shield className="w-3 h-3 text-green-400" />
                   )}
-                  {u.verification_tier === "suspended" && (
+                  {isSuspended(u) && (
                     <span className="text-xs px-1.5 py-0.5 rounded bg-brand-red/10 text-brand-red">SUSPENDED</span>
                   )}
                   {currentTier !== "free" && (
@@ -473,14 +480,17 @@ function UserManagement({
                     {Boolean(u.is_admin) ? "Remove Admin" : "Make Admin"}
                   </Button>
 
-                  {u.verification_tier === "suspended" ? (
+                  {isSuspended(u) ? (
                     <Button
                       variant="outline"
                       size="sm"
                       className="text-xs text-green-400 border-green-700"
                       onClick={async () => {
-                        await adminUnsuspendUser(u.id as string);
-                        setUsers(users.map((x) => x.id === u.id ? { ...x, verification_tier: "basic" } : x));
+                        const result = await adminUnsuspendUser(u.id as string);
+                        if (result.error) return;
+                        setUsers(users.map((x) => x.id === u.id
+                          ? { ...x, suspended_at: null, verification_tier: x.verification_tier === "suspended" ? "basic" : x.verification_tier }
+                          : x));
                       }}
                     >
                       <CheckCircle className="w-3 h-3 mr-1" /> Unsuspend
@@ -491,8 +501,9 @@ function UserManagement({
                       size="sm"
                       className="text-xs text-brand-red border-red-900"
                       onClick={async () => {
-                        await adminSuspendUser(u.id as string);
-                        setUsers(users.map((x) => x.id === u.id ? { ...x, verification_tier: "suspended" } : x));
+                        const result = await adminSuspendUser(u.id as string);
+                        if (result.error) return;
+                        setUsers(users.map((x) => x.id === u.id ? { ...x, suspended_at: new Date().toISOString() } : x));
                       }}
                     >
                       <Ban className="w-3 h-3 mr-1" /> Suspend

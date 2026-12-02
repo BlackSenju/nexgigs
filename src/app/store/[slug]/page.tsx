@@ -2,6 +2,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getStorefrontPublicView } from "@/lib/actions/storefronts";
 import { StorefrontView } from "@/components/storefront/StorefrontView";
+import { SafetyActions } from "@/components/safety/safety-actions";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 60; // ISR — refresh published storefronts every minute
@@ -43,5 +45,21 @@ export default async function StorefrontPage({ params }: PageProps) {
   if (redirectTo) permanentRedirect(`/store/${redirectTo}`);
   if (!view) notFound();
 
-  return <StorefrontView view={view} />;
+  // Report and Block for signed-in visitors who don't own the shop.
+  const { data: { user } } = await createClient().auth.getUser();
+  const owner = view.storefront.user_id;
+
+  return (
+    <>
+      <StorefrontView view={view} />
+      {user && user.id !== owner && (
+        <div className="mx-auto max-w-page px-4 pb-10 sm:px-8">
+          <SafetyActions
+            target={{ type: "storefront", id: view.storefront.id }}
+            member={{ id: owner, name: view.businessName }}
+          />
+        </div>
+      )}
+    </>
+  );
 }
