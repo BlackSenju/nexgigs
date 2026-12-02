@@ -6,13 +6,13 @@ Decided (owner, Dec 2, 2026, in their research chat): "10% for the customers and
 
 - Customers (posters) pay a 10% service fee on top of the agreed price, shown as one line before they book.
 - Giggers pay nothing. They keep 100% of the agreed price.
+- Decided (owner, Dec 2, 2026): "Yes, $3 minimum". The customer fee is 10% or $3, whichever is more. So any job under $30 carries a $3 fee.
 - This replaces today's code, which charges giggers 5% and customers 7% on a free-to-free job.
 
 Example: a $60 job. The customer pays $66, the gigger gets $60, NexGigs gets $6 before Stripe's card fee (about $2.20).
 
 ## Still open
 
-- Open: a minimum fee per job. Research suggested $3. Not decided, so don't build it.
 - Proposed (not decided): paid plans can no longer sell a lower gigger commission. The research suggests selling tools instead (boosts, Open Today posts, free instant payouts, scheduling, tax export) and fixing Business Starter, which today charges the same 7% as free. Ask the owner before changing any plan.
 - Shop sales use their own fee (`SHOP_MARKETPLACE_FEE_BPS`, default 1000 = 10%, in `src/lib/fees.ts`). This decision is about gigs, not the shop.
 
