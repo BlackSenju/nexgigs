@@ -1504,6 +1504,11 @@ export type Database = {
           zip_code: string
           suspended_at: string | null
           suspension_reason: string | null
+          shop_closed_at: string | null
+          shop_closed_for_deletion: boolean
+          deletion_requested_at: string | null
+          deletion_scheduled_for: string | null
+          erased_at: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -1559,6 +1564,11 @@ export type Database = {
           zip_code: string
           suspended_at?: string | null
           suspension_reason?: string | null
+          shop_closed_at?: string | null
+          shop_closed_for_deletion?: boolean
+          deletion_requested_at?: string | null
+          deletion_scheduled_for?: string | null
+          erased_at?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -1614,6 +1624,11 @@ export type Database = {
           zip_code?: string
           suspended_at?: string | null
           suspension_reason?: string | null
+          shop_closed_at?: string | null
+          shop_closed_for_deletion?: boolean
+          deletion_requested_at?: string | null
+          deletion_scheduled_for?: string | null
+          erased_at?: string | null
         }
         Relationships: []
       }
@@ -3197,6 +3212,10 @@ export type Database = {
             onboarding_checklist_dismissed: boolean | null
             onboarding_tour_completed: boolean | null
             onboarding_welcomed: boolean | null
+            shop_closed_at: string | null
+            deletion_requested_at: string | null
+            deletion_scheduled_for: string | null
+            erased_at: string | null
             persona_inquiry_id: string | null
             persona_verified_at: string | null
             share_email_enabled: boolean | null
@@ -3343,6 +3362,38 @@ export type Database = {
       nexgigs_is_suspended: {
         Args: { p_user_id: string }
         Returns: boolean
+      }
+      nexgigs_shop_is_closed: {
+        Args: { p_seller_id: string }
+        Returns: boolean
+      }
+      nexgigs_set_shop_closed: {
+        Args: { p_closed: boolean }
+        Returns: string | null
+      }
+      nexgigs_my_deletion_blockers: {
+        Args: never
+        Returns: Json
+      }
+      nexgigs_deletion_blockers: {
+        Args: { p_user_id: string }
+        Returns: Json
+      }
+      nexgigs_request_account_deletion: {
+        Args: never
+        Returns: string
+      }
+      nexgigs_cancel_account_deletion: {
+        Args: never
+        Returns: boolean
+      }
+      nexgigs_accounts_due_for_erasure: {
+        Args: { p_limit?: number }
+        Returns: string[]
+      }
+      nexgigs_erase_account: {
+        Args: { p_user_id: string }
+        Returns: Json
       }
       nexgigs_report_submit: {
         Args: { p_target_type: string; p_target_id: string; p_reason: string; p_details: string | null }

@@ -16,7 +16,7 @@ import { SERVICE_CATEGORIES, SKILL_SUGGESTIONS } from "@/lib/constants";
 import {
   Shield, Plus, Loader2, X, ChevronRight,
   CheckCircle, CreditCard, DollarSign, Award, LogOut,
-  User, Globe, Bell, Lock, Sparkles, HelpCircle, Compass, Building2, Ban,
+  User, Globe, Bell, Lock, Sparkles, HelpCircle, Compass, Building2, Ban, Trash2,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -339,6 +339,9 @@ export default function SettingsPage() {
           </Link>
           <Link href="/settings/blocked" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
             <span className="flex items-center gap-2"><Ban className="w-4 h-4" /> Blocked members</span><ChevronRight className="w-4 h-4" />
+          </Link>
+          <Link href="/settings/account" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+            <span className="flex items-center gap-2"><Trash2 className="w-4 h-4" /> Account and data</span><ChevronRight className="w-4 h-4" />
           </Link>
           <Link href="/support" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
             <span className="flex items-center gap-2"><HelpCircle className="w-4 h-4" /> Support</span><ChevronRight className="w-4 h-4" />

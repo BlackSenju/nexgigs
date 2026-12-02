@@ -13,8 +13,15 @@ export const PROTECTED_PREFIXES = [
   "/dashboard", "/gigs", "/messages", "/saved", "/orders", "/notifications",
   "/profile/me", "/settings", "/rewards", "/earnings", "/subscription",
   "/jobs/post", "/jobs/ai-matches", "/shop/sell", "/storefront-preview",
-  "/business", "/admin", "/ghost-wall", "/safety",
+  "/business", "/admin", "/ghost-wall", "/safety", "/account/leaving",
 ] as const;
+
+/**
+ * Where someone who asked to delete their account lands when they sign back
+ * in: keep the account, or carry on signing out. Every other page that needs
+ * an account sends them here first.
+ */
+export const LEAVING_PATH = "/account/leaving";
 
 /** Owner-only pages under public paths: a listing's seller settings, a gig's instant match. */
 const PROTECTED_PATTERNS = [/^\/shop\/[^/]+\/fulfillment(\/|$)/, /^\/jobs\/[^/]+\/instant-match(\/|$)/];
@@ -27,6 +34,11 @@ export function isProtectedPath(pathname: string): boolean {
 }
 
 /** The sign-in and sign-up pages, which a signed-in person has no use for. */
+/** Whether a member who asked to delete their account should be sent to LEAVING_PATH from this page. */
+export function mustOfferKeepAccount(pathname: string): boolean {
+  return isProtectedPath(pathname) && !underPrefix(pathname, LEAVING_PATH);
+}
+
 export function isAuthPage(pathname: string): boolean {
   return underPrefix(pathname, "/login") || underPrefix(pathname, "/signup");
 }

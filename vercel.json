@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/reengagement",
       "schedule": "0 15 * * 3"
+    },
+    {
+      "path": "/api/cron/account-deletions",
+      "schedule": "0 9 * * *"
     }
   ]
 }

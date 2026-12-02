@@ -26,7 +26,7 @@ export function StorefrontView({
   isOwnerPreview?: boolean;
   banner?: ReactNode;
 }) {
-  const { storefront, businessName, packages } = view;
+  const { storefront, businessName, packages, shopClosed } = view;
   const showsCatalog = storefront.sections.includes("packages");
 
   function renderSection(section: StorefrontSection) {
@@ -86,6 +86,14 @@ export function StorefrontView({
     >
       {banner}
       <main className="mx-auto max-w-page space-y-10 px-4 py-6 sm:space-y-12 sm:px-8 sm:py-10">
+        {shopClosed && (
+          <p role="status" className="rounded-card border border-line-strong bg-surface-raised px-4 py-3 text-sm text-fg-muted">
+            <strong className="text-foreground">This shop is closed for now.</strong>{" "}
+            {isOwnerPreview
+              ? "Nobody can order and your listings are hidden. Reopen it in Settings → Account and data."
+              : `${businessName} isn't taking orders at the moment. Check back later.`}
+          </p>
+        )}
         {storefront.sections.map(renderSection)}
 
         <footer className="border-t border-line pb-8 pt-6 text-center text-xs text-fg-subtle">

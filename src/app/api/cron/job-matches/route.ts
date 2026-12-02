@@ -134,7 +134,9 @@ export async function GET(request: NextRequest) {
         .from("nexgigs_profiles")
         .select("id, first_name, city, state, latitude, longitude")
         .in("id", batch)
-        .eq("is_gigger", true);
+        .eq("is_gigger", true)
+        // Not members who asked to delete their account.
+        .is("deletion_requested_at", null);
 
       if (data) allGiggers.push(...(data as GiggerRow[]));
     }

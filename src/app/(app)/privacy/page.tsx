@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
 
 export default function PrivacyPolicyPage() {
@@ -47,13 +48,13 @@ export default function PrivacyPolicyPage() {
         <p>You may:</p>
         <ul className="list-disc pl-5 space-y-1">
           <li>Access and update your profile information at any time</li>
-          <li>Request deletion of your account and associated data</li>
+          <li>Delete your account and associated data (<Link href="/account/delete" className="text-brand-orange hover:underline">how it works</Link>)</li>
           <li>Opt out of marketing communications</li>
           <li>Request a copy of your data</li>
         </ul>
 
         <h2 className="text-lg font-bold text-white mt-6">7. Data Retention</h2>
-        <p>We retain your data as long as your account is active. Payment records are retained for 7 years per IRS requirements. You may request deletion of your account at any time.</p>
+        <p>We retain your data as long as your account is active. Payment records are retained for 7 years per IRS requirements. You may delete your account at any time: after a 30-day grace period we erase your personal details, and keep order, payment, refund and moderation records, and reviews you wrote, without your name. <Link href="/account/delete" className="text-brand-orange hover:underline">Read how account deletion works</Link>.</p>
 
         <h2 className="text-lg font-bold text-white mt-6">8. Children&apos;s Privacy</h2>
         <p>NexGigs is not intended for users under 18 years of age. We do not knowingly collect information from children.</p>

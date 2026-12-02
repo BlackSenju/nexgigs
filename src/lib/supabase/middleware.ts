@@ -1,12 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isAuthPage, isProtectedPath, safeNextPath } from "@/lib/route-access";
+import { LEAVING_PATH, isAuthPage, isProtectedPath, mustOfferKeepAccount, safeNextPath } from "@/lib/route-access";
 
 /**
  * Runs on every page request (src/middleware.ts). Refreshes the Supabase
  * session so its cookies don't expire mid-visit, sends signed-out visitors
  * from pages that need an account to sign in (and back afterwards), and sends
- * signed-in people away from the sign-in pages. Pages still check the
+ * signed-in people away from the sign-in pages, and sends a member who asked
+ * to delete their account to "Keep my account" first. Pages still check the
  * session themselves; the rules live in lib/route-access.ts.
  */
 export async function updateSession(request: NextRequest) {
@@ -48,9 +49,12 @@ export async function updateSession(request: NextRequest) {
 
   // getUser checks the token with Supabase; getSession would trust the cookie.
   let signedIn = false;
+  let leaving = false;
   try {
     const { data: { user } } = await supabase.auth.getUser();
     signedIn = Boolean(user);
+    // Set on the sign-in when they asked to delete their account (lib/actions/account.ts).
+    leaving = Boolean(user?.app_metadata?.deletion_scheduled_for);
   } catch {
     // Supabase unreachable: don't block the page, it checks again itself.
     return supabaseResponse;
@@ -67,6 +71,13 @@ export async function updateSession(request: NextRequest) {
     target.pathname = "/login";
     target.search = "";
     target.searchParams.set("redirect", returnPath(request));
+    return withSessionCookies(NextResponse.redirect(target), supabaseResponse, noStore);
+  }
+
+  if (leaving && mustOfferKeepAccount(pathname)) {
+    const target = request.nextUrl.clone();
+    target.pathname = LEAVING_PATH;
+    target.search = "";
     return withSessionCookies(NextResponse.redirect(target), supabaseResponse, noStore);
   }
 

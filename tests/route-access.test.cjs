@@ -22,7 +22,7 @@ function load(relativePath, overrides = {}) {
   return exports;
 }
 
-const { isProtectedPath, isAuthPage, safeNextPath } = load("src/lib/route-access.ts");
+const { isProtectedPath, isAuthPage, safeNextPath, mustOfferKeepAccount, LEAVING_PATH } = load("src/lib/route-access.ts");
 const root = (path) => resolve(__dirname, "..", path);
 
 test("Next.js runs the middleware: it sits next to the app, not at the repo root", () => {
@@ -170,4 +170,38 @@ test("password sign-in follows the redirect it was given, checked", () => {
   const page = readFileSync(root("src/app/(auth)/login/page.tsx"), "utf8");
   assert.match(page, /login\(data, redirectParam\(\)\)/);
   assert.match(page, /router\.push\(safeNextPath\(redirectParam\(\)\)\)/, "two-step sign-in too");
+});
+
+test("the keep-your-account page needs an account; the public deletion page doesn't", () => {
+  assert.equal(LEAVING_PATH, "/account/leaving");
+  assert.equal(isProtectedPath("/account/leaving"), true);
+  assert.equal(isProtectedPath("/account/delete"), false, "Google Play needs it to work signed out");
+  assert.equal(mustOfferKeepAccount("/dashboard"), true);
+  assert.equal(mustOfferKeepAccount("/orders/abc"), true);
+  assert.equal(mustOfferKeepAccount("/account/leaving"), false, "no redirect loop");
+  assert.equal(mustOfferKeepAccount("/shop/abc"), false, "public pages stay open");
+  assert.equal(mustOfferKeepAccount("/account/delete"), false);
+});
+
+test("a member who asked to delete their account is offered to keep it before any signed-in page", async () => {
+  const leaving = { id: "u1", app_metadata: { deletion_scheduled_for: "2027-01-01T00:00:00Z" } };
+  for (const path of ["/dashboard", "/orders/abc", "/settings/account", "/shop/sell"]) {
+    const response = await run(path, leaving);
+    assert.equal(response.status, 307, path);
+    assert.equal(location(response).pathname, "/account/leaving", path);
+  }
+  assert.equal((await run("/account/leaving", leaving)).headers.get("location"), null);
+  assert.equal((await run("/shop/abc", leaving)).headers.get("location"), null);
+  assert.equal((await run("/account/delete", leaving)).headers.get("location"), null);
+  // Everyone else carries on as before.
+  assert.equal((await run("/dashboard", { id: "u2", app_metadata: {} })).headers.get("location"), null);
+  assert.equal((await run("/dashboard", { id: "u3" })).headers.get("location"), null);
+});
+
+test("the leaving redirect keeps refreshed session cookies", async () => {
+  const leaving = { id: "u1", app_metadata: { deletion_scheduled_for: "2027-01-01T00:00:00Z" } };
+  const response = await run("/dashboard", leaving, { refresh: true });
+  assert.equal(location(response).pathname, "/account/leaving");
+  assert.match(response.headers.get("set-cookie"), /sb-x-auth-token=new/);
+  assert.match(response.headers.get("cache-control"), /no-store/);
 });

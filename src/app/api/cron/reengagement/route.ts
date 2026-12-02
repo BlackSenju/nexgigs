@@ -84,6 +84,8 @@ export async function GET(request: NextRequest) {
 
       for (const user of data.users) {
         if (!user.email || !user.last_sign_in_at) continue;
+        // Asked to delete their account (lib/actions/account.ts): no win-back emails.
+        if (user.app_metadata?.deletion_scheduled_for) continue;
         const lastSignIn = new Date(user.last_sign_in_at).getTime();
         if (
           lastSignIn <= sevenDaysAgo.getTime() &&

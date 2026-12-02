@@ -158,6 +158,8 @@ export async function getStorefrontBySlug(slug: string): Promise<{
 export interface StorefrontPublicView {
   storefront: Storefront;
   businessName: string;
+  /** The owner closed their shop for now: no orders, listings hidden. */
+  shopClosed: boolean;
   packages: Array<{
     id: string;
     title: string;
@@ -214,7 +216,7 @@ async function buildStorefrontView(storefront: Storefront): Promise<StorefrontPu
   const [{ data: profile }, { data: items }] = await Promise.all([
     supabase
       .from("nexgigs_profiles")
-      .select("first_name, last_initial, business_name")
+      .select("first_name, last_initial, business_name, shop_closed_at")
       .eq("id", storefront.user_id)
       .maybeSingle(),
     supabase
@@ -234,6 +236,7 @@ async function buildStorefrontView(storefront: Storefront): Promise<StorefrontPu
   return {
     storefront,
     businessName,
+    shopClosed: Boolean(profile?.shop_closed_at),
     packages: (items ?? []).map((row) => ({
       id: String(row.id),
       title: String(row.title),
