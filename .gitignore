@@ -42,3 +42,11 @@ supabase/.temp/
 # Playwright
 e2e/.results/
 playwright-report/
+
+# Android signing key and build output: never commit
+*.keystore
+*.jks
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { X, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/client";
 
 export function PWAInstallPrompt() {
   const [show, setShow] = useState(false);
@@ -18,23 +19,35 @@ export function PWAInstallPrompt() {
     const dismissed = localStorage.getItem("nexgigs_pwa_dismissed");
     if (dismissed && Date.now() - Number(dismissed) < 7 * 24 * 60 * 60 * 1000) return;
 
-    // iOS detection
+    // Only offer the app to members; visitors haven't signed up yet.
+    let signedIn = false;
+    let cancelled = false;
+    let deferred: Event | null = null;
     const isApple = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    if (isApple) {
-      setIsIOS(true);
-      setShow(true);
-      return;
-    }
+    createClient().auth.getUser().then(({ data: { user } }) => {
+      if (cancelled || !user) return;
+      signedIn = true;
+      if (isApple) {
+        setIsIOS(true);
+        setShow(true);
+      } else if (deferred) {
+        setShow(true);
+      }
+    });
 
     // Android/desktop — listen for beforeinstallprompt
     const handler = (e: Event) => {
       e.preventDefault();
+      deferred = e;
       setDeferredPrompt(e);
-      setShow(true);
+      if (signedIn) setShow(true);
     };
 
     window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("beforeinstallprompt", handler);
+    };
   }, []);
 
   async function handleInstall() {

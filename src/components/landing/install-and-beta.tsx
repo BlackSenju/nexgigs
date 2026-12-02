@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Smartphone, Download, CheckCircle, Loader2, Share, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { signupBetaTester } from "@/lib/actions/beta-tester";
+import { Smartphone, Download, Share, Plus } from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/button";
 
 export function InstallAndBeta() {
   const [isIOS, setIsIOS] = useState(false);
@@ -13,11 +11,6 @@ export function InstallAndBeta() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [showIOSInstructions, setShowIOSInstructions] = useState(false);
-
-  // Beta tester form state
-  const [email, setEmail] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     const ua = typeof window !== "undefined" ? navigator.userAgent : "";
@@ -44,30 +37,6 @@ export function InstallAndBeta() {
     } else if (isIOS) {
       setShowIOSInstructions(true);
     }
-  }
-
-  async function handleBetaSignup(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email.trim()) return;
-
-    setSubmitting(true);
-    setMessage(null);
-
-    const result = await signupBetaTester({
-      email: email.trim(),
-      deviceType: "android",
-    });
-
-    if (result.error) {
-      setMessage({ type: "error", text: result.error });
-    } else {
-      setMessage({
-        type: "success",
-        text: result.message ?? "You're on the list!",
-      });
-      setEmail("");
-    }
-    setSubmitting(false);
   }
 
   if (isStandalone) return null;
@@ -109,55 +78,25 @@ export function InstallAndBeta() {
             )}
           </div>
 
-          {/* Beta Tester Card */}
+          {/* Founding 100: replaced the old Android beta list (main #29, #32) */}
           <div className="rounded-card border border-line bg-card p-5 shadow-card sm:p-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-control border border-line bg-surface-raised">
                 <Smartphone className="h-5 w-5 text-fg-muted" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-white">Android beta</h3>
+                <h3 className="text-base font-semibold text-white">Founding 100</h3>
+                <p className="text-xs text-fg-subtle">Early access, Android first</p>
               </div>
             </div>
             <p className="text-sm text-zinc-400 mb-4 leading-relaxed">
-              Leave your email for an invitation when Android testing is available.
+              Be one of the first 100 in Milwaukee: a founding badge, 6 months of a
+              paid plan free, and the Android app before anyone else.
             </p>
-
-            {message?.type === "success" ? (
-              <div className="p-4 rounded-xl bg-green-900/20 border border-green-700/30 text-center">
-                <CheckCircle className="w-5 h-5 text-green-400 mx-auto" />
-                <p className="mt-2 text-sm text-green-300">{message.text}</p>
-              </div>
-            ) : (
-              <form onSubmit={handleBetaSignup} className="space-y-3">
-                <Input
-                  id="beta-email"
-                  label="Email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  disabled={submitting}
-                />
-                {message?.type === "error" && (
-                  <p className="text-xs text-brand-red">{message.text}</p>
-                )}
-                <Button type="submit" variant="outline" className="w-full" disabled={submitting}>
-                  {submitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Signing up...
-                    </>
-                  ) : (
-                    "Join Beta Testers"
-                  )}
-                </Button>
-                <p className="text-center text-xs text-fg-subtle">
-                  Android users only. We&apos;ll email you the Play Store link when testing opens.
-                </p>
-              </form>
-            )}
+            <ButtonLink href="/founders" className="w-full">Join the Founding 100</ButtonLink>
+            <p className="mt-2 text-center text-xs text-fg-subtle">
+              Milwaukee sellers and gig workers. Android founders get the Google Play test first.
+            </p>
           </div>
         </div>
       </div>

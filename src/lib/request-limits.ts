@@ -39,6 +39,11 @@ export const LIMITS = {
   loginPerEmail: { max: 30, windowSeconds: 15 * 60 },
   /** Sign-in attempts from one network address, across all emails. */
   loginPerIp: { max: 30, windowSeconds: 15 * 60 },
+  /**
+   * Founding 100 sign-ups from one network address. Higher than sign-in on
+   * purpose: at a market or a meetup, many people share one Wi-Fi.
+   */
+  founderSignupPerIp: { max: 20, windowSeconds: 15 * 60 },
   /** Shop checkouts started by one account. */
   checkoutPerUser: { max: 20, windowSeconds: 10 * 60 },
   /** Shop checkouts started from one network address. */

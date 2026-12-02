@@ -585,6 +585,74 @@ export type Database = {
           },
         ]
       }
+      nexgigs_founders: {
+        Row: {
+          business_name: string | null
+          consented_at: string
+          created_at: string
+          device: string
+          email: string
+          first_name: string
+          id: string
+          in_launch_area: boolean
+          instagram: string | null
+          manage_token: string
+          offers: string
+          play_added_at: string | null
+          play_email: string | null
+          referral_code: string
+          referred_by: string | null
+          unsubscribed_at: string | null
+          zip_code: string
+        }
+        Insert: {
+          business_name?: string | null
+          consented_at: string
+          created_at?: string
+          device: string
+          email: string
+          first_name: string
+          id?: string
+          in_launch_area: boolean
+          instagram?: string | null
+          manage_token?: string
+          offers: string
+          play_added_at?: string | null
+          play_email?: string | null
+          referral_code: string
+          referred_by?: string | null
+          unsubscribed_at?: string | null
+          zip_code: string
+        }
+        Update: {
+          business_name?: string | null
+          consented_at?: string
+          created_at?: string
+          device?: string
+          email?: string
+          first_name?: string
+          id?: string
+          in_launch_area?: boolean
+          instagram?: string | null
+          manage_token?: string
+          offers?: string
+          play_added_at?: string | null
+          play_email?: string | null
+          referral_code?: string
+          referred_by?: string | null
+          unsubscribed_at?: string | null
+          zip_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexgigs_founders_referred_by_fkey"
+            columns: ["referred_by"]
+            isOneToOne: false
+            referencedRelation: "nexgigs_founders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexgigs_ghost_counts: {
         Row: {
           ghosts_last_90_days: number | null
