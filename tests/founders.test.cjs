@@ -98,11 +98,12 @@ test("Play opt-in link points at the NexGigs app", () => {
   assert.equal(founders.PLAY_TESTERS_NEEDED, 12);
 });
 
-const TOKEN = "3f2a1c9e-1111-4222-8333-444455556666";
+// A fresh made-up id each run (the "stop emails" link carries one).
+const MANAGE_ID = require("node:crypto").randomUUID();
 
 test("welcome email for a founder lists perks, the Android note and the invite link", () => {
   const { subject, html } = emails.founderWelcomeEmail({
-    firstName: "<Tasha>", standing: "founder", position: 7, device: "android", referralCode: "ABCDEFGH", manageToken: TOKEN,
+    firstName: "<Tasha>", standing: "founder", position: 7, device: "android", referralCode: "ABCDEFGH", manageToken: MANAGE_ID,
   });
   assert.equal(subject, "You're NexGigs founder #7");
   assert.match(html, /&lt;Tasha&gt;/);
@@ -110,13 +111,13 @@ test("welcome email for a founder lists perks, the Android note and the invite l
   for (const perk of founders.FOUNDER_PERKS) assert.ok(html.includes(perk.replace(/'/g, "&#39;")) || html.includes(perk), perk);
   assert.match(html, /Google Play/);
   assert.match(html, /founders\?ref=ABCDEFGH/);
-  assert.match(html, new RegExp(`founders/leave\\?t=${TOKEN}`));
+  assert.match(html, new RegExp(`founders/leave\\?t=${MANAGE_ID}`));
   assert.doesNotMatch(html, /escrow/i);
 });
 
 test("welcome email outside the area is a waitlist note without perks or the Android promise", () => {
   const { subject, html } = emails.founderWelcomeEmail({
-    firstName: "Sam", standing: "waitlist_area", position: 2, device: "android", referralCode: "ABCDEFGH", manageToken: TOKEN,
+    firstName: "Sam", standing: "waitlist_area", position: 2, device: "android", referralCode: "ABCDEFGH", manageToken: MANAGE_ID,
   });
   assert.equal(subject, "You're on the NexGigs list");
   assert.doesNotMatch(html, /Founding member badge/);
@@ -124,7 +125,7 @@ test("welcome email outside the area is a waitlist note without perks or the And
 });
 
 test("Play invite email names the Google account and links the opt-in page", () => {
-  const { subject, html } = emails.founderPlayInviteEmail({ firstName: "Tasha", playEmail: "tasha.play@gmail.com", manageToken: TOKEN });
+  const { subject, html } = emails.founderPlayInviteEmail({ firstName: "Tasha", playEmail: "tasha.play@gmail.com", manageToken: MANAGE_ID });
   assert.equal(subject, "Your NexGigs Android app is ready");
   assert.match(html, /tasha\.play@gmail\.com/);
   assert.ok(html.includes(founders.PLAY_OPT_IN_URL));
