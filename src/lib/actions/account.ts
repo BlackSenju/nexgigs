@@ -3,14 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { stripe } from "@/lib/stripe";
 import { sendEmail } from "@/lib/email";
 import { deletionRequestedEmail } from "@/lib/emails/account";
 import { logAuditEvent } from "@/lib/audit";
 import { safeError } from "@/lib/safe-error";
 import { withinLimit } from "@/lib/request-limits";
 import { DELETE_CONFIRM_WORD, parseBlockers, type Blocker } from "@/lib/account-deletion";
+import { accountSqlError as sqlError, endPaidPlanWithPeriod, markLeaving } from "@/lib/account-erasure";
 
 type Fail = { ok: false; error: string };
 
@@ -24,15 +23,6 @@ export interface AccountStatus {
 
 const SIGN_IN = "Sign in to manage your account";
 const TOO_MANY = "That's a lot of changes in a few minutes. Wait a little, then try again.";
-
-// Sentences the SQL functions raise on purpose. 42501 is also Postgres's own
-// permission error, which names tables, so that one is checked for.
-const PLAIN_ERRORS = new Set(["22023", "P0001", "P0002", "42501"]);
-function sqlError(scope: string, error: { code?: string; message?: string } | null, fallback: string): string {
-  if (error?.code && PLAIN_ERRORS.has(error.code) && error.message
-      && !/row-level security|permission denied/i.test(error.message)) return error.message;
-  return safeError(scope, error, fallback);
-}
 
 /** Shop and deletion state for the signed-in member, with anything that stops a deletion. */
 export async function getAccountStatus(): Promise<{ ok: true; status: AccountStatus } | Fail> {
@@ -142,40 +132,4 @@ export async function keepAccount(): Promise<Fail> {
 
 function emailParts(email: { subject: string; html: string }): [string, string] {
   return [email.subject, email.html];
-}
-
-/**
- * Notes the deletion date on the sign-in itself, so the page middleware can
- * send someone who signs back in to "Keep my account" without a database
- * lookup on every page. The profile stays the record; this is only the hint.
- */
-async function markLeaving(userId: string, scheduledFor: string | null): Promise<void> {
-  try {
-    const admin = createAdminClient();
-    const { error } = await admin.auth.admin.updateUserById(userId, {
-      app_metadata: { deletion_scheduled_for: scheduledFor },
-    });
-    if (error) safeError("account.markLeaving", error, "");
-  } catch (err) {
-    safeError("account.markLeaving", err, "");
-  }
-}
-
-/**
- * A paid plan ends with the month already paid for when someone asks to
- * delete their account, and carries on if they keep it.
- */
-async function endPaidPlanWithPeriod(userId: string, end: boolean): Promise<void> {
-  try {
-    const admin = createAdminClient();
-    const { data: plan } = await admin
-      .from("nexgigs_subscriptions")
-      .select("stripe_subscription_id, status")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (!plan?.stripe_subscription_id || plan.status !== "active") return;
-    await stripe.subscriptions.update(plan.stripe_subscription_id, { cancel_at_period_end: end });
-  } catch (err) {
-    safeError("account.paidPlan", err, "");
-  }
 }

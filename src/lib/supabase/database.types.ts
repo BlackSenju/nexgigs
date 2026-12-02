@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      nexgigs_account_deletions: {
+        Row: {
+          erase_problems: string[]
+          last_postponed_at: string | null
+          open_items: Json | null
+          postponed_count: number
+          request_note: string | null
+          requested_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          erase_problems?: string[]
+          last_postponed_at?: string | null
+          open_items?: Json | null
+          postponed_count?: number
+          request_note?: string | null
+          requested_by?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          erase_problems?: string[]
+          last_postponed_at?: string | null
+          open_items?: Json | null
+          postponed_count?: number
+          request_note?: string | null
+          requested_by?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nexgigs_ai_usage: {
         Row: {
           feature: string
@@ -3394,6 +3427,55 @@ export type Database = {
       nexgigs_erase_account: {
         Args: { p_user_id: string }
         Returns: Json
+      }
+      nexgigs_start_account_deletion: {
+        Args: { p_user_id: string; p_by: string | null; p_note: string | null }
+        Returns: string
+      }
+      nexgigs_stop_account_deletion: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
+      nexgigs_note_deletion_postponed: {
+        Args: { p_user_id: string; p_open_items: Json }
+        Returns: undefined
+      }
+      nexgigs_note_erase_problems: {
+        Args: { p_user_id: string; p_problems: string[] }
+        Returns: undefined
+      }
+      nexgigs_admin_find_member: {
+        Args: { p_email: string }
+        Returns: {
+          id: string
+          email: string
+          first_name: string
+          last_initial: string
+          deletion_scheduled_for: string | null
+          erased_at: string | null
+          suspended: boolean
+          blockers: Json
+        }[]
+      }
+      nexgigs_admin_deletion_queue: {
+        Args: never
+        Returns: {
+          id: string
+          email: string | null
+          first_name: string
+          last_initial: string
+          state: string
+          requested_at: string | null
+          scheduled_for: string | null
+          erased_at: string | null
+          requested_by: string | null
+          requested_by_name: string | null
+          request_note: string | null
+          postponed_count: number
+          open_items: Json | null
+          erase_problems: string[]
+          blockers: Json
+        }[]
       }
       nexgigs_report_submit: {
         Args: { p_target_type: string; p_target_id: string; p_reason: string; p_details: string | null }

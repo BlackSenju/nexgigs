@@ -60,3 +60,11 @@ export function formatDeletionDate(iso: string): string {
     month: "long", day: "numeric", year: "numeric", timeZone: "America/Chicago",
   });
 }
+
+/** What an admin sees for each clean-up step that failed after an erase (see lib/account-erasure.ts). */
+export const CLEANUP_STEP_LABELS: Record<string, string> = {
+  files: "Uploaded photos weren't all removed",
+  plan: "The paid plan wasn't cancelled in Stripe",
+  signIn: "The sign-in wasn't removed",
+  audit: "The erase wasn't written to the audit log",
+};

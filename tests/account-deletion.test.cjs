@@ -14,6 +14,8 @@ const SETUP = `
   create role authenticated nologin;
   create role service_role nologin bypassrls;
   create schema auth;
+  create table auth.users (id uuid primary key, email text);
+  grant select on auth.users to service_role;
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid
   $$;
@@ -123,6 +125,7 @@ const MIGRATIONS = [
   "20261209000000_safety_reports_blocks_suspension.sql",
 ];
 const DELETION = "20261212000000_close_shop_and_account_deletion.sql";
+const ADMIN = "20261213000000_admin_account_deletions.sql";
 const migration = (name) => readFileSync(resolve(__dirname, "../supabase/migrations", name), "utf8");
 
 let db;
@@ -151,6 +154,7 @@ async function rejects(promise, pattern) {
 async function member(name) {
   const id = nextId("7");
   await service("insert into public.nexgigs_profiles (id, first_name, last_initial, city, state) values ($1, $2, 'X', 'Milwaukee', 'WI')", [id, name]);
+  await db.query("insert into auth.users (id, email) values ($1, $2)", [id, `${name.toLowerCase()}@example.test`]);
   await service(`insert into public.nexgigs_seller_pickup_spots (seller_id, line1, city, state, postal_code)
     values ($1, '1 Main St', 'Milwaukee', 'WI', '53202')`, [id]);
   return id;
@@ -206,6 +210,8 @@ before(async () => {
   await db.exec(migration(DELETION));
   // Safe to run twice.
   await db.exec(migration(DELETION));
+  await db.exec(migration(ADMIN));
+  await db.exec(migration(ADMIN));
 });
 
 // ── Close shop ─────────────────────────────────────────────────────────
@@ -383,4 +389,104 @@ test("something opened during the 30 days postpones the erase by a week", async 
   assert.equal(p.erased_at, null);
   const days = (new Date(p.deletion_scheduled_for).getTime() - Date.now()) / 86_400_000;
   assert.ok(days > 6.9 && days <= 7);
+});
+
+// ── Admin tools (20261213000000) ───────────────────────────────────────
+
+const ADMIN_ID = SELLER;
+const queue = async () => (await service("select * from public.nexgigs_admin_deletion_queue()")).rows;
+const findMember = async (email) => (await service("select * from public.nexgigs_admin_find_member($1)", [email])).rows[0];
+const adminStart = (id, note) =>
+  serviceOne("select public.nexgigs_start_account_deletion($1, $2, $3) as r", [id, ADMIN_ID, note]);
+const adminStop = (id) => serviceOne("select public.nexgigs_stop_account_deletion($1) as r", [id]);
+
+test("an admin finds a member by email and starts the same 30 days, with a note, under the same rules", async () => {
+  const seller = await member("Ned");
+  const buyer = await member("Ola");
+  const orderId = await paidOrder(await product(seller), buyer);
+
+  const found = await findMember("  NED@Example.TEST ");
+  assert.equal(found.id, seller);
+  assert.equal(found.email, "ned@example.test");
+  assert.deepEqual(found.blockers.map((b) => b.kind), ["sell"]);
+  assert.equal(found.suspended, false);
+  assert.equal(await findMember("nobody@example.test"), undefined);
+  // Open work blocks an admin too.
+  await rejects(adminStart(seller, "Emailed support"), /Finish your open orders and gigs/);
+
+  await handOver(orderId);
+  const scheduled = new Date(await adminStart(seller, "  Emailed support from the account's address  "));
+  assert.ok((scheduled.getTime() - Date.now()) / 86_400_000 > 29.9);
+  const p = await profile(seller);
+  assert.equal(p.shop_closed_for_deletion, true);
+  const row = (await queue()).find((r) => r.id === seller);
+  assert.equal(row.state, "waiting");
+  assert.equal(row.email, "ned@example.test");
+  assert.equal(row.requested_by, ADMIN_ID);
+  assert.equal(row.requested_by_name, "Sal S.");
+  assert.equal(row.request_note, "Emailed support from the account's address");
+  assert.deepEqual(row.blockers, []);
+
+  // The member can still keep it themselves, which clears the admin's note.
+  assert.equal(await keepAccount(seller), true);
+  assert.equal((await queue()).some((r) => r.id === seller), false);
+  assert.equal((await service("select count(*)::int as n from public.nexgigs_account_deletions where user_id = $1", [seller])).rows[0].n, 0);
+});
+
+test("an admin can cancel a deletion for the member, and a member's own request shows as theirs", async () => {
+  const leaver = await member("Pia");
+  await requestDeletion(leaver);
+  const row = (await queue()).find((r) => r.id === leaver);
+  assert.equal(row.requested_by, null);
+  assert.equal(row.request_note, null);
+
+  assert.equal(await adminStop(leaver), true);
+  assert.equal((await profile(leaver)).deletion_requested_at, null);
+  assert.equal(await adminStop(leaver), false);
+});
+
+test("postponed erases and failed clean-up steps are kept for an admin to see", async () => {
+  const seller = await member("Quin");
+  const buyer = await member("Ray");
+  const orderId = await paidOrder(await product(seller), buyer);
+  await handOver(orderId);
+  await requestDeletion(buyer);
+  await service("update public.nexgigs_shop_orders set dispute_status = 'open' where id = $1", [orderId]);
+  await makeDue(buyer);
+  const first = await erase(buyer);
+  await service("select public.nexgigs_note_deletion_postponed($1, $2::jsonb)", [buyer, JSON.stringify(first.blockers)]);
+  await service("select public.nexgigs_note_deletion_postponed($1, $2::jsonb)", [buyer, JSON.stringify(first.blockers)]);
+  let row = (await queue()).find((r) => r.id === buyer);
+  assert.equal(row.postponed_count, 2);
+  assert.deepEqual(row.open_items.map((b) => b.kind), ["dispute"]);
+  assert.deepEqual(row.blockers.map((b) => b.kind), ["dispute"]);
+
+  await service("update public.nexgigs_shop_orders set dispute_status = 'won' where id = $1", [orderId]);
+  await makeDue(buyer);
+  assert.deepEqual(await erase(buyer), { outcome: "erased" });
+  // Erased with nothing left to do: off the list.
+  assert.equal((await queue()).some((r) => r.id === buyer), false);
+
+  await service("select public.nexgigs_note_erase_problems($1, $2::text[])", [buyer, ["files", "signIn"]]);
+  row = (await queue()).find((r) => r.id === buyer);
+  assert.equal(row.state, "cleanup");
+  assert.deepEqual(row.erase_problems, ["files", "signIn"]);
+  assert.equal(row.first_name, "Former NexGigs member");
+  await service("select public.nexgigs_note_erase_problems($1, '{}'::text[])", [buyer]);
+  assert.equal((await queue()).some((r) => r.id === buyer), false);
+});
+
+test("only the server can use the admin functions and the bookkeeping table", async () => {
+  for (const sql of [
+    "select * from public.nexgigs_admin_deletion_queue()",
+    "select * from public.nexgigs_admin_find_member('ned@example.test')",
+    `select public.nexgigs_start_account_deletion('${BUYER}', null, null)`,
+    `select public.nexgigs_stop_account_deletion('${BUYER}')`,
+    `select public.nexgigs_note_erase_problems('${BUYER}', '{}')`,
+    `select public.nexgigs_note_deletion_postponed('${BUYER}', '[]')`,
+    "select * from public.nexgigs_account_deletions",
+  ]) {
+    await rejects(user(BUYER, sql), /permission denied/);
+    await rejects(anon(sql), /permission denied/);
+  }
 });

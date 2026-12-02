@@ -85,3 +85,104 @@ test("public profile and seller pages hide suspended and leaving members, and sa
   assert.match(seller, /shop_closed_at/);
   assert.match(seller, /This shop is closed for now\./);
 });
+
+// ── Admin tools and the shared clean-up steps ──────────────────────────────
+
+/** Loads a module with some imports replaced, for server code that talks to Supabase and Stripe. */
+function loadWith(relativePath, stubs) {
+  const { outputText } = ts.transpileModule(readFileSync(resolve(__dirname, "..", relativePath), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const exports = {};
+  const localRequire = (name) => name in stubs ? stubs[name]
+    : name.startsWith("@/") ? load(`src/${name.slice(2)}.ts`)
+    : require(name);
+  compileFunction(outputText, ["require", "exports"])(localRequire, exports);
+  return exports;
+}
+
+const quiet = (fn) => async () => {
+  const original = console.error;
+  console.error = () => {};
+  try { await fn(); } finally { console.error = original; }
+};
+
+function fakeAdmin({ listError = null, deleteError = null, plan = null } = {}) {
+  const calls = [];
+  const admin = {
+    storage: {
+      from: (bucket) => ({
+        list: async (folder) => { calls.push(`list ${bucket}/${folder}`); return listError ? { data: null, error: listError } : { data: [], error: null }; },
+        remove: async () => ({ error: null }),
+      }),
+    },
+    from: () => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: plan, error: null }) }) }),
+      update: () => ({ eq: async () => ({ error: null }) }),
+    }),
+    auth: { admin: { deleteUser: async (id, soft) => { calls.push(`deleteUser ${id} ${soft}`); return { error: deleteError }; } } },
+  };
+  return { admin, calls };
+}
+
+const erasure = loadWith("src/lib/account-erasure.ts", {
+  "server-only": {},
+  "@/lib/supabase/admin": { createAdminClient: () => { throw new Error("not in tests"); } },
+  "@/lib/stripe": { stripe: {} },
+});
+
+test("clean-up runs every step and reports none failed when all is well", async () => {
+  const { admin, calls } = fakeAdmin();
+  assert.deepEqual(await erasure.runCleanupSteps(admin, "u1", "test"), []);
+  assert.ok(calls.includes("list avatars/u1"));
+  assert.ok(calls.includes("list portfolio/shop_u1"));
+  assert.ok(calls.includes("deleteUser u1 true"), "the sign-in is soft-deleted");
+});
+
+test("a sign-in that's already gone counts as done, so a retry is harmless", async () => {
+  for (const deleteError of [{ status: 404, message: "User not found" }, { code: "user_not_found" }]) {
+    const { admin } = fakeAdmin({ deleteError });
+    assert.deepEqual(await erasure.runCleanupSteps(admin, "u1", "test"), []);
+  }
+});
+
+test("each failed step is named, and the others still run", quiet(async () => {
+  const { admin, calls } = fakeAdmin({ listError: { message: "storage is down" }, deleteError: { status: 500, message: "boom" } });
+  assert.deepEqual(await erasure.runCleanupSteps(admin, "u1", "test"), ["files", "signIn"]);
+  assert.ok(calls.includes("deleteUser u1 true"), "a files failure doesn't stop the sign-in step");
+}));
+
+test("database sentences raised on purpose are shown; permission errors aren't", quiet(async () => {
+  assert.equal(erasure.accountSqlError("t", { code: "P0001", message: "Finish your open orders and gigs before deleting your account" }, "fallback"),
+    "Finish your open orders and gigs before deleting your account");
+  assert.equal(erasure.accountSqlError("t", { code: "42501", message: "permission denied for table nexgigs_account_deletions" }, "fallback"), "fallback");
+  assert.equal(erasure.accountSqlError("t", { code: "23505", message: "duplicate key" }, "fallback"), "fallback");
+}));
+
+test("every clean-up step the job can note has a label for the admin page", () => {
+  const { CLEANUP_STEP_LABELS } = load("src/lib/account-deletion.ts");
+  for (const step of [...erasure.CLEANUP_STEPS, "audit"]) assert.ok(CLEANUP_STEP_LABELS[step], step);
+  for (const label of Object.values(CLEANUP_STEP_LABELS)) assert.doesNotMatch(label, /escrow/i);
+});
+
+test("every admin deletion action checks for an admin, and every change is rate limited and audited", () => {
+  const source = readFileSync(resolve(__dirname, "../src/lib/actions/admin-deletions.ts"), "utf8");
+  const bodies = source.split(/\nexport async function /).slice(1);
+  assert.equal(bodies.length, 5);
+  for (const body of bodies) {
+    const name = body.slice(0, body.indexOf("("));
+    assert.match(body, /await (isAdmin|adminId)\(\)/, `${name} checks for an admin`);
+    if (!/^get|^adminFind/.test(name)) {
+      assert.match(body, /withinLimit\("adminDeletionPerUser"/, `${name} is rate limited`);
+      assert.match(body, /logAuditEvent\(id, "admin\.action"/, `${name} is audited`);
+    }
+  }
+  assert.match(source, /p_by: id/, "the admin who started it is recorded");
+});
+
+test("the daily job notes postponements and clean-up problems for the admin page", () => {
+  const source = readFileSync(resolve(__dirname, "../src/app/api/cron/account-deletions/route.ts"), "utf8");
+  assert.match(source, /nexgigs_note_deletion_postponed/);
+  assert.match(source, /nexgigs_note_erase_problems/);
+  assert.match(source, /runCleanupSteps\(/);
+});

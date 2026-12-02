@@ -63,6 +63,8 @@ export const LIMITS = {
   instantMatchPerUser: { max: 12, windowSeconds: 10 * 60 },
   /** Closing or reopening a shop, and asking to delete or keep an account. Each one can email the member. */
   accountPerUser: { max: 10, windowSeconds: 10 * 60 },
+  /** Deletion changes an admin makes for members: start, cancel, retry. Each one can email a member. */
+  adminDeletionPerUser: { max: 30, windowSeconds: 10 * 60 },
 } as const satisfies Record<string, LimitRule>;
 
 export type LimitName = keyof typeof LIMITS;

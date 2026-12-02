@@ -34,11 +34,12 @@ import {
 } from "@/lib/actions/admin";
 import { getAllTickets, respondToTicket } from "@/lib/actions/support";
 import { ReportsTab } from "./reports-tab";
+import { DeletionsTab } from "./deletions-tab";
 
 // Suspended the new way (suspended_at) or the old way (verification_tier).
 const isSuspended = (u: Record<string, unknown>) => Boolean(u.suspended_at) || u.verification_tier === "suspended";
 
-const TABS = ["Overview", "Reports", "Users", "Jobs", "Ghost Reports", "Support", "Audit Log"];
+const TABS = ["Overview", "Reports", "Users", "Deletions", "Jobs", "Ghost Reports", "Support", "Audit Log"];
 
 export default function AdminPage() {
   const [loading, setLoading] = useState(true);
@@ -235,6 +236,8 @@ export default function AdminPage() {
       )}
 
       {/* Reports */}
+      {tab === "Deletions" && <DeletionsTab />}
+
       {tab === "Reports" && <ReportsTab onMemberSuspended={() => { void getAdminUsers().then(setUsers); }} />}
 
       {/* Support */}
