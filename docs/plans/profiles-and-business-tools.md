@@ -24,7 +24,7 @@ Code references point to `fix/nexgigs-signup-state-error` at a528879. "Plan item
 ## After launch
 
 6. Intro video. One 30 to 60 second clip pinned at the top of the profile, recorded in the app, with auto captions. Upload already takes video.
-7. "Open to work" mode for job seekers. Open: today every post is One-time, Project or Recurring, with no part-time or full-time listings. Whether NexGigs also serves people looking for a regular job is the owner's call. If yes: an open-to-work switch, weekly availability, past NexGigs jobs plus a short work history, and job alerts (`nexgigs_job_alerts` exists, unused).
+7. Regular jobs and an "Open to work" mode. Decided (owner, Dec 2, 2026): "Gigs only for launch". Later idea, not approved to build: a light "Hiring" board for part-time roles from verified local businesses, free for job seekers, paid by businesses, and NexGigs never hires or pays wages. Lawyer review first (possible employment agency licensing if job seekers are charged, fake job scams, fair hiring wording in posts, background check rules). If it's built: an open-to-work switch, weekly availability, past NexGigs jobs plus a short work history, and job alerts (`nexgigs_job_alerts` exists, unused).
 8. Pick a time inside the job. Found: `proposeSchedule`, `confirmSchedule`, `rescheduleJob` in `src/lib/actions/scheduling.ts` have no screen. Steps: poster proposes, gigger confirms, both get a calendar file and a reminder. Shares its engine with plan item 11.
 9. Screening questions. Two or three yes or no questions on a job post ("Do you have a truck?"), required ones hide applicants who answer no. Twist: the AI post helper suggests them from the description.
 10. Shortlist and quick replies. Star or tag applicants, sort by rating and distance, one-tap replies like "Can you send a photo of similar work?".
@@ -39,4 +39,4 @@ Code references point to `fix/nexgigs-signup-state-error` at a528879. "Plan item
 19. Team seats. Staff logins and who's on which job. Found: `nexgigs_businesses` is unused; multi-identity work is on the unmerged `feat/storefronts-phase-1` branch.
 20. AI front desk (later). Auto-replies to "is this available" and booking questions when the owner is busy. After messaging is solid.
 
-Ask the owner before building any item, and before deciding item 7.
+Ask the owner before building any item.
