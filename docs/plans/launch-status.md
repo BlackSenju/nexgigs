@@ -1,6 +1,6 @@
 # Launch status
 
-Everything under "Found" was seen by a Claude session on Dec 2, 2026 and may have changed. Recheck before acting on it.
+Everything under "Found" was seen by a Claude session on Dec 2, 2026 and may have changed. Recheck before acting on it. Updated late on Dec 2 after #29, #30 and #32 went live.
 
 ## Owner's goal
 
@@ -8,29 +8,30 @@ Decided (owner, Dec 2, 2026): "we need to be able to have a waiting list, the si
 
 ## The 5 launch blockers (found)
 
-1. Live database: the live Supabase project is paused (free tier, paused for low activity), so sign-up and login on nexgigs.com can't work. Unpausing is the owner's to do. It pauses again after a quiet week unless the plan is upgraded.
-2. Merge 2.0: the new look, shop search and orders, safety tools, profile photos and Founding 100, plus 21 database migrations, are only on staging. Merge after one real test order on staging, on the owner's yes.
-3. Gig payments: hiring creates a manual-capture card authorization that can expire before a long job ends. Fix it, or change the "money held until done" wording on the site and in marketing.
+1. Live database: done for now. With the owner's yes, the live Supabase project (`nexgigs`) was turned back on Dec 2. To stay within the free plan's 2 active projects, staging (`nexgigs-staging`) was paused. The free plan pauses a project again after a quiet week unless it's upgraded to Pro. Only the Founding 100 table was added to the live database. The 2.0 migrations are still not there.
+2. Merge 2.0: the new look, shop search and orders, safety tools and profile photos, plus 21 database migrations, are only on staging, and staging is paused. Testing there again means pausing the live project (which stops founder sign-ups) or moving Supabase to Pro. Merge after one real test order on staging, on the owner's yes. The Founding 100 is no longer part of this: it went live on its own (#29).
+3. Gig payments: hiring creates a manual-capture card authorization that can expire before a long job ends. The live site no longer says money is held (#32 changed it to "card payments through Stripe, charged when the job is confirmed done"), but the payment flow itself is unchanged, and the "How it works" video still makes the old claim (see marketing-motion.md).
 4. Landing spot: the sign-up action and the Android app's start URL still go to `/dashboard`, not the new 2.0 home. This is also the "signed-in users get sent away from the new home page" report.
-5. Founding perks: the Founding page promises a Founding badge and 6 months free. Neither is in the code yet.
+5. Founding perks: the founders page, the home page and the install section all promise a Founding badge and 6 months of a paid plan free "when we launch". Founders are recorded in `nexgigs_founders`, but nothing grants the badge or the free months yet. Build both before launch day.
 
 Can wait until after launch: Regulars, a quarterly quality badge, flat-price errands, and the Coming Soon screens (but hide those, see platform-ideas.md item 6).
 
 ## Founding 100 and waitlist (found)
 
-On branch `feat/nexgigs-founders` (3 commits on top of main, separate from the 2.0 stack). Works on a preview, not on production. Its migration has only run on staging.
+Done: live at nexgigs.com/founders since Dec 2, 2026 (#29, merged to main with the owner's yes). Its migration (`founding_100`, table `nexgigs_founders`) ran on the live database. A test sign-up was checked end to end and then deleted. 0 sign-ups so far.
 
 - `/founders` page: the first 100 people with ZIP codes starting 530, 531 or 532 become founders. Everyone else joins the waitlist.
-- Android founders give the email they use for Google Play.
-- Admin Founders tab: copies those emails for the Play closed test list, then emails them the opt-in link.
+- Google Play hand-off is automatic: the welcome email and thank-you screen ask Android founders to join the open Google Group `nexgigs-testers@googlegroups.com`. That group is the tester list for the Alpha closed track, so nobody pastes emails into Play.
+- Admin Founders tab: sends the Play invite email (join the group, become a tester, install, keep it 14 days). "Copy Google accounts" stays as a backup.
 - Referral codes and unsubscribe are included.
-- Emails send from `onboarding@resend.dev` unless `EMAIL_FROM` is set. Whether a verified sending domain exists is unconfirmed, so test that welcome and Play emails reach outside inboxes.
-- The branch edits the old `src/app/page.tsx`. Rebase onto 2.0, where the home page is `src/app/(app)/page.tsx`.
-- Open: the owner hasn't answered whether to put the Founding 100 page live once the database is unpaused. That means merging it, running its migration on the live database and redeploying.
+- Emails send from `onboarding@resend.dev` unless `EMAIL_FROM` is set in Vercel (see `src/lib/email.ts`). The Vercel connector can't read env vars, so whether it's set is unconfirmed. Check that welcome and Play emails reach outside inboxes.
+- The home page, navbar and signed-out sidebar now point to `/founders` (#32).
+- When 2.0 merges, carry this across to the 2.0 home page `src/app/(app)/page.tsx` (see CLAUDE.md).
 
 ## Google Play (found)
 
-- App `com.nexgigs.app`, a TWA (targetSdk 35, versionCode 8), in the "NexPaths" developer account.
+- App `com.nexgigs.app`, a TWA, in the "NexPaths" developer account. Now targetSdk 36, versionCode 9, version 1.0.7 (#30). Google approved 1.0.7 on the main closed track on Dec 2, and it's live for those testers. The Alpha closed track takes its testers from the `nexgigs-testers` group; 1.0.7 was submitted for review there on Dec 2.
+- Open: whether testers on both closed tracks count toward the 12. Check in Play Console.
 - Apr 30, 2026: Google refused production access. It needs a new 14-day closed test with at least 12 testers who stay opted in. The clock starts when the 12th founder opts in.
 - Deadline: declare trader status in Play Console by Feb 1, 2027, or the apps are removed. That's the owner's to do.
 - Android colors from the off-white theme need a new app build.

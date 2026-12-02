@@ -27,7 +27,9 @@ Social accounts: Facebook Page NexGigs, Instagram @nex.gigs, TikTok @nexgigs, Yo
 
 ## Claims to keep true
 
-- The "How it works" video says money is released when the job is done right. That copy comes from the live site, and the card-hold gap (launch blocker 3) means it isn't fully true yet. Fix the payment flow or change the line before posting it.
+- The "How it works" video says money is released when the job is done right. That copy came from the live site, which changed on Dec 2 (#32) to "Card payments through Stripe, charged when the job is confirmed done." The card-hold gap (launch blocker 3) means the old line isn't fully true. Change the video line to match the site before posting it.
+- Never say "escrow" in user-facing copy. The live site no longer does (#32).
+- The Founding 100 perks (badge, 6 months of a paid plan free) are promised on the site but not built yet (launch-status.md blocker 5). Marketing can name them as "when we launch" perks, not as something founders get today.
 - The safety page and any marketing must only name features that exist (platform-ideas.md item 3).
 
 ## Look

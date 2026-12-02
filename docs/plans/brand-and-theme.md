@@ -44,4 +44,6 @@ Still to do on that branch:
 1. Check the signed-in screens (dashboard, settings, messages, admin) in both looks. Only the guest home and gigs pages were checked.
 2. Saving the choice to the user's account (needs a database change). Not started.
 3. Merge only after the rest of the 2.0 stack, on the owner's yes. Rebase onto the latest 2.0 branch first.
-4. `feat/android-target-36` also edits `twa-manifest.json` (version lines only), so expect a small conflict there.
+4. `feat/android-target-36` (#30, now on main) also edits `twa-manifest.json` (version lines only), so expect a small conflict there.
+5. #29 and #32, both on main since Dec 2, edit `navbar.tsx`, `install-and-beta.tsx`, `pwa-install.tsx` and `desktop-sidebar.tsx`. When 2.0 and this branch reach main, keep #32's copy (Founding 100 links, signed-out menu, Install prompt for members only) and this branch's colors. #32's new buttons use `text-white` on orange, so switch those to `text-accent-fg`.
+6. The Android colors here also need a new Play build after 1.0.7 (versionCode 10 or later).

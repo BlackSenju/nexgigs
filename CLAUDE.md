@@ -4,10 +4,10 @@ Read `docs/plans/README.md` before building anything. It holds the product, bran
 
 ## Branches
 
-- `main` is what is live at nexgigs.com (an Oct 28, 2026 build). Nothing from 2.0 is on main yet.
+- `main` is what is live at nexgigs.com. It's the Oct 28, 2026 build plus three PRs merged Dec 2, 2026: #29 (Founding 100 page and admin Founders tab), #30 (Android targetSdk 36, 1.0.7) and #32 (pre-launch copy: no "escrow", the Founding 100 as the one call to action, signed-out menu trimmed). Nothing else from 2.0 is on main yet.
 - NexGigs 2.0 is one stack of branches ending at `fix/nexgigs-signup-state-error`. Treat that branch as the base for 2.0 work, not main.
 - The off-white theme is on `feat/nexgigs-2-offwhite-theme` (draft PR #31, based on the 2.0 branch).
-- Founding 100 is on `feat/nexgigs-founders`, which is based on main and needs a rebase onto 2.0 (the home page moved to `src/app/(app)/page.tsx`).
+- When 2.0 merges into main, carry the Founding 100 work across. #29 and #32 edit the old home page `src/app/page.tsx`, and 2.0 moved the home page to `src/app/(app)/page.tsx`. They also touch `navbar.tsx`, `desktop-sidebar.tsx`, `install-and-beta.tsx` and `pwa-install.tsx`, which 2.0 and #31 edit too.
 
 ## Ground rules
 
