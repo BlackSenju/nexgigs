@@ -35,3 +35,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .claude/settings.local.json
+
+# Android signing key and build output: never commit
+*.keystore
+*.jks
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
