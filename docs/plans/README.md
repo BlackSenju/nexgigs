@@ -8,6 +8,7 @@ Decisions and plans from the owner's NexGigs chat in Claude, saved here on Dec 2
 2. [launch-status.md](launch-status.md): the 5 launch blockers, Google Play, and the Founding 100 sign-up and Play tester flow.
 3. [platform-ideas.md](platform-ideas.md): the 16 ideas taken from major platforms, in 3 phases, plus the open booking promise decision.
 4. [marketing-motion.md](marketing-motion.md): social motion graphics, the Connect reveal intro, and the storyboard-first rule.
+5. [profiles-and-business-tools.md](profiles-and-business-tools.md): 20 profile, hiring and business tool gaps, 5 before launch and 15 after, with where each overlaps platform-ideas.md.
 
 ## How items are marked
 
