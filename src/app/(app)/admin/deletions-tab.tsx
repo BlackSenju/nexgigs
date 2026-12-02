@@ -24,6 +24,8 @@ export function DeletionsTab() {
   const [rows, setRows] = useState<AdminDeletionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Bumped when a deletion is cancelled, so a "will be deleted" message above doesn't outlive it.
+  const [cancels, setCancels] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,7 +42,7 @@ export function DeletionsTab() {
 
   return (
     <div className="space-y-6">
-      <FindMember onStarted={load} />
+      <FindMember onStarted={load} cancels={cancels} />
 
       {loading && <Loader2 className="mx-auto my-8 h-5 w-5 animate-spin text-zinc-500" aria-label="Loading deletions" />}
       {!loading && error && <p className="text-sm text-brand-red">{error}</p>}
@@ -56,7 +58,7 @@ export function DeletionsTab() {
             <h2 id="deletions-waiting" className="text-sm font-bold text-white">In the {DELETION_GRACE_DAYS} days ({waiting.length})</h2>
             {waiting.length === 0
               ? <p className="text-sm text-zinc-500">Nobody is waiting to be deleted.</p>
-              : waiting.map((row) => <WaitingCard key={row.id} row={row} onChanged={load} />)}
+              : waiting.map((row) => <WaitingCard key={row.id} row={row} onChanged={async () => { setCancels((n) => n + 1); await load(); }} />)}
           </section>
         </>
       )}
@@ -78,7 +80,7 @@ function BlockerList({ blockers, label }: { blockers: Blocker[]; label: string }
   );
 }
 
-function FindMember({ onStarted }: { onStarted: () => Promise<void> }) {
+function FindMember({ onStarted, cancels }: { onStarted: () => Promise<void>; cancels: number }) {
   const [email, setEmail] = useState("");
   const [match, setMatch] = useState<AdminMemberMatch | null | undefined>(undefined);
   const [note, setNote] = useState("");
@@ -86,6 +88,8 @@ function FindMember({ onStarted }: { onStarted: () => Promise<void> }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+
+  useEffect(() => { setDone(null); }, [cancels]);
 
   async function find(event: React.FormEvent) {
     event.preventDefault();
