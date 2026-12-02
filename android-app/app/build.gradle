@@ -30,9 +30,11 @@ android {
     // and is never committed. Its passwords are read at build time from
     // environment variables, so they never sit in a file:
     //   NEXGIGS_KEYSTORE_PASSWORD  (and NEXGIGS_KEY_PASSWORD if different)
+    //   NEXGIGS_KEY_ALIAS          (optional, defaults to nexgigs)
     def keystoreFile = file('../nexgigs.keystore')
     def storePass = System.getenv('NEXGIGS_KEYSTORE_PASSWORD')
     def keyPass = System.getenv('NEXGIGS_KEY_PASSWORD') ?: storePass
+    def keyAliasName = System.getenv('NEXGIGS_KEY_ALIAS') ?: 'nexgigs'
     def canSignRelease = keystoreFile.exists() && storePass
 
     signingConfigs {
@@ -40,7 +42,7 @@ android {
             release {
                 storeFile keystoreFile
                 storePassword storePass
-                keyAlias 'nexgigs'
+                keyAlias keyAliasName
                 keyPassword keyPass
             }
         }
