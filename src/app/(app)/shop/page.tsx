@@ -166,7 +166,7 @@ export default function ShopPage() {
         <div className="py-16 text-center">
           <ShoppingBag className="w-10 h-10 text-zinc-700 mx-auto" />
           <h3 className="mt-3 text-base font-bold text-white">No listings yet</h3>
-          <p className="mt-1 text-sm text-zinc-500">Be the first to sell something on NexGigs!</p>
+          <p className="mt-1 text-sm text-zinc-500">The shop opens with our Milwaukee founders. Be one of the first to sell here.</p>
           <Link href="/shop/sell">
             <Button className="mt-4" size="sm">List Something for Sale</Button>
           </Link>

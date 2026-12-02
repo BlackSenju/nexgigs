@@ -54,7 +54,7 @@ const HOW_IT_WORKS = [
   {
     step: "03",
     title: "Pay or Earn",
-    description: "Secure escrow payments. Money released when the job is done right.",
+    description: "Card payments through Stripe, charged when the job is confirmed done.",
   },
 ];
 
@@ -109,14 +109,14 @@ export default async function LandingPage({
             someone nearby needs it.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/signup">
+            <Link href="/founders">
               <Button size="lg" className="text-base px-8">
-                Start Earning <ArrowRight className="ml-2 w-4 h-4" />
+                Claim a founding spot <ArrowRight className="ml-2 w-4 h-4" />
               </Button>
             </Link>
-            <Link href="/signup">
+            <Link href="/how-it-works">
               <Button variant="outline" size="lg" className="text-base px-8">
-                Post a Job
+                See how it works
               </Button>
             </Link>
           </div>
@@ -125,13 +125,9 @@ export default async function LandingPage({
             <span>Launching in Milwaukee, WI</span>
           </div>
           <p className="mt-4 text-xs text-zinc-600">
-            📱 The native app is in beta testing.{" "}
+            📱 Android founders get the app first through Google Play.{" "}
             <a href="#install" className="text-brand-orange hover:underline">
-              Install the web app
-            </a>{" "}
-            or{" "}
-            <a href="#install" className="text-brand-orange hover:underline">
-              join the Android beta
+              Or install the web app
             </a>
             .
           </p>
@@ -199,9 +195,9 @@ export default async function LandingPage({
             </div>
             <div className="text-center">
               <Zap className="w-8 h-8 text-brand-orange mx-auto" />
-              <h3 className="mt-3 text-lg font-bold text-white">Instant Payments</h3>
+              <h3 className="mt-3 text-lg font-bold text-white">Stripe Payments</h3>
               <p className="mt-1 text-sm text-zinc-400">
-                Secure escrow with Stripe. Get paid when the job is done.
+                Card payments through Stripe. Paid out after the job is confirmed.
               </p>
             </div>
             <div className="text-center">
@@ -218,54 +214,25 @@ export default async function LandingPage({
       {/* Install App + Beta Tester Signup */}
       <InstallAndBeta />
 
-      {/* Join the Team — Coming Soon */}
-      <section className="py-20 px-4 border-t border-zinc-800">
-        <div className="mx-auto max-w-4xl">
-          <div className="text-center mb-10">
-            <span className="text-xs font-medium text-brand-orange bg-brand-orange/10 px-3 py-1 rounded-full">Coming Soon</span>
-            <h2 className="mt-4 text-3xl sm:text-4xl font-black text-white">
-              Join the NexGigs Team
-            </h2>
-            <p className="mt-3 text-zinc-400 max-w-xl mx-auto">
-              We&apos;re building the future of local work. If you&apos;re passionate about community and want to help people earn, we want to hear from you.
-            </p>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { title: "Content Creator", desc: "Create TikToks, Reels, and ads that tell the NexGigs story. Milwaukee-based preferred." },
-              { title: "Software Engineer", desc: "Full-stack Next.js + Supabase. Help us build the platform that empowers gig workers." },
-              { title: "Community Manager", desc: "Grow our Milwaukee community. Onboard new giggers and businesses. Be the face of NexGigs." },
-              { title: "Marketing Lead", desc: "Digital marketing, SEO, partnerships. Help us reach every neighborhood in Milwaukee." },
-            ].map((role) => (
-              <div key={role.title} className="p-4 rounded-xl border border-zinc-800 bg-card">
-                <h3 className="text-sm font-bold text-white">{role.title}</h3>
-                <p className="mt-1 text-xs text-zinc-400 leading-relaxed">{role.desc}</p>
-                <span className="mt-3 inline-block text-[10px] text-zinc-600 bg-zinc-800 px-2 py-0.5 rounded">Opening soon</span>
-              </div>
-            ))}
-          </div>
-          <p className="mt-6 text-center text-xs text-zinc-500">
-            Interested? Email <span className="text-brand-orange">careers@nexgigs.com</span> with your portfolio or resume.
-          </p>
-        </div>
-      </section>
-
       {/* CTA */}
       <section className="py-20 px-4 border-t border-zinc-800">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl sm:text-4xl font-black text-white">
-            Ready to get started?
+            Be one of the first 100 in Milwaukee
           </h2>
           <p className="mt-3 text-zinc-400">
-            Join the community. Start earning or find the help you need today.
+            Founders get a free shop, a founding badge, and 6 months of a paid plan free when we launch.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/signup">
+            <Link href="/founders">
               <Button size="lg" className="text-base px-8">
-                Create Free Account
+                Claim my spot
               </Button>
             </Link>
           </div>
+          <p className="mt-4 text-xs text-zinc-500">
+            Already have an account? <Link href="/login" className="text-brand-orange hover:underline">Sign in</Link>
+          </p>
         </div>
       </section>
 

@@ -134,7 +134,7 @@ export function Navbar() {
                     Log in
                   </Button>
                 </Link>
-                <Link href="/signup">
+                <Link href="/founders">
                   <Button size="sm">Get Started</Button>
                 </Link>
               </>
