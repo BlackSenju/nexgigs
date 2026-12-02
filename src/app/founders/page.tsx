@@ -6,6 +6,7 @@ import { FOUNDER_LIMIT, FOUNDER_PERKS, LAUNCH_AREA_NAME, isReferralCode } from "
 import { FoundersForm } from "./founders-form";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: `Founding ${FOUNDER_LIMIT} | NexGigs`,

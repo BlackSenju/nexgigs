@@ -2,6 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
+import { unstable_noStore as noStore } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email";
@@ -45,6 +46,8 @@ function failed(scope: string, error: unknown): Fail {
 
 /** Spots left in the launch area, for the counter on the page. */
 export async function getFounderSpotsLeft(): Promise<number | null> {
+  // Next would otherwise keep the first count it saw and show it forever.
+  noStore();
   try {
     const { count, error } = await createAdminClient()
       .from("nexgigs_founders").select("id", { count: "exact", head: true }).eq("in_launch_area", true);
