@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace 'com.nexgigs.app'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.nexgigs.app"
         minSdk 24
-        targetSdk 35
-        versionCode 8
-        versionName "1.0.4"
+        targetSdk 36
+        versionCode 9
+        versionName "1.0.5"
 
         manifestPlaceholders = [
             hostName: "nexgigs.com",
@@ -26,18 +26,31 @@ android {
         ]
     }
 
+    // The upload key lives next to this project (android-app/nexgigs.keystore)
+    // and is never committed. Its passwords are read at build time from
+    // environment variables, so they never sit in a file:
+    //   NEXGIGS_KEYSTORE_PASSWORD  (and NEXGIGS_KEY_PASSWORD if different)
+    def keystoreFile = file('../nexgigs.keystore')
+    def storePass = System.getenv('NEXGIGS_KEYSTORE_PASSWORD')
+    def keyPass = System.getenv('NEXGIGS_KEY_PASSWORD') ?: storePass
+    def canSignRelease = keystoreFile.exists() && storePass
+
     signingConfigs {
-        release {
-            storeFile file('../nexgigs.keystore')
-            storePassword 'REMOVED-SIGNING-PASSWORD'
-            keyAlias 'nexgigs'
-            keyPassword 'REMOVED-SIGNING-PASSWORD'
+        if (canSignRelease) {
+            release {
+                storeFile keystoreFile
+                storePassword storePass
+                keyAlias 'nexgigs'
+                keyPassword keyPass
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            // Without the password the release build is left unsigned, and
+            // Play Console will refuse it, so it can't go out by mistake.
+            if (canSignRelease) signingConfig signingConfigs.release
             // Minification disabled on purpose — this is a tiny TWA wrapper
             // (~150KB) and R8 was stripping classes that the AndroidManifest
             // references reflectively, causing startup crashes on fresh
@@ -46,7 +59,7 @@ android {
             shrinkResources false
         }
         debug {
-            signingConfig signingConfigs.release
+            // Debug builds use Android's own debug key, so they build anywhere.
         }
     }
 
@@ -57,8 +70,6 @@ android {
 }
 
 dependencies {
-    // Pinned to 2.5.0 — versions 2.6.0+ transitively pull
-    // androidx.browser:1.9.0-alpha04 which requires compileSdk 36 and
-    // Android Gradle Plugin 8.9.1+. Upgrade when bumping AGP.
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    // 2.6.x needs compileSdk 36 and AGP 8.9.1+, which this project now uses.
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
 }
