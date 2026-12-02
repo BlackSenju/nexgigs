@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { getBlockedMembers, unblockMember, type BlockedMember } from "@/lib/actions/safety";
+import { askAbout } from "@/lib/safety";
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
@@ -72,7 +73,7 @@ export default function BlockedMembersPage() {
 
       <ConfirmDialog
         open={unblocking !== null}
-        title={`Unblock ${unblocking?.name ?? "this member"}?`}
+        title={askAbout("Unblock", unblocking?.name ?? "this member")}
         description="You'll be able to message each other and buy from each other again, and see each other's listings."
         confirmLabel="Unblock"
         busy={busy}

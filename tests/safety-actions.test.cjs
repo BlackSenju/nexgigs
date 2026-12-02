@@ -146,7 +146,20 @@ test("Report and Block are on every page they belong on", () => {
     "src/app/(app)/orders/[id]/page.tsx": /type: "order"/,
     "src/app/(app)/messages/page.tsx": /setReportingMessageId\(msg\.id\)[\s\S]*<ReportDialog[\s\S]*targetType="message"/,
     "src/app/(app)/settings/page.tsx": /href="\/settings\/blocked"/,
-    "src/app/(app)/admin/page.tsx": /<ReportsTab \/>/,
+    "src/app/(app)/admin/page.tsx": /<ReportsTab\b/,
   };
   for (const [file, pattern] of Object.entries(pages)) assert.match(readFileSync(root(file), "utf8"), pattern, file);
+});
+
+test("dialog titles don't stack a question mark on the initial's period", () => {
+  const { askAbout } = load("src/lib/safety.ts");
+  assert.equal(askAbout("Block", "Test B."), "Block Test B?");
+  assert.equal(askAbout("Unblock", "this member"), "Unblock this member?");
+});
+
+test("suspending from a report refreshes the admin Users list", () => {
+  const tab = readFileSync(root("src/app/(app)/admin/reports-tab.tsx"), "utf8");
+  assert.match(tab, /adminSuspendUser[\s\S]*onMemberSuspended\?\.\(\)/);
+  assert.match(readFileSync(root("src/app/(app)/admin/page.tsx"), "utf8"),
+    /<ReportsTab onMemberSuspended=\{[^}]*getAdminUsers\(\)\.then\(setUsers\)/);
 });

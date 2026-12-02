@@ -235,7 +235,7 @@ export default function AdminPage() {
       )}
 
       {/* Reports */}
-      {tab === "Reports" && <ReportsTab />}
+      {tab === "Reports" && <ReportsTab onMemberSuspended={() => { void getAdminUsers().then(setUsers); }} />}
 
       {/* Support */}
       {tab === "Support" && (

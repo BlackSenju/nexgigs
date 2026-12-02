@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ReportDialog } from "@/components/safety/report-dialog";
 import { blockMember, isBlocking, unblockMember } from "@/lib/actions/safety";
-import type { ReportTarget } from "@/lib/safety";
+import { askAbout, type ReportTarget } from "@/lib/safety";
 import { cn } from "@/lib/utils";
 
 interface SafetyActionsProps {
@@ -75,7 +75,7 @@ export function SafetyActions({ target, member, compact = false, className }: Sa
       {member && (
         <ConfirmDialog
           open={confirming}
-          title={blocked ? `Unblock ${member.name}?` : `Block ${member.name}?`}
+          title={askAbout(blocked ? "Unblock" : "Block", member.name)}
           description={blocked
             ? "You'll be able to message each other and buy from each other again, and see each other's listings."
             : "Neither of you will be able to message or buy from the other, and you won't see each other's listings or shop. Orders already under way still finish. They won't be told. You can unblock them in Settings."}

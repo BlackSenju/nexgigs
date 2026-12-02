@@ -28,5 +28,13 @@ export const TARGET_NOUN: Record<ReportTarget, string> = {
   order: "order",
 };
 
+/**
+ * "Block Test B?" for a dialog title. Names are shown as "Test B.", and a
+ * question mark straight after the initial's period reads as a typo.
+ */
+export function askAbout(verb: string, name: string) {
+  return `${verb} ${name.trim().replace(/\.$/, "")}?`;
+}
+
 /** What the database says to a suspended member; the server repeats it word for word. */
 export const SUSPENDED_MESSAGE = "Your account is suspended. Contact support if you think this is a mistake.";

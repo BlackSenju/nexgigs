@@ -7,15 +7,19 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { adminResolveReport, getAdminReports, type AdminReport } from "@/lib/actions/admin-reports";
 import { adminSuspendUser } from "@/lib/actions/admin";
-import { REPORT_REASONS, TARGET_NOUN } from "@/lib/safety";
+import { REPORT_REASONS, TARGET_NOUN, askAbout } from "@/lib/safety";
 import { cn } from "@/lib/utils";
 
 const reasonLabel = (value: string) => REPORT_REASONS.find((r) => r.value === value)?.label ?? value;
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-/** Admin queue: what members reported, and what NexGigs did about it. */
-export function ReportsTab() {
+/**
+ * Admin queue: what members reported, and what NexGigs did about it.
+ * onMemberSuspended lets the page refresh its Users list, which it loaded
+ * before the suspension.
+ */
+export function ReportsTab({ onMemberSuspended }: { onMemberSuspended?: () => void }) {
   const [view, setView] = useState<"open" | "closed">("open");
   const [reports, setReports] = useState<AdminReport[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,13 +62,17 @@ export function ReportsTab() {
         </p>
       )}
       {!loading && reports.map((report) => (
-        <ReportCard key={report.id} report={report} onChanged={load} />
+        <ReportCard key={report.id} report={report} onChanged={load} onMemberSuspended={onMemberSuspended} />
       ))}
     </div>
   );
 }
 
-function ReportCard({ report, onChanged }: { report: AdminReport; onChanged: () => Promise<void> }) {
+function ReportCard({ report, onChanged, onMemberSuspended }: {
+  report: AdminReport;
+  onChanged: () => Promise<void>;
+  onMemberSuspended?: () => void;
+}) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +100,8 @@ function ReportCard({ report, onChanged }: { report: AdminReport; onChanged: () 
       setError(suspended.error);
       return;
     }
+    // Suspended whatever happens to the report below.
+    onMemberSuspended?.();
     const result = await adminResolveReport({ reportId: report.id, outcome: "actioned", note: note || "Member suspended" });
     setBusy(null);
     setConfirmSuspend(false);
@@ -190,7 +200,7 @@ function ReportCard({ report, onChanged }: { report: AdminReport; onChanged: () 
 
       <ConfirmDialog
         open={confirmSuspend}
-        title={`Suspend ${report.reported?.name ?? "this member"}?`}
+        title={askAbout("Suspend", report.reported?.name ?? "this member")}
         description="They can still sign in and see their orders, but can't message, list, publish, buy, post gigs or apply. Their listings, shop and gigs are hidden. You can restore them from the Users tab."
         confirmLabel="Suspend"
         confirmVariant="danger"
