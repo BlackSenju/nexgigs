@@ -25,6 +25,8 @@ type SellerProfile = {
   city: string;
   state: string;
   bio: string | null;
+  /** Set while the seller has closed their shop (Settings → Account and data). */
+  shop_closed_at: string | null;
 };
 
 type ShopItem = {
@@ -81,10 +83,10 @@ export default function SellerShopPage() {
       try {
         const supabase = createClient();
 
-        const [profileRes, itemsRes] = await Promise.all([
+        const [profileRes, itemsRes, hiddenRes] = await Promise.all([
           supabase
             .from("nexgigs_profiles")
-            .select("id, first_name, last_initial, avatar_url, city, state, bio")
+            .select("id, first_name, last_initial, avatar_url, city, state, bio, shop_closed_at")
             .eq("id", sellerId)
             .single(),
           supabase
@@ -93,7 +95,13 @@ export default function SellerShopPage() {
             .eq("seller_id", sellerId)
             .eq("is_active", true)
             .order("created_at", { ascending: false }),
+          // Suspended, or waiting out the 30 days after asking to delete their account.
+          supabase.rpc("nexgigs_is_suspended", { p_user_id: sellerId }),
         ]);
+        if (hiddenRes.data === true) {
+          setSeller(null);
+          return;
+        }
 
         // PGRST116 is "no such row": a seller who doesn't exist, not a failure.
         if (profileRes.error && profileRes.error.code !== "PGRST116") {
@@ -210,6 +218,11 @@ export default function SellerShopPage() {
 
       <section aria-labelledby="seller-listings">
         <h2 id="seller-listings" className="section-title mb-4">Listings</h2>
+        {seller.shop_closed_at && (
+          <Notice tone="info" className="mb-4">
+            <strong>This shop is closed for now.</strong> {seller.first_name} isn&apos;t taking orders at the moment. Check back later.
+          </Notice>
+        )}
         {itemsFailed ? (
           <Notice tone="warning">We couldn&apos;t load this seller&apos;s listings. Refresh the page to try again.</Notice>
         ) : items.length > 0 ? (
@@ -218,7 +231,7 @@ export default function SellerShopPage() {
               <ListingCard key={item.id} listing={toSellerCard(item)} headingLevel="h3" />
             ))}
           </ListingGrid>
-        ) : (
+        ) : seller.shop_closed_at ? null : (
           <EmptyState
             icon={ShoppingBag}
             headingLevel="h3"

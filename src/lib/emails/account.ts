@@ -13,9 +13,10 @@ const TEXT = "color:#a1a1aa;font-size:15px;line-height:1.6;margin:0 0 16px;";
 export function deletionRequestedEmail(input: { firstName: string; scheduledFor: string }): EmailTemplate {
   const name = escapeHtml(input.firstName || "there");
   const date = escapeHtml(formatDeletionDate(input.scheduledFor));
+  const preheader = `Changed your mind? Sign in before ${formatDeletionDate(input.scheduledFor)} to keep it.`;
   return {
     subject: `Your NexGigs account will be deleted on ${formatDeletionDate(input.scheduledFor)}`,
-    preheader: `Changed your mind? Sign in before ${formatDeletionDate(input.scheduledFor)} to keep it.`,
+    preheader,
     html: wrapEmail(`
       <h1 style="color:#ffffff;font-size:22px;font-weight:900;margin:0 0 12px;">We got your request, ${name}</h1>
       <p style="${TEXT}">
@@ -34,14 +35,15 @@ export function deletionRequestedEmail(input: { firstName: string; scheduledFor:
         because tax and fraud rules require it. If you didn't ask for this, sign in and keep your
         account, then change your password.
       </p>
-    `, { preheader: "Sign in within 30 days to keep your account.", unsubscribeUrl: `${BASE_URL}/account/delete` }),
+    `, { preheader }),
   };
 }
 
 export function accountErasedEmail(): EmailTemplate {
+  const preheader = "Thanks for being part of NexGigs.";
   return {
     subject: "Your NexGigs account has been deleted",
-    preheader: "Thanks for being part of NexGigs.",
+    preheader,
     html: wrapEmail(`
       <h1 style="color:#ffffff;font-size:22px;font-weight:900;margin:0 0 12px;">Your account is deleted</h1>
       <p style="${TEXT}">
@@ -50,6 +52,6 @@ export function accountErasedEmail(): EmailTemplate {
         as the law requires.
       </p>
       <p style="${TEXT}">You're welcome back any time with a new account. Thanks for being part of NexGigs.</p>
-    `, { unsubscribeUrl: `${BASE_URL}/account/delete` }),
+    `, { preheader }),
   };
 }

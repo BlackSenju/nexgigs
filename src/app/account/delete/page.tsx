@@ -45,7 +45,7 @@ export default function DeleteAccountInfoPage({ searchParams }: { searchParams: 
         <h1 className="text-3xl font-bold text-white sm:text-4xl">Deleting your NexGigs account</h1>
         <p className={P}>
           You can delete your account whenever you like. There&apos;s a {DELETION_GRACE_DAYS}-day grace period in case you
-          change your mind, and nothing about your account is shown to anyone during it.
+          change your mind, and your profile, listings and shop are hidden from everyone during it.
         </p>
 
         <h2 className={H2}>How to delete it</h2>

@@ -97,6 +97,7 @@ export default function PublicProfilePage() {
         { data: ratingData },
         { data: xpData },
         { data: reviewsData },
+        { data: hidden },
       ] = await Promise.all([
         // Named columns, not `*`: a profile row also holds payment and contact fields.
         supabase.from("nexgigs_profiles").select(PUBLIC_PROFILE_COLUMNS).eq("id", id).single(),
@@ -107,8 +108,15 @@ export default function PublicProfilePage() {
         supabase.from("nexgigs_ratings").select(`
           *, rater:nexgigs_profiles!rater_id(first_name, last_initial)
         `).eq("ratee_id", id).order("created_at", { ascending: false }).limit(10),
+        // Suspended, or waiting out the 30 days after asking to delete their account.
+        supabase.rpc("nexgigs_is_suspended", { p_user_id: id as string }),
       ]);
 
+      if (hidden === true) {
+        setProfile(null);
+        setLoading(false);
+        return;
+      }
       setProfile(profileData);
       setSkills(skillsData ?? []);
       setPortfolio(portfolioData ?? []);
