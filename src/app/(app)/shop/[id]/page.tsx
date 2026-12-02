@@ -429,7 +429,7 @@ function ShopItemPageInner() {
 
       {/* Platform note */}
       <p className="mt-4 text-[10px] text-zinc-600 text-center">
-        All transactions are protected by NexGigs escrow. Payments are held until delivery is confirmed.
+        Payments are processed by Stripe&apos;s secure checkout.
       </p>
     </div>
   );

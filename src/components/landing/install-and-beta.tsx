@@ -48,7 +48,7 @@ export function InstallAndBeta() {
         {/* Phase Notice */}
         <div className="text-center mb-12">
           <span className="inline-block text-xs font-medium text-brand-orange bg-brand-orange/10 px-3 py-1 rounded-full">
-            🚀 Beta Phase — Milwaukee Launch
+            🚀 Launching in Milwaukee
           </span>
           <h2 className="mt-4 text-3xl sm:text-4xl font-black text-white">
             Get NexGigs on Your Phone

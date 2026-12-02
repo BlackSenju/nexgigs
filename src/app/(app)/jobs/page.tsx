@@ -282,7 +282,7 @@ export default function JobFeedPage() {
               <p className="text-zinc-500">
                 {searchQuery || selectedCategory !== "All"
                   ? "No gigs found. Try a different filter."
-                  : "No gigs posted yet. Be the first to post a job!"}
+                  : "No gigs yet. NexGigs is opening in Milwaukee first, so check back soon or post the first job."}
               </p>
             </div>
           )}
