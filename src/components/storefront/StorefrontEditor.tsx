@@ -19,7 +19,7 @@ import {
   unpublishStorefront,
 } from "@/lib/actions/storefronts";
 import { STOREFRONT_ICON_OPTIONS } from "@/components/storefront/StorefrontLogo";
-import { ShopHeroField, ShopLogoField } from "@/components/storefront/ShopImageFields";
+import { ShopGalleryField, ShopHeroField, ShopLogoField } from "@/components/storefront/ShopImageFields";
 import * as Lucide from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -316,6 +316,19 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
               <ShopHeroField
                 url={form.hero_image_url || null}
                 onChange={(url) => set("hero_image_url", url ?? "")}
+              />
+            </Field>
+          </Section>
+
+          <Section title="Photos" subtitle="Show your work, products or space.">
+            <Field label="Photos" hint="Up to 12. Each one is cropped square." as="div">
+              <ShopGalleryField
+                photos={storefront.photo_gallery ?? []}
+                onChange={(photos) => {
+                  // Already saved; keep the shop in step and reload the preview.
+                  setStorefront((s) => ({ ...s, photo_gallery: photos.length > 0 ? photos : null }));
+                  setPreviewKey((k) => k + 1);
+                }}
               />
             </Field>
           </Section>

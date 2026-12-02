@@ -11,9 +11,14 @@ const ACCEPT = Object.keys(IMAGE_TYPES).join(",");
 /**
  * Pick, crop and upload one kind of picture. Render `elements` once; call
  * `choose()` from any button. `onSaved` gets the new link, or null after
- * `remove()`.
+ * `remove()`. `upload` is the action that saves the cropped file: the shop
+ * gallery passes its own, which adds a photo instead of replacing one.
  */
-export function useProfileImage(kind: ImageKind, onSaved: (url: string | null) => void) {
+export function useProfileImage(
+  kind: ImageKind,
+  onSaved: (url: string | null) => void,
+  upload: typeof uploadProfileImage = uploadProfileImage,
+) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,7 +51,7 @@ export function useProfileImage(kind: ImageKind, onSaved: (url: string | null) =
       const form = new FormData();
       form.append("kind", kind);
       form.append("file", cropped, `${kind}.${IMAGE_TYPES[cropped.type] ?? "jpg"}`);
-      const result = await uploadProfileImage(form);
+      const result = await upload(form);
       if (result.error !== undefined) { setError(result.error); return; }
       onSaved(result.url);
       setSource(null);

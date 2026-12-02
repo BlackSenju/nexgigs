@@ -11,9 +11,21 @@ export const IMAGE_KINDS = {
   business_banner: { aspect: 3, width: 1500, round: false, label: "business banner" },
   shop_logo: { aspect: 1, width: 512, round: false, label: "shop logo" },
   shop_hero: { aspect: 3, width: 1500, round: false, label: "shop banner" },
+  // One of several in the shop's Photos section, shown as square tiles.
+  shop_photo: { aspect: 1, width: 1080, round: false, label: "shop photo" },
 } as const;
 
 export type ImageKind = keyof typeof IMAGE_KINDS;
+
+/** Kinds where a member has exactly one picture, replaced by each upload. */
+export type SingleImageKind = Exclude<ImageKind, "shop_photo">;
+
+export function isSingleImageKind(value: unknown): value is SingleImageKind {
+  return isImageKind(value) && value !== "shop_photo";
+}
+
+/** How many photos a shop's gallery holds. The database enforces it too. */
+export const MAX_SHOP_PHOTOS = 12;
 
 export function isImageKind(value: unknown): value is ImageKind {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(IMAGE_KINDS, value);

@@ -31,6 +31,7 @@ const own = (who, name = "banner-1.webp") => `${BASE}/storage/v1/object/public/a
 // ── The migration ──────────────────────────────────────────────────────────
 
 const MIGRATION = readFileSync(root("supabase/migrations/20261210000000_profile_and_shop_images.sql"), "utf8");
+const GALLERY_MIGRATION = readFileSync(root("supabase/migrations/20261211000000_shop_photo_gallery.sql"), "utf8");
 
 const SETUP = `
   create role anon nologin;
@@ -53,7 +54,8 @@ const SETUP = `
     user_id uuid not null unique references public.nexgigs_profiles(id),
     hero_image_url text,
     logo_kind text not null default 'icon' check (logo_kind in ('icon', 'image')),
-    logo_value text
+    logo_value text,
+    photo_gallery text[]
   );
   alter table public.nexgigs_profiles enable row level security;
   alter table public.nexgigs_storefronts enable row level security;
@@ -70,8 +72,9 @@ const SETUP = `
   insert into public.nexgigs_profiles (id, first_name, avatar_url) values
     ('${ME}', 'Mo', 'https://lh3.googleusercontent.com/a/photo'),
     ('${THEM}', 'Tia', null);
-  insert into public.nexgigs_storefronts (user_id, hero_image_url, logo_kind, logo_value) values
-    ('${ME}', 'https://old.example.com/hero.jpg', 'icon', 'Heart');
+  insert into public.nexgigs_storefronts (user_id, hero_image_url, logo_kind, logo_value, photo_gallery) values
+    ('${ME}', 'https://old.example.com/hero.jpg', 'icon', 'Heart',
+     array['https://old.example.com/a.jpg', 'https://old.example.com/b.jpg']);
 `;
 
 let db;
@@ -81,6 +84,8 @@ before(async () => {
   await db.exec(SETUP);
   await db.exec(MIGRATION);
   await db.exec(MIGRATION); // safe to run twice
+  await db.exec(GALLERY_MIGRATION);
+  await db.exec(GALLERY_MIGRATION);
 });
 
 // A member's token names the project that issued it, as Supabase's do.
@@ -148,6 +153,30 @@ test("a shop's banner and logo picture follow the same rule; an icon name is not
   await shop("update public.nexgigs_storefronts set logo_kind = 'icon', logo_value = 'Heart' where user_id = $1", [ME]);
 });
 
+test("shop photos must be the owner's own uploads, twelve at most; old pasted ones stay until removed", async () => {
+  const gallery = (photos) => member("update public.nexgigs_storefronts set photo_gallery = $1 where user_id = $2", [photos, ME]);
+  const saved = async () => (await as("service_role", null,
+    "select photo_gallery from public.nexgigs_storefronts where user_id = $1", [ME])).rows[0].photo_gallery;
+  const OLD_A = "https://old.example.com/a.jpg";
+
+  // Editing something else, or dropping one of the old pasted photos, leaves the rest alone.
+  await member("update public.nexgigs_storefronts set logo_value = 'Star' where user_id = $1", [ME]);
+  await gallery([OLD_A]);
+  // An upload can be added next to an old one; a link from anywhere else cannot.
+  await gallery([OLD_A, own(ME, "shop_photo-1.webp")]);
+  for (const bad of ["https://tracker.example.com/p.gif", own(THEM, "shop_photo-1.webp"), null]) {
+    await assert.rejects(gallery([OLD_A, own(ME, "shop_photo-1.webp"), bad]), REFUSED, String(bad));
+  }
+  // Putting back an old pasted photo once it's gone counts as adding it.
+  await assert.rejects(gallery([OLD_A, own(ME, "shop_photo-1.webp"), "https://old.example.com/b.jpg"]), REFUSED);
+  const twelve = Array.from({ length: 12 }, (_, i) => own(ME, `shop_photo-${i}.webp`));
+  await gallery(twelve);
+  await assert.rejects(gallery([...twelve, own(ME, "shop_photo-99.webp")]), REFUSED);
+  assert.equal((await saved()).length, 12);
+  await gallery(null);
+  assert.equal(await saved(), null);
+});
+
 // ── Sizes and links ──────────────────────────────────────────────────────────
 
 const images = load("src/lib/profile-images.ts");
@@ -156,6 +185,8 @@ const crop = load("src/lib/image-crop.ts");
 test("banners are saved 3:1 and photos square, never larger than what was picked", () => {
   assert.deepEqual(images.outputSize("banner"), { width: 1500, height: 500 });
   assert.deepEqual(images.outputSize("avatar"), { width: 512, height: 512 });
+  assert.deepEqual(images.outputSize("shop_photo"), { width: 1080, height: 1080 });
+  assert.equal(images.MAX_SHOP_PHOTOS, 12);
   assert.deepEqual(crop.savedSize("banner", { x: 0, y: 0, width: 3000, height: 1000 }), { width: 1500, height: 500 });
   assert.deepEqual(crop.savedSize("shop_hero", { x: 10, y: 10, width: 600, height: 200 }), { width: 600, height: 200 });
   assert.deepEqual(crop.savedSize("business_logo", { x: 0, y: 0, width: 300.4, height: 300.4 }), { width: 300, height: 300 });
@@ -175,7 +206,7 @@ test("only this app's own storage links are shown as banners", () => {
 
 // ── The upload actions ──────────────────────────────────────────────────────
 
-function actions({ user = { id: ME }, files = [], saved = { id: ME }, saveError = null, uploadError = null } = {}) {
+function actions({ user = { id: ME }, files = [], saved = { id: ME }, saveError = null, uploadError = null, shop = { photo_gallery: null } } = {}) {
   const calls = { uploads: [], removes: [], updates: [], audits: [], revalidated: [] };
   const bucket = (name) => ({
     upload: async (path, file, options) => { calls.uploads.push({ bucket: name, path, type: file.type, options }); return { error: uploadError }; },
@@ -187,6 +218,9 @@ function actions({ user = { id: ME }, files = [], saved = { id: ME }, saveError 
     auth: { getUser: async () => ({ data: { user } }) },
     storage: { from: bucket },
     from: (table) => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: shop, error: null }) }),
+      }),
       update: (patch) => ({
         eq: (column, value) => ({
           select: () => ({
@@ -291,6 +325,60 @@ test("removing a picture clears it and deletes its files; a shop logo goes back 
   assert.match((await banner.removeProfileImage("planet")).error, /which picture/);
 });
 
+test("a shop photo is added to the end of the gallery and nothing else is deleted", async () => {
+  const a = actions({ shop: { photo_gallery: [own(ME, "shop_photo-1.webp")] }, files: ["shop_photo-1.webp"] });
+  const { url, error } = await a.addShopPhoto(form("shop_photo"));
+  assert.equal(error, undefined);
+  assert.match(a.calls.uploads[0].path, new RegExp(`^${ME}/shop_photo-\\d+\\.webp$`));
+  assert.equal(url, `${BASE}/storage/v1/object/public/avatars/${a.calls.uploads[0].path}`);
+  assert.deepEqual(a.calls.updates, [{
+    table: "nexgigs_storefronts", patch: { photo_gallery: [own(ME, "shop_photo-1.webp"), url] }, column: "user_id", value: ME,
+  }]);
+  assert.deepEqual(a.calls.removes, []);
+  assert.equal(a.calls.audits.length, 1);
+});
+
+test("a full gallery, a missing shop or a bad file stops a shop photo before it is uploaded", async () => {
+  const full = actions({ shop: { photo_gallery: Array.from({ length: 12 }, (_, i) => own(ME, `shop_photo-${i}.webp`)) } });
+  assert.match((await full.addShopPhoto(form("shop_photo"))).error, /up to 12 photos/);
+  const noShop = actions({ shop: null });
+  assert.match((await noShop.addShopPhoto(form("shop_photo"))).error, /Set up your shop/);
+  const svg = actions();
+  assert.match((await svg.addShopPhoto(form("shop_photo", { type: "image/svg+xml" }))).error, /JPEG, PNG, WebP or GIF/);
+  const signedOut = actions({ user: null });
+  assert.match((await signedOut.addShopPhoto(form("shop_photo"))).error, /Sign in/);
+  for (const a of [full, noShop, svg, signedOut]) assert.equal(a.calls.uploads.length, 0);
+  // Gallery photos go through their own action, never the single-picture one.
+  const single = actions();
+  assert.match((await single.uploadProfileImage(form("shop_photo"))).error, /which picture/);
+  assert.match((await single.removeProfileImage("shop_photo")).error, /which picture/);
+
+  const refused = actions({ saved: null, saveError: { code: "22023", message: "Upload the image through NexGigs" } });
+  assert.ok((await refused.addShopPhoto(form("shop_photo"))).error);
+  assert.deepEqual(refused.calls.removes, [[refused.calls.uploads[0].path]]);
+});
+
+test("removing a shop photo takes it out of the gallery and deletes only the member's own file", async () => {
+  const mine = own(ME, "shop_photo-5.webp");
+  const pasted = "https://old.example.com/a.jpg";
+  const a = actions({ shop: { photo_gallery: [pasted, mine] } });
+  assert.deepEqual(await a.removeShopPhoto(mine), { photos: [pasted] });
+  assert.deepEqual(a.calls.updates[0].patch, { photo_gallery: [pasted] });
+  assert.deepEqual(a.calls.removes, [[`${ME}/shop_photo-5.webp`]]);
+
+  const old = actions({ shop: { photo_gallery: [pasted, mine] } });
+  assert.deepEqual(await old.removeShopPhoto(pasted), { photos: [mine] });
+  assert.deepEqual(old.calls.removes, []);
+
+  const last = actions({ shop: { photo_gallery: [mine] } });
+  assert.deepEqual(await last.removeShopPhoto(mine), { photos: [] });
+  assert.deepEqual(last.calls.updates[0].patch, { photo_gallery: null });
+
+  const gone = actions({ shop: { photo_gallery: [mine] } });
+  assert.match((await gone.removeShopPhoto(own(THEM, "shop_photo-5.webp"))).error, /already gone/);
+  assert.equal(gone.calls.updates.length, 0);
+});
+
 // ── Where they show ──────────────────────────────────────────────────────────
 
 test("the banner and pictures appear and can be changed everywhere they belong", () => {
@@ -309,7 +397,8 @@ test("the banner and pictures appear and can be changed everywhere they belong",
     "src/app/(app)/dashboard/page.tsx": [/avatar_url, banner_url/, /bannerUrl=\{profile\?\.banner_url/],
     "src/components/storefront/StorefrontEditor.tsx": [/<ShopHeroField/, /<ShopLogoField/,
       // Not a <label>: it would pass clicks in the crop dialog to the first button.
-      /<Field label="Logo" as="div">/, /<Field label="Banner"[^>]*as="div">/],
+      /<Field label="Logo" as="div">/, /<Field label="Banner"[^>]*as="div">/,
+      /<Field label="Photos"[^>]*as="div">/, /<ShopGalleryField/],
     "src/components/storefront/sections/HeroSection.tsx": [/aspect-\[3\/1\]/],
   };
   for (const [file, patterns] of Object.entries(pages)) {
