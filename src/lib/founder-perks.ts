@@ -108,13 +108,25 @@ export interface ExistingSubscription {
 }
 
 /**
+ * Plan statuses that mean the Stripe subscription is over for good. Anything
+ * else (trialing, past_due, incomplete, unpaid) may still bill, so its row
+ * keeps its Stripe id and isn't replaced.
+ */
+export const ENDED_PLAN_STATUSES = ["cancelled", "canceled", "expired", "incomplete_expired"] as const;
+
+/**
  * The free plan goes on only where it can't take something away: no plan
- * row, a plan that isn't running, the free tier, or an earlier founder row.
- * A plan someone pays for, or one an admin granted, is left alone.
+ * row, an earlier founder row, a paid plan that has ended, or the free tier
+ * with no Stripe subscription. A plan someone pays for (even one behind on
+ * payment), or one an admin granted, is left alone.
  */
 export function mayGrantPerkPlan(existing: ExistingSubscription | null): boolean {
   if (!existing) return true;
   if (existing.founder_perk) return true;
-  if (existing.status !== "active") return true;
-  return existing.tier === "free";
+  if (existing.status && (ENDED_PLAN_STATUSES as readonly string[]).includes(existing.status)) return true;
+  return existing.stripe_subscription_id === null && (existing.tier === "free" || existing.status === null);
 }
+
+/** The same rule as mayGrantPerkPlan, as a PostgREST filter, so the write itself checks the row as it is then. */
+export const GRANTABLE_PLAN_FILTER =
+  `founder_perk.eq.true,status.in.(${ENDED_PLAN_STATUSES.join(",")}),and(stripe_subscription_id.is.null,or(tier.eq.free,status.is.null))`;

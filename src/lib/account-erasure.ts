@@ -138,7 +138,8 @@ async function cancelPaidPlan(admin: Admin, userId: string): Promise<void> {
 async function unlinkFounder(admin: Admin, userId: string): Promise<void> {
   const { error: badgeError } = await admin.from("nexgigs_founder_badges").delete().eq("user_id", userId);
   if (badgeError) throw badgeError;
-  const { error: founderError } = await admin.from("nexgigs_founders").update({ user_id: null, linked_at: null }).eq("user_id", userId);
+  const { error: founderError } = await admin.from("nexgigs_founders").update({ user_id: null, linked_at: null, perk_plan: null, perk_plan_chosen_at: null, perk_plan_switched_at: null })
+    .eq("user_id", userId);
   if (founderError) throw founderError;
   // The free Founding plan ends with the account; paid plans are handled by the plan step.
   const { error: perkError } = await admin.from("nexgigs_subscriptions").update({ status: "expired" })

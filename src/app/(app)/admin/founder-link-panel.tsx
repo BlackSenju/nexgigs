@@ -35,7 +35,7 @@ export function FounderLinkPanel({ founders, onChanged }: { founders: AdminFound
   }
 
   async function unlink(f: AdminFounder) {
-    if (!window.confirm(`Take ${f.firstName}'s badge and free plan off the linked account? They can be linked again.`)) return;
+    if (!window.confirm(`Take ${f.firstName}'s badge and free plan off the linked account? If that account signs in with the email they used on /founders (${f.email}), it links again by itself.`)) return;
     setWorking(f.id);
     setNotice(null);
     const result = await adminUnlinkFounder(f.id);
@@ -52,7 +52,7 @@ export function FounderLinkPanel({ founders, onChanged }: { founders: AdminFound
       </h3>
       <p className="text-xs text-zinc-400">
         A founder gets the badge and picks a free plan once they sign in to NexGigs with the email they used on /founders.
-        If they signed up with a different email, link them here.
+        If they signed up with a different email, link them here. Unlink is for fixing a link made to the wrong account.
       </p>
 
       {unlinked.length > 0 && (

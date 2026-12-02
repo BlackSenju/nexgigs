@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { mayGrantPerkPlan, type ExistingSubscription, type FounderPerkPlan } from "@/lib/founder-perks";
+import { GRANTABLE_PLAN_FILTER, mayGrantPerkPlan, type ExistingSubscription, type FounderPerkPlan } from "@/lib/founder-perks";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -43,14 +43,22 @@ export async function grantFounderPlan(
   if (perkPlanIsOn(existing, plan)) return { on: true, error: null };
   if (!mayGrantPerkPlan(existing)) return { on: false, error: null };
   if (endsAt && Date.now() >= endsAt.getTime()) return { on: false, error: null };
-  const { error } = await admin.from("nexgigs_subscriptions").upsert({
-    user_id: userId,
+  // Only plans that are over get replaced, so clearing the Stripe id never
+  // orphans a subscription that still bills.
+  const row = {
     tier: plan,
     status: "active",
     founder_perk: true,
     stripe_subscription_id: null,
     price_monthly: 0,
     current_period_end: endsAt?.toISOString() ?? null,
-  }, { onConflict: "user_id" });
-  return { on: !error, error: error ? new Error(error.message) : null };
+  };
+  // The filter is checked by the write itself, so a paid plan that lands
+  // from Stripe between our read and this write is never overwritten. With
+  // no row yet, insert; if one appeared meanwhile, leave it.
+  const { data, error } = existing
+    ? await admin.from("nexgigs_subscriptions").update(row).eq("user_id", userId).or(GRANTABLE_PLAN_FILTER).select("user_id")
+    : await admin.from("nexgigs_subscriptions").upsert({ user_id: userId, ...row }, { onConflict: "user_id", ignoreDuplicates: true }).select("user_id");
+  if (error) return { on: false, error: new Error(error.message) };
+  return { on: (data?.length ?? 0) > 0, error: null };
 }

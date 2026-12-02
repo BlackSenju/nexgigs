@@ -95,13 +95,31 @@ test("a free plan never replaces one the member pays for", () => {
   assert.equal(perks.mayGrantPerkPlan({ status: "active", founder_perk: false, stripe_subscription_id: "sub_1", tier: "pro" }), false);
   // An admin-granted plan (no Stripe id) is left alone too.
   assert.equal(perks.mayGrantPerkPlan({ status: "active", founder_perk: false, stripe_subscription_id: null, tier: "elite" }), false);
+  // A Stripe plan that may still bill keeps its row, whatever the tier.
+  for (const status of ["trialing", "past_due", "incomplete", "unpaid"]) {
+    assert.equal(perks.mayGrantPerkPlan({ status, founder_perk: false, stripe_subscription_id: "sub_1", tier: "pro" }), false, status);
+  }
+  assert.equal(perks.mayGrantPerkPlan({ status: "active", founder_perk: false, stripe_subscription_id: "sub_1", tier: "free" }), false);
+});
+
+test("the database filter says the same as mayGrantPerkPlan", () => {
+  for (const status of perks.ENDED_PLAN_STATUSES) assert.match(perks.GRANTABLE_PLAN_FILTER, new RegExp(status));
+  assert.doesNotMatch(perks.GRANTABLE_PLAN_FILTER, /past_due|trialing|unpaid/);
 });
 
 // grantFounderPlan: the one place a free plan is switched on (Settings, the pick, the daily job).
-function fakePlans() {
+/** Records writes. `matches` is whether the database filter lets an update through. */
+function fakePlans({ matches = true } = {}) {
   const upserts = [];
-  const admin = { from: () => ({ upsert: async (row) => { upserts.push(row); return { error: null }; } }) };
-  return { admin, upserts };
+  const filters = [];
+  const result = (row) => ({ select: async () => ({ data: row ? [{ user_id: "u1" }] : [], error: null }) });
+  const admin = {
+    from: () => ({
+      upsert: (row, options) => { upserts.push({ ...row, options }); return result(true); },
+      update: (row) => ({ eq: () => ({ or: (filter) => { filters.push(filter); if (matches) upserts.push(row); return result(matches); } }) }),
+    }),
+  };
+  return { admin, upserts, filters };
 }
 
 test("the free plan goes on, dated to the end of the free months", async () => {
@@ -114,6 +132,16 @@ test("the free plan goes on, dated to the end of the free months", async () => {
   assert.equal(upserts[0].founder_perk, true);
   assert.equal(upserts[0].stripe_subscription_id, null);
   assert.equal(upserts[0].current_period_end, endsAt.toISOString());
+  assert.equal(upserts[0].options.ignoreDuplicates, true, "a row that appeared meanwhile is left alone");
+});
+
+test("if a paid plan lands between the read and the write, the write changes nothing", async () => {
+  const link = load(path.join(SRC, "lib", "founder-link.ts"));
+  const { admin, upserts, filters } = fakePlans({ matches: false });
+  const cancelled = { tier: "elite", status: "cancelled", founder_perk: false, stripe_subscription_id: "sub_1" };
+  assert.deepEqual(await link.grantFounderPlan(admin, "u1", "pro", cancelled, null), { on: false, error: null });
+  assert.equal(upserts.length, 0);
+  assert.equal(filters[0], load(path.join(SRC, "lib", "founder-perks.ts")).GRANTABLE_PLAN_FILTER);
 });
 
 test("a paid plan is never replaced, and an ended or already-on plan writes nothing", async () => {

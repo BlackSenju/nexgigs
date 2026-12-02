@@ -126,10 +126,15 @@ export async function chooseFounderPlan(plan: string): Promise<{ ok: true; perks
     if (!saved?.length) return { ok: false, error: "Your plan just changed in another tab. Refresh the page to see it." };
   }
 
-  const { data: existing, error: subError } = await admin.from("nexgigs_subscriptions")
-    .select("tier, status, founder_perk, stripe_subscription_id").eq("user_id", user.id).maybeSingle();
-  if (subError) return { ok: false, error: safeError("founderPerks.choose.subscription", subError, SAVE_FAILED) };
-  const granted = await grantFounderPlan(admin, user.id, plan, existing, endsAt);
+  // Turn on what is saved now: another tab may have switched since we read.
+  const [{ data: saved, error: savedError }, { data: existing, error: subError }] = await Promise.all([
+    admin.from("nexgigs_founders").select("perk_plan").eq("id", founder.id).maybeSingle(),
+    admin.from("nexgigs_subscriptions").select("tier, status, founder_perk, stripe_subscription_id").eq("user_id", user.id).maybeSingle(),
+  ]);
+  const readError = savedError ?? subError;
+  if (readError) return { ok: false, error: safeError("founderPerks.choose.subscription", readError, SAVE_FAILED) };
+  const savedPlan = isFounderPerkPlan(saved?.perk_plan) ? saved.perk_plan : plan;
+  const granted = await grantFounderPlan(admin, user.id, savedPlan, existing, endsAt);
   if (granted.error) return { ok: false, error: safeError("founderPerks.choose.grant", granted.error, SAVE_FAILED) };
 
   logAuditEvent(user.id, "founder.plan_chosen", "user", user.id, { plan, kind: change.kind }).catch(() => {});
