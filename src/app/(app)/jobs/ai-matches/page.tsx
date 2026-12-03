@@ -109,7 +109,7 @@ export default function AIMatchesPage() {
   if (initialLoad) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 flex justify-center">
-        <Loader2 className="w-6 h-6 text-brand-orange animate-spin" />
+        <Loader2 className="w-6 h-6 text-accent-ink animate-spin" />
       </div>
     );
   }
@@ -121,9 +121,9 @@ export default function AIMatchesPage() {
         <BackButton fallbackHref="/jobs" />
         <div className="mt-8 text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-card bg-brand-orange/10 mb-4">
-            <Lock className="w-8 h-8 text-brand-orange" />
+            <Lock className="w-8 h-8 text-accent-ink" />
           </div>
-          <h1 className="text-xl font-bold text-white mb-2">
+          <h1 className="text-xl font-bold text-foreground mb-2">
             AI Job Matching
           </h1>
           <p className="text-sm text-zinc-400 mb-6 max-w-sm mx-auto">
@@ -148,8 +148,8 @@ export default function AIMatchesPage() {
       {/* Header */}
       <div className="flex items-center justify-between mt-2">
         <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-brand-orange" />
+          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-accent-ink" />
             AI Job Matches
           </h1>
           <p className="text-sm text-zinc-400 mt-0.5">
@@ -159,7 +159,7 @@ export default function AIMatchesPage() {
         {usage && (
           <div className="text-right">
             <div className="text-xs text-zinc-500">Daily uses</div>
-            <div className="text-sm font-bold text-brand-orange">
+            <div className="text-sm font-bold text-accent-ink">
               {usage.limit - usage.remaining}/{usage.limit}
             </div>
           </div>
@@ -222,7 +222,7 @@ export default function AIMatchesPage() {
       {/* Message */}
       {message && !error && (
         <div className="mt-4 p-3 rounded-xl bg-brand-orange/5 border border-brand-orange/20 text-center">
-          <p className="text-sm text-brand-orange">{message}</p>
+          <p className="text-sm text-accent-ink">{message}</p>
         </div>
       )}
 
@@ -246,7 +246,7 @@ export default function AIMatchesPage() {
                   {/* Top row: title + score */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-sm font-bold text-white truncate">
+                      <h3 className="text-sm font-bold text-foreground truncate">
                         {job.title}
                       </h3>
                       <div className="flex items-center gap-2 mt-1 text-xs text-zinc-400">
@@ -297,7 +297,7 @@ export default function AIMatchesPage() {
                   <div className="mt-3">
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="text-zinc-500">Match quality</span>
-                      <span className="text-brand-orange font-bold">
+                      <span className="text-accent-ink font-bold">
                         {scorePercent}%
                       </span>
                     </div>
@@ -318,7 +318,7 @@ export default function AIMatchesPage() {
 
                   {/* AI reason for top 3 */}
                   {reason && (
-                    <div className="mt-2 flex items-start gap-1.5 text-xs text-brand-orange/80">
+                    <div className="mt-2 flex items-start gap-1.5 text-xs text-accent-ink/80">
                       <Sparkles className="w-3 h-3 mt-0.5 shrink-0" />
                       <span>{reason}</span>
                     </div>
@@ -338,7 +338,7 @@ export default function AIMatchesPage() {
           </div>
           <p className="text-sm text-zinc-400 max-w-xs mx-auto">
             No matching jobs right now. Add more skills in{" "}
-            <Link href="/settings" className="text-brand-orange hover:underline">
+            <Link href="/settings" className="text-accent-ink hover:underline">
               Settings
             </Link>{" "}
             to improve your matches.

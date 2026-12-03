@@ -64,8 +64,8 @@ export function GigProblemsTab() {
         return (
           <article key={row.id} className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-white">
-                <AlertTriangle className="h-4 w-4 text-brand-orange" aria-hidden="true" />
+              <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
+                <AlertTriangle className="h-4 w-4 text-accent-ink" aria-hidden="true" />
                 {row.jobTitle ?? "Gig"}
               </h3>
               <span className="text-xs text-zinc-400">{gigStatusLabel(row.status)}</span>
@@ -80,7 +80,7 @@ export function GigProblemsTab() {
             )}
             {row.problemNote && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-zinc-200">{row.problemNote}</p>}
             {row.status !== "problem" && (
-              <p className="mt-2 text-xs text-brand-orange">
+              <p className="mt-2 text-xs text-accent-ink">
                 Started {row.status === "releasing" ? "paying out" : "refunding"} and didn&apos;t finish
                 {row.statusBefore ? ` (was ${gigStatusLabel(row.statusBefore)})` : ""}. Retry it below.
               </p>

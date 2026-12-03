@@ -60,7 +60,7 @@ export function GettingStartedChecklist({
       description: "Use AI Profile Builder to write your bio in 60 seconds",
       href: "/settings/ai-profile",
       done: steps.profileComplete,
-      icon: <Sparkles className="w-3 h-3 text-brand-orange" />,
+      icon: <Sparkles className="w-3 h-3 text-accent-ink" />,
     },
     {
       key: "skills",
@@ -103,7 +103,7 @@ export function GettingStartedChecklist({
   };
 
   return (
-    <div className="relative p-5 rounded-xl bg-gradient-to-br from-brand-orange/5 via-zinc-900 to-zinc-900 border border-brand-orange/30 overflow-hidden">
+    <div className="relative p-5 rounded-xl bg-gradient-to-br from-brand-orange/5 via-card to-card border border-brand-orange/30 overflow-hidden">
       {/* Decorative gradient */}
       <div className="absolute inset-0 pointer-events-none bg-gradient-to-r from-brand-orange/5 to-transparent" />
 
@@ -111,7 +111,7 @@ export function GettingStartedChecklist({
       <button
         type="button"
         onClick={handleDismiss}
-        className="absolute top-3 right-3 w-7 h-7 rounded-full bg-zinc-800/80 hover:bg-zinc-700 flex items-center justify-center text-zinc-400 hover:text-white transition-colors z-10"
+        className="absolute top-3 right-3 w-7 h-7 rounded-full bg-zinc-800/80 hover:bg-zinc-700 flex items-center justify-center text-zinc-400 hover:text-foreground transition-colors z-10"
         aria-label="Dismiss checklist"
       >
         <X className="w-3.5 h-3.5" />
@@ -120,8 +120,8 @@ export function GettingStartedChecklist({
       <div className="relative">
         {/* Header */}
         <div className="flex items-center gap-2 mb-1 pr-8">
-          <Sparkles className="w-4 h-4 text-brand-orange" />
-          <h3 className="text-sm font-bold text-white">Getting Started</h3>
+          <Sparkles className="w-4 h-4 text-accent-ink" />
+          <h3 className="text-sm font-bold text-foreground">Getting Started</h3>
         </div>
         <p className="text-xs text-zinc-400 mb-3">
           {allDone
@@ -135,7 +135,7 @@ export function GettingStartedChecklist({
             <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
               Progress
             </span>
-            <span className="text-xs font-bold text-brand-orange">
+            <span className="text-xs font-bold text-accent-ink">
               {completedCount}/{totalRequired} · {percentComplete}%
             </span>
           </div>
@@ -157,7 +157,7 @@ export function GettingStartedChecklist({
             <button
               type="button"
               onClick={handleDismiss}
-              className="mt-1.5 text-xs text-zinc-400 hover:text-white transition-colors"
+              className="mt-1.5 text-xs text-zinc-400 hover:text-foreground transition-colors"
             >
               Dismiss checklist
             </button>
@@ -210,7 +210,7 @@ function ChecklistRow({ item }: { item: ChecklistItem }) {
           {item.icon}
           <h4
             className={`text-xs font-bold truncate ${
-              item.done ? "text-zinc-400 line-through" : "text-white"
+              item.done ? "text-zinc-400 line-through" : "text-foreground"
             }`}
           >
             {item.label}

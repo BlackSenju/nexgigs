@@ -7,9 +7,11 @@
         at LauncherActivity.onCreate with Resources$NotFoundException.
     -->
     <color name="colorPrimary">#FF4D00</color>
-    <color name="navigationColor">#0A0A0A</color>
+    <!-- Off-white is the app's standard look; the Dark variants apply when
+         the phone itself is in dark mode. -->
+    <color name="navigationColor">#FAF8F5</color>
     <color name="navigationColorDark">#0A0A0A</color>
-    <color name="navigationDividerColor">#0A0A0A</color>
+    <color name="navigationDividerColor">#E6E0D8</color>
     <color name="navigationDividerColorDark">#0A0A0A</color>
-    <color name="backgroundColor">#0A0A0A</color>
+    <color name="backgroundColor">#FAF8F5</color>
 </resources>

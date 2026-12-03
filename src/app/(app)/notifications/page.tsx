@@ -116,7 +116,7 @@ export default function NotificationsPage() {
             variant="ghost"
             size="sm"
             onClick={handleMarkAllRead}
-            className="text-zinc-400 hover:text-white gap-1.5"
+            className="text-zinc-400 hover:text-foreground gap-1.5"
           >
             <CheckCheck className="w-4 h-4" />
             Mark all read
@@ -158,7 +158,7 @@ export default function NotificationsPage() {
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className={cn("text-sm", n.is_read ? "text-zinc-300" : "text-white font-semibold")}>
+                  <p className={cn("text-sm", n.is_read ? "text-zinc-300" : "text-foreground font-semibold")}>
                     {n.title}
                   </p>
                   {n.body && (

@@ -10,7 +10,7 @@ export function ProfileBanner({ url, className }: { url: string | null | undefin
   return (
     <div
       className={cn(
-        "aspect-[3/1] w-full overflow-hidden bg-gradient-to-br from-brand-orange/40 via-zinc-900 to-black",
+        "aspect-[3/1] w-full overflow-hidden bg-gradient-to-br from-brand-orange/40 via-card to-background",
         className,
       )}
     >

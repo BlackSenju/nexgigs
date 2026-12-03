@@ -118,8 +118,8 @@ export default function SupportPage() {
     <div className="max-w-lg mx-auto px-4 py-4">
       <BackButton fallbackHref="/settings" />
       <div className="flex items-center gap-2 mb-6">
-        <HelpCircle className="w-5 h-5 text-brand-orange" />
-        <h1 className="text-xl font-bold text-white">Support</h1>
+        <HelpCircle className="w-5 h-5 text-accent-ink" />
+        <h1 className="text-xl font-bold text-foreground">Support</h1>
       </div>
 
       {/* Priority indicator */}
@@ -146,7 +146,7 @@ export default function SupportPage() {
         {priorityInfo.tier === "free" && (
           <Link
             href="/subscription"
-            className="block mt-2 text-xs text-brand-orange hover:underline"
+            className="block mt-2 text-xs text-accent-ink hover:underline"
           >
             Upgrade to Pro for faster support
           </Link>
@@ -155,8 +155,8 @@ export default function SupportPage() {
 
       {/* New Ticket Form */}
       <div className="p-4 rounded-xl bg-card border border-line mb-6">
-        <h2 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
-          <Send className="w-4 h-4 text-brand-orange" /> New Ticket
+        <h2 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+          <Send className="w-4 h-4 text-accent-ink" /> New Ticket
         </h2>
         <div className="space-y-3">
           <Input
@@ -172,7 +172,7 @@ export default function SupportPage() {
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm focus:outline-none focus:border-brand-orange"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-foreground text-sm focus:outline-none focus:border-brand-orange"
             >
               {CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -189,7 +189,7 @@ export default function SupportPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
-              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
               placeholder="Describe your issue in detail..."
             />
           </div>
@@ -228,8 +228,8 @@ export default function SupportPage() {
 
       {/* My Tickets */}
       <div>
-        <h2 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-brand-orange" /> My Tickets
+        <h2 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+          <MessageSquare className="w-4 h-4 text-accent-ink" /> My Tickets
         </h2>
         <div className="space-y-2">
           {tickets.map((ticket) => (
@@ -238,7 +238,7 @@ export default function SupportPage() {
               className="p-3 rounded-xl bg-card border border-line"
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-sm font-medium text-white truncate pr-2">
+                <span className="text-sm font-medium text-foreground truncate pr-2">
                   {ticket.subject as string}
                 </span>
                 <span

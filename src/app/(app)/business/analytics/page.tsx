@@ -122,8 +122,8 @@ function StatCard({
 }) {
   return (
     <div className="p-4 rounded-xl bg-card border border-line">
-      <Icon className="w-5 h-5 text-brand-orange" />
-      <div className="mt-2 text-2xl font-bold text-white">{value}</div>
+      <Icon className="w-5 h-5 text-accent-ink" />
+      <div className="mt-2 text-2xl font-bold text-foreground">{value}</div>
       <div className="text-xs text-zinc-400">{label}</div>
     </div>
   );
@@ -137,7 +137,7 @@ function UpgradePrompt() {
         <div className="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center mb-4">
           <Lock className="w-8 h-8 text-zinc-500" />
         </div>
-        <h1 className="text-xl font-bold text-white mb-2">
+        <h1 className="text-xl font-bold text-foreground mb-2">
           Business Analytics
         </h1>
         <p className="text-sm text-zinc-400 mb-6 max-w-md">
@@ -312,7 +312,7 @@ export default function BusinessAnalyticsPage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 flex justify-center">
-        <Loader2 className="w-6 h-6 text-brand-orange animate-spin" />
+        <Loader2 className="w-6 h-6 text-accent-ink animate-spin" />
       </div>
     );
   }
@@ -327,8 +327,8 @@ export default function BusinessAnalyticsPage() {
 
       <div className="flex items-center justify-between mt-2 mb-4">
         <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-brand-orange" />
+          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-accent-ink" />
             Business Analytics
           </h1>
           <p className="text-sm text-zinc-400 mt-0.5">
@@ -352,8 +352,8 @@ export default function BusinessAnalyticsPage() {
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors",
               period === opt.key
-                ? "bg-brand-orange text-white"
-                : "bg-zinc-800 text-zinc-400 hover:text-white"
+                ? "bg-brand-orange text-accent-fg"
+                : "bg-zinc-800 text-zinc-400 hover:text-foreground"
             )}
           >
             {opt.label}
@@ -388,8 +388,8 @@ export default function BusinessAnalyticsPage() {
       {/* Jobs Performance Table */}
       <div className="rounded-xl border border-line bg-card overflow-hidden mb-6">
         <div className="px-4 py-3 border-b border-line">
-          <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <Briefcase className="w-4 h-4 text-brand-orange" />
+          <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+            <Briefcase className="w-4 h-4 text-accent-ink" />
             Jobs Performance
           </h2>
         </div>
@@ -420,7 +420,7 @@ export default function BusinessAnalyticsPage() {
                     key={job.id}
                     className="border-b border-line/50 hover:bg-zinc-800/30 transition-colors"
                   >
-                    <td className="px-4 py-2.5 text-white font-medium max-w-[200px] truncate">
+                    <td className="px-4 py-2.5 text-foreground font-medium max-w-[200px] truncate">
                       {job.title}
                     </td>
                     <td className="px-4 py-2.5 text-zinc-400 text-xs whitespace-nowrap">
@@ -453,8 +453,8 @@ export default function BusinessAnalyticsPage() {
 
       {/* Top Categories Chart */}
       <div className="rounded-xl border border-line bg-card p-4 mb-6">
-        <h2 className="text-sm font-bold text-white flex items-center gap-2 mb-4">
-          <BarChart3 className="w-4 h-4 text-brand-orange" />
+        <h2 className="text-sm font-bold text-foreground flex items-center gap-2 mb-4">
+          <BarChart3 className="w-4 h-4 text-accent-ink" />
           Top Categories
         </h2>
         {categoryData.entries.length === 0 ? (
@@ -476,7 +476,7 @@ export default function BusinessAnalyticsPage() {
                     }}
                   />
                 </div>
-                <span className="text-xs font-bold text-white w-8 text-right flex-shrink-0">
+                <span className="text-xs font-bold text-foreground w-8 text-right flex-shrink-0">
                   {count}
                 </span>
               </div>
@@ -487,8 +487,8 @@ export default function BusinessAnalyticsPage() {
 
       {/* Application Trends */}
       <div className="rounded-xl border border-line bg-card p-4 mb-6">
-        <h2 className="text-sm font-bold text-white flex items-center gap-2 mb-4">
-          <TrendingUp className="w-4 h-4 text-brand-orange" />
+        <h2 className="text-sm font-bold text-foreground flex items-center gap-2 mb-4">
+          <TrendingUp className="w-4 h-4 text-accent-ink" />
           Application Trends (Last 8 Weeks)
         </h2>
         <div className="flex items-end gap-2 h-32">

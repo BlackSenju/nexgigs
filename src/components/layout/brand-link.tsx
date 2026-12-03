@@ -7,7 +7,7 @@ export function BrandLink({ href = "/", className }: { href?: string; className?
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icons/icon-192.png" width={32} height={32} alt="" className="rounded-md" />
       <span className="text-xl font-extrabold tracking-[-0.04em] text-foreground">
-        <span className="text-brand-accent">Nex</span>Gigs
+        <span className="text-accent-ink">Nex</span>Gigs
       </span>
     </Link>
   );

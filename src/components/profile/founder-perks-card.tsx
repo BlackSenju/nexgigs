@@ -67,8 +67,8 @@ export function FounderPerksCard() {
 
   return (
     <div className="p-4 rounded-xl bg-brand-orange/5 border border-brand-orange/30 mb-4">
-      <h3 className="text-sm font-bold text-white mb-1 flex items-center gap-2">
-        <BadgeCheck className="w-4 h-4 text-brand-orange" /> Founding member #{perks.number}
+      <h3 className="text-sm font-bold text-foreground mb-1 flex items-center gap-2">
+        <BadgeCheck className="w-4 h-4 text-accent-ink" /> Founding member #{perks.number}
       </h3>
       <p className="text-xs text-zinc-400 mb-3">
         Your badge shows on your profile, shop, listings and messages. {freePlanLine(perks)}
@@ -95,10 +95,10 @@ export function FounderPerksCard() {
                     !chosen && !canChange && "opacity-50 cursor-not-allowed",
                   )}
                 >
-                  <span className="flex items-center justify-between text-sm font-bold text-white">
+                  <span className="flex items-center justify-between text-sm font-bold text-foreground">
                     {FOUNDER_PERK_PLAN_INFO[plan].name}
                     {saving === plan && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    {chosen && <span className="text-[10px] font-semibold text-brand-orange">Yours</span>}
+                    {chosen && <span className="text-[10px] font-semibold text-accent-ink">Yours</span>}
                   </span>
                   <span className="block mt-0.5 text-xs text-zinc-400">{FOUNDER_PERK_PLAN_INFO[plan].forWho}</span>
                 </button>

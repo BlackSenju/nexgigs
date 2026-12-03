@@ -56,7 +56,7 @@ export function InstallAndBeta() {
                 <Download className="h-5 w-5 text-fg-muted" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-white">Install the web app</h3>
+                <h3 className="text-base font-semibold text-foreground">Install the web app</h3>
               </div>
             </div>
             <p className="text-sm text-zinc-400 mb-4 leading-relaxed">
@@ -85,7 +85,7 @@ export function InstallAndBeta() {
                 <Smartphone className="h-5 w-5 text-fg-muted" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-white">Founding 100</h3>
+                <h3 className="text-base font-semibold text-foreground">Founding 100</h3>
                 <p className="text-xs text-fg-subtle">Early access, Android first</p>
               </div>
             </div>
@@ -111,14 +111,14 @@ export function InstallAndBeta() {
             className="max-w-sm w-full bg-card border border-line rounded-card p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-bold text-white mb-4">Install on iPhone</h3>
+            <h3 className="text-lg font-bold text-foreground mb-4">Install on iPhone</h3>
             <div className="space-y-4">
               <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-orange/10 flex items-center justify-center text-brand-orange text-sm font-bold">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-orange/10 flex items-center justify-center text-accent-ink text-sm font-bold">
                   1
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm text-white font-medium">Tap the Share button</p>
+                  <p className="text-sm text-foreground font-medium">Tap the Share button</p>
                   <div className="flex items-center gap-1.5 mt-1">
                     <Share className="w-4 h-4 text-zinc-500" />
                     <span className="text-xs text-zinc-500">at the bottom of Safari</span>
@@ -126,11 +126,11 @@ export function InstallAndBeta() {
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-orange/10 flex items-center justify-center text-brand-orange text-sm font-bold">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-orange/10 flex items-center justify-center text-accent-ink text-sm font-bold">
                   2
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm text-white font-medium">Scroll down and tap</p>
+                  <p className="text-sm text-foreground font-medium">Scroll down and tap</p>
                   <div className="flex items-center gap-1.5 mt-1">
                     <Plus className="w-4 h-4 text-zinc-500" />
                     <span className="text-xs text-zinc-500">&quot;Add to Home Screen&quot;</span>
@@ -138,11 +138,11 @@ export function InstallAndBeta() {
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-orange/10 flex items-center justify-center text-brand-orange text-sm font-bold">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-orange/10 flex items-center justify-center text-accent-ink text-sm font-bold">
                   3
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm text-white font-medium">Tap &quot;Add&quot;</p>
+                  <p className="text-sm text-foreground font-medium">Tap &quot;Add&quot;</p>
                   <p className="text-xs text-zinc-500 mt-1">
                     NexGigs appears on your home screen
                   </p>

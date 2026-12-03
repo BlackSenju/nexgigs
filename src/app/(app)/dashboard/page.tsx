@@ -175,7 +175,7 @@ export default async function DashboardPage() {
           {nextSteps.map(({ href, label, description, icon: Icon }) => (
             <li key={href} className="bg-card">
               <Link href={href} className="flex h-full items-start gap-3 rounded-lg p-4 transition-colors hover:bg-zinc-800/50 focus-visible:outline-offset-[-3px] sm:p-5">
-                <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-brand-accent" />
+                <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent-ink" />
                 <div className="min-w-0 flex-1">
                   <span className="text-sm font-semibold">{label}</span>
                   <p className="mt-1 text-sm text-zinc-400">{description}</p>
@@ -205,7 +205,7 @@ export default async function DashboardPage() {
             <div key={label} className="rounded-xl border border-line bg-card p-4">
               <dt className="text-sm text-zinc-400">{label}</dt>
               <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {href ? <Link href={href} className="hover:text-brand-accent">{value}</Link> : value}
+                {href ? <Link href={href} className="hover:text-accent-ink-hover">{value}</Link> : value}
               </dd>
             </div>
           ))}

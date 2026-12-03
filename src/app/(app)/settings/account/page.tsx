@@ -76,7 +76,7 @@ function CloseShopCard({ closedAt, onChange }: { closedAt: string | null; onChan
   return (
     <section className={CARD} aria-labelledby="close-shop-title">
       <h2 id="close-shop-title" className="flex items-center gap-2 text-sm font-bold text-foreground">
-        <Store className="h-4 w-4 text-brand-orange" aria-hidden="true" /> {closed ? "Your shop is closed" : "Close your shop"}
+        <Store className="h-4 w-4 text-accent-ink" aria-hidden="true" /> {closed ? "Your shop is closed" : "Close your shop"}
       </h2>
       <p className="mt-2 text-sm text-fg-muted">
         {closed
@@ -127,7 +127,7 @@ function DeleteAccountCard({ status }: { status: AccountStatus }) {
               return (
                 <li key={`${blocker.kind}-${blocker.id}`} className="rounded-lg border border-line-strong bg-surface-raised p-3 text-sm text-fg-muted">
                   {text}{" "}
-                  {href && <Link href={href} className="font-semibold text-brand-orange hover:underline">Open</Link>}
+                  {href && <Link href={href} className="font-semibold text-accent-ink hover:underline">Open</Link>}
                 </li>
               );
             })}

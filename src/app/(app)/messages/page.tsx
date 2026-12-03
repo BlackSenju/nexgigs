@@ -311,7 +311,7 @@ export default function MessagesPage() {
   if (!selectedConvo) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-4">
-        <h1 className="text-xl font-bold text-white mb-4">Messages</h1>
+        <h1 className="text-xl font-bold text-foreground mb-4">Messages</h1>
         {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
         {recipient && (
           <Notice
@@ -329,7 +329,7 @@ export default function MessagesPage() {
           <input
             type="text"
             placeholder="Search messages..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-line text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-line text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
           />
         </div>
 
@@ -353,7 +353,7 @@ export default function MessagesPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-white">
+                    <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground">
                       <span className="truncate">
                         {convo.otherUser
                           ? `${convo.otherUser.first_name} ${convo.otherUser.last_initial}.`
@@ -375,7 +375,7 @@ export default function MessagesPage() {
                   </p>
                 </div>
                 {Number(convo.unread) > 0 && (
-                  <div className="w-5 h-5 rounded-full bg-brand-orange text-white text-xs flex items-center justify-center flex-shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-brand-orange text-accent-fg text-xs flex items-center justify-center flex-shrink-0">
                     {convo.unread}
                   </div>
                 )}
@@ -394,7 +394,7 @@ export default function MessagesPage() {
       <div className="flex items-center gap-3 px-4 py-3 border-b border-line">
         <button
           onClick={() => setSelectedConvo(null)}
-          className="text-zinc-400 hover:text-white transition-colors"
+          className="text-zinc-400 hover:text-foreground transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -402,7 +402,7 @@ export default function MessagesPage() {
           <User className="w-4 h-4 text-zinc-400" />
         </div>
         <div>
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
+          <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             {activeConvo?.otherUser
               ? `${activeConvo.otherUser.first_name} ${activeConvo.otherUser.last_initial}.`
               : "Unknown"}
@@ -441,7 +441,7 @@ export default function MessagesPage() {
                 className={cn(
                   "px-3 py-2 rounded-card text-sm",
                   isMe
-                    ? "bg-brand-orange text-white rounded-br-md"
+                    ? "bg-brand-orange text-accent-fg rounded-br-md"
                     : "bg-card text-zinc-200 border border-line rounded-bl-md"
                 )}
               >
@@ -502,7 +502,7 @@ export default function MessagesPage() {
               onClick={handleAiSuggest}
               disabled={suggestingReply || messages.length === 0}
               title="AI Suggest Reply"
-              className="w-10 h-10 rounded-xl bg-zinc-800 border border-line-strong flex items-center justify-center text-zinc-400 hover:text-brand-orange hover:border-brand-orange/50 transition-colors disabled:opacity-50"
+              className="w-10 h-10 rounded-xl bg-zinc-800 border border-line-strong flex items-center justify-center text-zinc-400 hover:text-accent-ink-hover hover:border-brand-orange/50 transition-colors disabled:opacity-50"
             >
               {suggestingReply ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -517,12 +517,12 @@ export default function MessagesPage() {
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
             placeholder="Type a message..."
-            className="flex-1 px-4 py-2.5 rounded-xl bg-card border border-line text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+            className="flex-1 px-4 py-2.5 rounded-xl bg-card border border-line text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
           />
           <button
             onClick={handleSend}
             disabled={sendingMsg || !newMessage.trim() || onlyDraft}
-            className="w-10 h-10 rounded-xl bg-brand-orange flex items-center justify-center text-white hover:bg-orange-600 transition-colors disabled:opacity-50"
+            className="w-10 h-10 rounded-xl bg-brand-orange flex items-center justify-center text-accent-fg hover:bg-orange-600 transition-colors disabled:opacity-50"
           >
             <Send className="w-4 h-4" />
           </button>

@@ -14,6 +14,7 @@ import { Notice } from "@/components/ui/notice";
 import { Price } from "@/components/ui/price";
 import { Rating } from "@/components/ui/rating";
 import { GigCardSkeleton, ListingCardSkeleton } from "@/components/ui/skeleton";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { InteractiveSamples } from "./interactive-samples";
 
 export const metadata: Metadata = {
@@ -21,15 +22,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Notes give the off-white value first, then dark. The switch in the top bar
+// (top right) flips this page between the two looks.
 const SWATCHES = [
-  { name: "background", className: "bg-background", note: "#0a0a0a · page" },
-  { name: "card", className: "bg-card", note: "#141414 · cards" },
-  { name: "surface-raised", className: "bg-surface-raised", note: "#1c1c1c · menus, bars" },
-  { name: "surface-hover", className: "bg-surface-hover", note: "#262626 · hover" },
-  { name: "line", className: "bg-line", note: "#2a2a2a · hairlines" },
-  { name: "line-strong", className: "bg-line-strong", note: "#404040 · field borders" },
-  { name: "accent", className: "bg-accent", note: "#FF4D00 · primary action" },
-  { name: "accent-hover", className: "bg-accent-hover", note: "#FF6A26 · hover, focus" },
+  { name: "background", className: "bg-background", note: "#FAF8F5 / #0a0a0a · page" },
+  { name: "card", className: "bg-card", note: "#FFFFFF / #141414 · cards" },
+  { name: "surface-raised", className: "bg-surface-raised", note: "#F4F0EA / #1c1c1c · menus, bars" },
+  { name: "surface-hover", className: "bg-surface-hover", note: "#ECE6DE / #262626 · hover" },
+  { name: "line", className: "bg-line", note: "#E6E0D8 / #2a2a2a · hairlines" },
+  { name: "line-strong", className: "bg-line-strong", note: "#948B80 / #404040 · field borders" },
+  { name: "accent", className: "bg-accent", note: "#FF4D00 · primary action fill" },
+  { name: "accent-hover", className: "bg-accent-hover", note: "#FF6A26 · hover fill" },
+  { name: "accent-ink", className: "bg-accent-ink", note: "#C23C00 / #FF4D00 · orange text, links, focus" },
   { name: "success", className: "bg-success", note: "confirmed" },
   { name: "warning", className: "bg-warning", note: "needs attention" },
   { name: "danger", className: "bg-danger", note: "errors" },
@@ -68,7 +72,10 @@ export default function StyleguidePage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-page px-4 py-10 sm:px-8">
-        <BrandLink />
+        <div className="flex items-center justify-between">
+          <BrandLink />
+          <ThemeToggle />
+        </div>
         <p className="eyebrow mt-10">Design system</p>
         <h1 className="mt-2 text-display text-foreground">One accent.<br />Photos first.</h1>
         <p className="mt-4 max-w-xl text-base leading-7 text-fg-muted">

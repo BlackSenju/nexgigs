@@ -17,11 +17,12 @@ import { SERVICE_CATEGORIES, SKILL_SUGGESTIONS } from "@/lib/constants";
 import {
   Shield, Plus, Loader2, X, ChevronRight,
   CheckCircle, CreditCard, DollarSign, Award, LogOut,
-  User, Globe, Bell, Lock, Sparkles, HelpCircle, Compass, Building2, Ban, Trash2,
+  User, Globe, Bell, Lock, Sparkles, HelpCircle, Compass, Building2, Ban, Trash2, Palette,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Notice } from "@/components/ui/notice";
+import { ThemePicker } from "@/components/theme/theme-toggle";
 
 /** What this page shows of the member's own row. Their payout id says whether payouts are set up. */
 const SETTINGS_PROFILE_COLUMNS =
@@ -119,14 +120,14 @@ export default function SettingsPage() {
   if (loading) return <div className="max-w-lg mx-auto px-4 py-20 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-zinc-500" /></div>;
   if (!profile) return (
     <div className="max-w-lg mx-auto px-4 py-20 text-center">
-      <h1 className="text-xl font-bold text-white">Profile Not Found</h1>
+      <h1 className="text-xl font-bold text-foreground">Profile Not Found</h1>
       <p className="mt-2 text-sm text-zinc-400">
         We couldn&apos;t load your profile. Try logging out and back in,
         or contact support if this keeps happening.
       </p>
       <button
         onClick={handleLogout}
-        className="mt-4 text-xs text-brand-orange hover:underline"
+        className="mt-4 text-xs text-accent-ink hover:underline"
       >
         Log out
       </button>
@@ -136,7 +137,7 @@ export default function SettingsPage() {
   return (
     <div className="max-w-lg mx-auto px-4 py-4">
       <BackButton fallbackHref="/profile/me" />
-      <h1 className="text-xl font-bold text-white mb-6">Settings</h1>
+      <h1 className="text-xl font-bold text-foreground mb-6">Settings</h1>
       {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
 
       {/* Photo and banner */}
@@ -150,7 +151,7 @@ export default function SettingsPage() {
           onChange={handleImageChange}
         />
         <div className="mt-2 px-1">
-          <h2 className="text-base font-bold text-white">{profile.first_name as string} {profile.last_initial as string}.</h2>
+          <h2 className="text-base font-bold text-foreground">{profile.first_name as string} {profile.last_initial as string}.</h2>
           <p className="text-xs text-zinc-400">{profile.city as string}, {profile.state as string}</p>
         </div>
       </div>
@@ -158,7 +159,7 @@ export default function SettingsPage() {
       {/* The business's own logo and banner, separate from the member's photo */}
       {Boolean(profile.business_name) && (
         <div className="mb-6 rounded-xl bg-card border border-line p-3">
-          <h3 className="mb-3 px-1 text-sm font-bold text-white flex items-center gap-2">
+          <h3 className="mb-3 px-1 text-sm font-bold text-foreground flex items-center gap-2">
             <Building2 className="w-4 h-4 text-green-400" /> {profile.business_name as string}
           </h3>
           <ImageHeaderEditor
@@ -181,7 +182,7 @@ export default function SettingsPage() {
               <Building2 className="w-5 h-5 text-green-400" />
             </div>
             <div className="flex-1">
-              <h3 className="text-sm font-bold text-white">Representing a Business?</h3>
+              <h3 className="text-sm font-bold text-foreground">Representing a Business?</h3>
               <p className="mt-0.5 text-xs text-zinc-400 leading-relaxed">
                 Set up a company profile to unlock business tools like bulk hiring, analytics,
                 talent pool, invoices, and more. Free to set up.
@@ -199,7 +200,7 @@ export default function SettingsPage() {
       {/* AI Profile Builder */}
       <div className="p-3 rounded-xl bg-brand-orange/5 border border-brand-orange/20 mb-4 flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-bold text-white flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-brand-orange" /> AI Profile Builder</h3>
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-accent-ink" /> AI Profile Builder</h3>
           <p className="text-xs text-zinc-400">Let AI write your bio and set up your profile in 60 seconds</p>
         </div>
         <Link href="/settings/ai-profile"><Button size="sm">Build</Button></Link>
@@ -209,12 +210,12 @@ export default function SettingsPage() {
       <FounderPerksCard />
 
       <div className="p-4 rounded-xl bg-card border border-line mb-4">
-        <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><User className="w-4 h-4 text-brand-orange" /> Profile Info</h3>
+        <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2"><User className="w-4 h-4 text-accent-ink" /> Profile Info</h3>
         <div className="space-y-3">
           <div className="space-y-1">
             <label className="block text-xs font-medium text-zinc-400">Bio</label>
             <textarea value={editBio} onChange={(e) => setEditBio(e.target.value)} rows={3}
-              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
               placeholder="Tell people about your skills..." />
           </div>
           <CityInput label="City" value={editCity} onChange={setEditCity}
@@ -232,8 +233,8 @@ export default function SettingsPage() {
       {/* Skills */}
       <div className="p-4 rounded-xl bg-card border border-line mb-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2"><Globe className="w-4 h-4 text-brand-orange" /> Skills ({skills.length})</h3>
-          <button onClick={() => setShowSkillForm(!showSkillForm)} className="text-xs text-brand-orange hover:underline">
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Globe className="w-4 h-4 text-accent-ink" /> Skills ({skills.length})</h3>
+          <button onClick={() => setShowSkillForm(!showSkillForm)} className="text-xs text-accent-ink hover:underline">
             {showSkillForm ? "Cancel" : <><Plus className="w-3 h-3 inline mr-0.5" /> Add</>}
           </button>
         </div>
@@ -261,7 +262,7 @@ export default function SettingsPage() {
 
       {/* Verification */}
       <div className="p-4 rounded-xl bg-card border border-line mb-4">
-        <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><Shield className="w-4 h-4 text-brand-orange" /> Verification</h3>
+        <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2"><Shield className="w-4 h-4 text-accent-ink" /> Verification</h3>
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div><span className="text-sm text-zinc-300">ID Verification</span><p className="text-xs text-zinc-500">Government ID + selfie</p></div>
@@ -286,7 +287,7 @@ export default function SettingsPage() {
 
       {/* Payment Setup */}
       <div className="p-4 rounded-xl bg-card border border-line mb-4">
-        <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-2"><CreditCard className="w-4 h-4 text-brand-orange" /> Get Paid</h3>
+        <h3 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2"><CreditCard className="w-4 h-4 text-accent-ink" /> Get Paid</h3>
         <p className="text-xs text-zinc-500 mb-3">Connect your bank account or debit card to receive payments from gigs and shop sales.</p>
         {profile.stripe_connect_account_id ? (
           <div className="flex items-center justify-between">
@@ -324,40 +325,47 @@ export default function SettingsPage() {
         <p className="text-xs text-zinc-600 mt-2">Supports bank accounts, debit cards (Cash App, Chime, etc.). Powered by Stripe.</p>
       </div>
 
+      {/* Appearance */}
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
+        <h3 className="text-sm font-bold text-foreground mb-1 flex items-center gap-2"><Palette className="w-4 h-4 text-accent-ink" /> Appearance</h3>
+        <p className="text-xs text-fg-muted mb-3">Saved on this device.</p>
+        <ThemePicker />
+      </div>
+
       {/* Account Links */}
       <div className="p-4 rounded-xl bg-card border border-line mb-4">
-        <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-2"><Lock className="w-4 h-4 text-brand-orange" /> Account</h3>
+        <h3 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2"><Lock className="w-4 h-4 text-accent-ink" /> Account</h3>
         <div className="space-y-1">
-          <Link href="/earnings" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/earnings" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><DollarSign className="w-4 h-4" /> Earnings & Taxes</span><ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/subscription" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/subscription" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Award className="w-4 h-4" /> Subscription</span><ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/insurance" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/insurance" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Shield className="w-4 h-4" /> NexGigs Shield</span><ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/safety" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/safety" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Bell className="w-4 h-4" /> Safety & Notifications</span><ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/settings/blocked" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/settings/blocked" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Ban className="w-4 h-4" /> Blocked members</span><ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/settings/account" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/settings/account" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Trash2 className="w-4 h-4" /> Account and data</span><ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/support" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/support" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><HelpCircle className="w-4 h-4" /> Support</span><ChevronRight className="w-4 h-4" />
           </Link>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("nexgigs:start-tour"))}
-            className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors w-full"
+            className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors w-full"
           >
             <span className="flex items-center gap-2"><Compass className="w-4 h-4" /> Take the Tour Again</span>
             <ChevronRight className="w-4 h-4" />
           </button>
-          <Link href="/privacy" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/privacy" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><CreditCard className="w-4 h-4" /> Privacy Policy</span><ChevronRight className="w-4 h-4" />
           </Link>
         </div>
@@ -366,8 +374,8 @@ export default function SettingsPage() {
       {/* Admin Panel — only visible to admins */}
       {Boolean(profile.is_admin) && (
         <div className="p-4 rounded-xl bg-brand-orange/5 border border-brand-orange/20 mb-4">
-          <h3 className="text-sm font-bold text-brand-orange mb-2 flex items-center gap-2"><Shield className="w-4 h-4" /> Admin</h3>
-          <Link href="/admin" className="flex items-center justify-between py-2.5 text-sm text-zinc-300 hover:text-white transition-colors">
+          <h3 className="text-sm font-bold text-accent-ink mb-2 flex items-center gap-2"><Shield className="w-4 h-4" /> Admin</h3>
+          <Link href="/admin" className="flex items-center justify-between py-2.5 text-sm text-zinc-300 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><User className="w-4 h-4" /> Admin Dashboard</span><ChevronRight className="w-4 h-4" />
           </Link>
         </div>

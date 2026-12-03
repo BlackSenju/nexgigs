@@ -30,18 +30,18 @@ export default async function FoundersPage({ searchParams }: { searchParams: { r
       <div className="border-b border-zinc-800">
         <div className="max-w-4xl mx-auto px-4 py-6">
           <Link href="/" className="text-xl font-black">
-            <span className="text-brand-orange">Nex</span>
-            <span className="text-white">Gigs</span>
+            <span className="text-accent-ink">Nex</span>
+            <span className="text-foreground">Gigs</span>
           </Link>
         </div>
       </div>
 
       <div className="max-w-4xl mx-auto px-4 py-10 sm:py-14 grid gap-10 md:grid-cols-2">
         <div>
-          <span className="inline-block text-xs font-medium text-brand-orange bg-brand-orange/10 px-3 py-1 rounded-full">
+          <span className="inline-block text-xs font-medium text-accent-ink bg-brand-orange/10 px-3 py-1 rounded-full">
             {LAUNCH_AREA_NAME} first
           </span>
-          <h1 className="mt-4 text-3xl sm:text-4xl font-black text-white">
+          <h1 className="mt-4 text-3xl sm:text-4xl font-black text-foreground">
             Join the Founding {FOUNDER_LIMIT}
           </h1>
           <p className="mt-3 text-zinc-400 leading-relaxed">
@@ -50,9 +50,9 @@ export default async function FoundersPage({ searchParams }: { searchParams: { r
           </p>
 
           {spotsLeft !== null && (
-            <p className="mt-5 text-sm font-bold text-white">
+            <p className="mt-5 text-sm font-bold text-foreground">
               {spotsLeft > 0
-                ? <><span className="text-brand-orange text-2xl font-black">{spotsLeft}</span> of {FOUNDER_LIMIT} spots left</>
+                ? <><span className="text-accent-ink text-2xl font-black">{spotsLeft}</span> of {FOUNDER_LIMIT} spots left</>
                 : "The founding spots are taken. Join the waitlist and you're next in line."}
             </p>
           )}
@@ -62,7 +62,7 @@ export default async function FoundersPage({ searchParams }: { searchParams: { r
               const Icon = PERK_ICONS[i] ?? BadgeCheck;
               return (
                 <li key={perk} className="flex gap-3">
-                  <Icon className="w-5 h-5 text-brand-orange flex-shrink-0 mt-0.5" />
+                  <Icon className="w-5 h-5 text-accent-ink flex-shrink-0 mt-0.5" />
                   <span className="text-sm text-zinc-300">{perk}</span>
                 </li>
               );

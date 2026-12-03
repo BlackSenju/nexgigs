@@ -28,7 +28,7 @@ function Choice<T extends string>({ name, options, labels, value, onChange }: {
           key={option}
           className={cn(
             "flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm cursor-pointer transition-colors",
-            value === option ? "border-brand-orange bg-brand-orange/10 text-white" : "border-zinc-700 text-zinc-300 hover:border-zinc-500",
+            value === option ? "border-brand-orange bg-brand-orange/10 text-foreground" : "border-zinc-700 text-zinc-300 hover:border-zinc-500",
           )}
         >
           <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} className="accent-brand-orange" />
@@ -79,7 +79,7 @@ export function FoundersForm({ referralCode }: { referralCode?: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <h2 className="text-lg font-bold text-white">Claim your spot</h2>
+      <h2 className="text-lg font-bold text-foreground">Claim your spot</h2>
       <Input id="firstName" label="First name" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={50} required />
       <Input id="email" label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={320} required />
       <Input id="zipCode" label="Zip code" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{5}" value={zipCode} onChange={(e) => setZipCode(e.target.value.replace(/\D/g, "").slice(0, 5))} required />
@@ -117,7 +117,7 @@ export function FoundersForm({ referralCode }: { referralCode?: string }) {
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-brand-orange" />
         <span>
           Email me about the NexGigs launch in {LAUNCH_AREA_NAME}. I can stop these emails any time with the link at the bottom of each one.
-          See our <a href="/privacy" className="text-brand-orange underline">privacy policy</a>.
+          See our <a href="/privacy" className="text-accent-ink underline">privacy policy</a>.
         </span>
       </label>
 
@@ -150,7 +150,7 @@ function ThankYou({ joined, firstName }: { joined: FounderJoined; firstName: str
     return (
       <div className="text-center space-y-4">
         <CheckCircle className="w-10 h-10 text-green-400 mx-auto" />
-        <h2 className="text-xl font-black text-white">You&apos;re already on the list</h2>
+        <h2 className="text-xl font-black text-foreground">You&apos;re already on the list</h2>
         <p className="text-sm text-zinc-400">That email signed up before, so your spot is saved. Your welcome email has your place and your invite link.</p>
       </div>
     );
@@ -176,16 +176,16 @@ function ThankYou({ joined, firstName }: { joined: FounderJoined; firstName: str
   return (
     <div className="text-center space-y-4">
       <CheckCircle className="w-10 h-10 text-green-400 mx-auto" />
-      <h2 className="text-xl font-black text-white">{heading}</h2>
+      <h2 className="text-xl font-black text-foreground">{heading}</h2>
       <p className="text-sm text-zinc-400">{body}</p>
       {joined.device === "android" && joined.standing !== "waitlist_area" && (
         <p className="text-sm text-zinc-300 rounded-lg border border-brand-orange/30 bg-brand-orange/5 p-3">
-          You&apos;re on Android: <a href={PLAY_TESTER_GROUP_URL} target="_blank" rel="noopener noreferrer" className="text-brand-orange underline">join the NexGigs testers group</a> now
+          You&apos;re on Android: <a href={PLAY_TESTER_GROUP_URL} target="_blank" rel="noopener noreferrer" className="text-accent-ink underline">join the NexGigs testers group</a> now
           with your Google Play account. When the test opens, we&apos;ll email you the link to install the app.
         </p>
       )}
       <div className="pt-2 space-y-2">
-        <p className="text-sm text-white font-medium">Know a {LAUNCH_AREA_NAME} seller or gig worker? Send them your link:</p>
+        <p className="text-sm text-foreground font-medium">Know a {LAUNCH_AREA_NAME} seller or gig worker? Send them your link:</p>
         <p className="text-xs text-zinc-400 break-all">{link}</p>
         <div className="flex gap-2">
           <Button type="button" variant="outline" className="flex-1" onClick={copy}>

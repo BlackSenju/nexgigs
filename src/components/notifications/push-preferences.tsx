@@ -97,7 +97,7 @@ export function PushPreferences() {
   return (
     <section aria-labelledby="browser-alerts" className="mb-6 rounded-xl border border-line bg-card p-4 sm:p-5">
       <h2 id="browser-alerts" className="flex items-center gap-2 text-sm font-semibold">
-        <Bell aria-hidden="true" className="h-4 w-4 text-brand-accent" /> Browser alerts
+        <Bell aria-hidden="true" className="h-4 w-4 text-accent-ink" /> Browser alerts
       </h2>
       <p className="mt-2 text-sm leading-6 text-zinc-400">
         Get an alert on this device when someone applies to your gig, you&apos;re hired, or support replies.
@@ -107,7 +107,7 @@ export function PushPreferences() {
           {saving ? "Updating…" : state === "on" ? "Turn off browser alerts" : "Turn on browser alerts"}
         </Button>
       )}
-      {state === "guest" && <Link href="/login" className="mt-2 inline-block text-sm font-semibold text-brand-accent hover:underline">Sign in to manage alerts</Link>}
+      {state === "guest" && <Link href="/login" className="mt-2 inline-block text-sm font-semibold text-accent-ink hover:underline">Sign in to manage alerts</Link>}
       {state === "unsupported" && <p className="mt-2 text-sm text-zinc-300">Browser alerts are unavailable on this device.</p>}
       {state === "blocked" && <p className="mt-2 text-sm text-zinc-300">Allow notifications in your browser settings, then reload this page.</p>}
       {feedback && <p role="status" className="mt-3 text-sm text-zinc-300">{feedback}</p>}

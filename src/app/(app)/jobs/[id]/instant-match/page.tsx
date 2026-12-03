@@ -92,9 +92,9 @@ export default function InstantMatchPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center">
         <div className="w-16 h-16 rounded-full bg-brand-orange/10 border border-brand-orange/30 flex items-center justify-center mx-auto animate-pulse">
-          <Sparkles className="w-8 h-8 text-brand-orange" />
+          <Sparkles className="w-8 h-8 text-accent-ink" />
         </div>
-        <h2 className="mt-6 text-lg font-bold text-white">
+        <h2 className="mt-6 text-lg font-bold text-foreground">
           Finding the best giggers for you...
         </h2>
         <p className="mt-2 text-sm text-zinc-400">
@@ -112,7 +112,7 @@ export default function InstantMatchPage() {
         <div className="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center mx-auto">
           <Sparkles className="w-8 h-8 text-zinc-500" />
         </div>
-        <h2 className="mt-6 text-lg font-bold text-white">{error}</h2>
+        <h2 className="mt-6 text-lg font-bold text-foreground">{error}</h2>
         <p className="mt-2 text-sm text-zinc-400">
           Try posting in a different category or check back later as more
           giggers join.
@@ -133,7 +133,7 @@ export default function InstantMatchPage() {
         <div className="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center mx-auto">
           <Sparkles className="w-8 h-8 text-zinc-500" />
         </div>
-        <h2 className="mt-6 text-lg font-bold text-white">
+        <h2 className="mt-6 text-lg font-bold text-foreground">
           No matching giggers found yet
         </h2>
         <p className="mt-2 text-sm text-zinc-400">
@@ -154,19 +154,19 @@ export default function InstantMatchPage() {
       {/* Header */}
       <Link
         href={`/jobs/${id}`}
-        className="flex items-center gap-1 text-sm text-zinc-400 hover:text-white transition-colors mb-4"
+        className="flex items-center gap-1 text-sm text-zinc-400 hover:text-foreground transition-colors mb-4"
       >
         <ArrowLeft className="w-4 h-4" /> Back to job
       </Link>
 
       <div className="text-center mb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-orange/10 border border-brand-orange/30 mb-3">
-          <Sparkles className="w-4 h-4 text-brand-orange" />
-          <span className="text-sm font-medium text-brand-orange">
+          <Sparkles className="w-4 h-4 text-accent-ink" />
+          <span className="text-sm font-medium text-accent-ink">
             AI Instant Match
           </span>
         </div>
-        <h1 className="text-2xl font-bold text-white">
+        <h1 className="text-2xl font-bold text-foreground">
           Found Your Matches
         </h1>
         <p className="text-sm text-zinc-400 mt-1">
@@ -214,7 +214,7 @@ export default function InstantMatchPage() {
                   size="lg"
                 />
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-white truncate">
+                  <h3 className="font-bold text-foreground truncate">
                     {match.first_name} {match.last_initial}.
                   </h3>
                   <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-zinc-400">
@@ -223,7 +223,7 @@ export default function InstantMatchPage() {
                       {match.distanceBand ?? `${match.city}, ${match.state}`}
                     </span>
                     {match.average_rating > 0 && (
-                      <span className="flex items-center gap-0.5 text-brand-orange">
+                      <span className="flex items-center gap-0.5 text-accent-ink">
                         <Star className="w-3 h-3 fill-current" />
                         {match.average_rating.toFixed(1)}
                         {match.total_ratings > 0 && (
@@ -302,7 +302,7 @@ export default function InstantMatchPage() {
       <div className="mt-6 text-center space-y-3">
         <button
           onClick={loadMatches}
-          className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-foreground transition-colors"
         >
           <RefreshCw className="w-4 h-4" />
           Not what you&apos;re looking for? Refresh matches

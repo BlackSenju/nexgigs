@@ -44,7 +44,7 @@ export default async function DashboardStorefrontPage() {
     if (created.error || !created.storefront) {
       return (
         <div className="max-w-2xl mx-auto px-4 py-12 text-center">
-          <h1 className="text-xl font-bold text-white mb-2">
+          <h1 className="text-xl font-bold text-foreground mb-2">
             Couldn&apos;t set up your storefront
           </h1>
           <p className="text-zinc-400 text-sm">

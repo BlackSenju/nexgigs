@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
+import { currentTheme, THEME_EVENT, type Theme } from "@/lib/theme";
 
 /** One gig on the map. `area` is an approximate point, never an address. */
 export interface MapGig {
@@ -28,6 +29,11 @@ const DEFAULT_ZOOM = 11;
 // suggest a precision the data doesn't have.
 const MAX_ZOOM = 13;
 
+const MAP_STYLES: Record<Theme, string> = {
+  light: "mapbox://styles/mapbox/light-v11",
+  dark: "mapbox://styles/mapbox/dark-v11",
+};
+
 function element(tag: string, text: string, style: string) {
   const node = document.createElement(tag);
   node.textContent = text; // textContent, never innerHTML: titles are user-written
@@ -38,12 +44,12 @@ function element(tag: string, text: string, style: string) {
 /** The popup for a pin, built from DOM nodes so user text can't inject markup. */
 function popupContent(gig: MapGig) {
   const box = document.createElement("div");
-  box.style.cssText = "background:#1c1c1c;color:#fafafa;padding:12px;border-radius:10px;font-family:Inter,system-ui,sans-serif;";
+  box.style.cssText = "background:rgb(var(--surface-raised));color:rgb(var(--fg));padding:12px;border-radius:10px;font-family:Inter,system-ui,sans-serif;";
   box.append(
-    element("div", gig.category, "font-size:12px;color:#a8a8a8;font-weight:500;"),
+    element("div", gig.category, "font-size:12px;color:rgb(var(--fg-muted));font-weight:500;"),
     element("div", gig.title, "font-size:14px;font-weight:600;margin-top:2px;"),
     element("div", gig.pay, "font-size:16px;font-weight:700;margin-top:6px;"),
-    element("div", gig.place ? `Around ${gig.place}` : "Approximate area", "font-size:12px;color:#a8a8a8;margin-top:4px;"),
+    element("div", gig.place ? `Around ${gig.place}` : "Approximate area", "font-size:12px;color:rgb(var(--fg-muted));margin-top:4px;"),
   );
   return box;
 }
@@ -69,7 +75,7 @@ export function JobMap({ gigs, center = DEFAULT_CENTER, zoom = DEFAULT_ZOOM, onG
     try {
       map.current = new mapboxgl.Map({
         container: mapContainer.current,
-        style: "mapbox://styles/mapbox/dark-v11",
+        style: MAP_STYLES[currentTheme()],
         center,
         zoom,
         maxZoom: MAX_ZOOM,
@@ -91,7 +97,12 @@ export function JobMap({ gigs, center = DEFAULT_CENTER, zoom = DEFAULT_ZOOM, onG
       setFailed(true);
     });
 
+    // Follow the light/dark switch. Pins are DOM markers, so they survive.
+    const onTheme = () => map.current?.setStyle(MAP_STYLES[currentTheme()]);
+    window.addEventListener(THEME_EVENT, onTheme);
+
     return () => {
+      window.removeEventListener(THEME_EVENT, onTheme);
       map.current?.remove();
       map.current = null;
     };
@@ -109,7 +120,7 @@ export function JobMap({ gigs, center = DEFAULT_CENTER, zoom = DEFAULT_ZOOM, onG
       pin.style.cssText = [
         "padding:4px 10px", "border-radius:999px", "cursor:pointer", "white-space:nowrap",
         "font:600 12px Inter,system-ui,sans-serif", "box-shadow:0 2px 8px rgba(0,0,0,0.5)",
-        gig.urgent ? "background:#FF4D00;color:#0a0a0a;border:1px solid #FF4D00" : "background:#fafafa;color:#0a0a0a;border:1px solid #fafafa",
+        gig.urgent ? "background:#FF4D00;color:#0a0a0a;border:1px solid #FF4D00" : "background:rgb(var(--fg));color:rgb(var(--bg));border:1px solid rgb(var(--fg))",
       ].join(";");
       pin.addEventListener("click", () => onGigClick?.(gig.id));
 

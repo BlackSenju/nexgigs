@@ -69,7 +69,7 @@ export function HomeSearch({ gigCategories }: HomeSearchProps) {
             name="q"
             maxLength={100}
             placeholder={active.placeholder}
-            className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
+            className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
         </label>
         {mode === "shop" && (
@@ -81,7 +81,7 @@ export function HomeSearch({ gigCategories }: HomeSearchProps) {
               name="near"
               maxLength={80}
               placeholder="City or ZIP"
-              className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-hover"
+              className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             />
           </label>
         )}

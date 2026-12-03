@@ -71,7 +71,7 @@ export function FounderBadge({ userId, size = "sm", className }: FounderBadgePro
     <span
       title={`Founding member #${number} of the first 100 in Milwaukee`}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-brand-orange/10 text-brand-orange font-semibold whitespace-nowrap align-middle",
+        "inline-flex items-center gap-1 rounded-full bg-brand-orange/10 text-accent-ink font-semibold whitespace-nowrap align-middle",
         size === "sm" ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-xs",
         className,
       )}

@@ -67,13 +67,13 @@ export default function EarningsPage() {
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-white">Earnings</h1>
+          <h1 className="text-xl font-bold text-foreground">Earnings</h1>
           <p className="text-sm text-zinc-400">Track your income and download tax records</p>
         </div>
         <select
           value={year}
           onChange={(e) => setYear(Number(e.target.value))}
-          className="px-3 py-1.5 rounded-lg bg-card border border-line-strong text-white text-sm focus:outline-none focus:border-brand-orange"
+          className="px-3 py-1.5 rounded-lg bg-card border border-line-strong text-foreground text-sm focus:outline-none focus:border-brand-orange"
         >
           {[2026, 2025, 2024].map((y) => (
             <option key={y} value={y}>{y}</option>
@@ -85,26 +85,26 @@ export default function EarningsPage() {
       <div className="grid grid-cols-2 gap-3 mb-6">
         <div className="p-4 rounded-xl bg-card border border-line">
           <DollarSign className="w-5 h-5 text-green-400" />
-          <div className="mt-2 text-2xl font-bold text-white">
+          <div className="mt-2 text-2xl font-bold text-foreground">
             ${(data?.netEarnings ?? 0).toFixed(2)}
           </div>
           <div className="text-xs text-zinc-400">Net Earnings</div>
         </div>
         <div className="p-4 rounded-xl bg-card border border-line">
-          <TrendingUp className="w-5 h-5 text-brand-orange" />
-          <div className="mt-2 text-2xl font-bold text-white">
+          <TrendingUp className="w-5 h-5 text-accent-ink" />
+          <div className="mt-2 text-2xl font-bold text-foreground">
             ${(data?.totalEarned ?? 0).toFixed(2)}
           </div>
           <div className="text-xs text-zinc-400">Gross Earnings</div>
         </div>
         <div className="p-4 rounded-xl bg-card border border-line">
-          <Briefcase className="w-5 h-5 text-brand-orange" />
-          <div className="mt-2 text-2xl font-bold text-white">{data?.totalJobs ?? 0}</div>
+          <Briefcase className="w-5 h-5 text-accent-ink" />
+          <div className="mt-2 text-2xl font-bold text-foreground">{data?.totalJobs ?? 0}</div>
           <div className="text-xs text-zinc-400">Jobs Completed</div>
         </div>
         <div className="p-4 rounded-xl bg-card border border-line">
           <Receipt className="w-5 h-5 text-zinc-400" />
-          <div className="mt-2 text-2xl font-bold text-white">
+          <div className="mt-2 text-2xl font-bold text-foreground">
             ${(data?.totalFees ?? 0).toFixed(2)}
           </div>
           <div className="text-xs text-zinc-400">Platform Fees (deductible)</div>
@@ -124,7 +124,7 @@ export default function EarningsPage() {
 
       {/* Monthly breakdown */}
       <div className="p-4 rounded-xl bg-card border border-line mb-6">
-        <h2 className="text-sm font-bold text-white mb-3">Monthly Breakdown</h2>
+        <h2 className="text-sm font-bold text-foreground mb-3">Monthly Breakdown</h2>
         <div className="space-y-2">
           {(data?.monthlyBreakdown ?? []).map((m) => (
             <div key={m.month} className="flex items-center justify-between">
@@ -139,7 +139,7 @@ export default function EarningsPage() {
                   }}
                 />
               </div>
-              <span className={cn("text-xs font-medium w-16 text-right", m.earned > 0 ? "text-white" : "text-zinc-600")}>
+              <span className={cn("text-xs font-medium w-16 text-right", m.earned > 0 ? "text-foreground" : "text-zinc-600")}>
                 ${m.earned.toFixed(0)}
               </span>
               <span className="text-xs text-zinc-500 w-12 text-right">
@@ -153,12 +153,12 @@ export default function EarningsPage() {
       {/* Transaction history */}
       {(data?.transactions ?? []).length > 0 && (
         <div className="p-4 rounded-xl bg-card border border-line mb-6">
-          <h2 className="text-sm font-bold text-white mb-3">Transaction History</h2>
+          <h2 className="text-sm font-bold text-foreground mb-3">Transaction History</h2>
           <div className="space-y-2">
             {data?.transactions.map((t) => (
               <div key={t.id} className="flex items-center justify-between py-2 border-b border-line last:border-0">
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm text-white font-medium truncate">{String(t.jobTitle)}</div>
+                  <div className="text-sm text-foreground font-medium truncate">{String(t.jobTitle)}</div>
                   <div className="text-xs text-zinc-500">
                     {String(t.poster)} &middot; {String(t.category)} &middot; {new Date(String(t.date)).toLocaleDateString()}
                   </div>
@@ -185,8 +185,8 @@ export default function EarningsPage() {
 
       {/* Tax tips */}
       <div className="p-4 rounded-xl bg-card border border-line mb-4">
-        <h2 className="text-sm font-bold text-white mb-3">
-          <FileText className="w-4 h-4 inline mr-1 text-brand-orange" />
+        <h2 className="text-sm font-bold text-foreground mb-3">
+          <FileText className="w-4 h-4 inline mr-1 text-accent-ink" />
           Tax Tips for Giggers
         </h2>
         <div className="space-y-2 text-xs text-zinc-400 leading-relaxed">

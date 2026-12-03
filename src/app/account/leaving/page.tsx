@@ -35,15 +35,15 @@ export default async function LeavingPage() {
       <div className="border-b border-line">
         <div className="mx-auto max-w-2xl px-4 py-6">
           <Link href="/" className="text-xl font-bold">
-            <span className="text-brand-orange">Nex</span><span className="text-white">Gigs</span>
+            <span className="text-accent-ink">Nex</span><span className="text-foreground">Gigs</span>
           </Link>
         </div>
       </div>
       <main className="mx-auto max-w-lg px-4 py-12">
-        <h1 className="text-2xl font-bold text-white">Welcome back{profile.first_name ? `, ${profile.first_name}` : ""}</h1>
+        <h1 className="text-2xl font-bold text-foreground">Welcome back{profile.first_name ? `, ${profile.first_name}` : ""}</h1>
         <p className="mt-3 text-zinc-400">
           Your account is set to be deleted on{" "}
-          <strong className="text-white">{formatDeletionDate(profile.deletion_scheduled_for)}</strong>.
+          <strong className="text-foreground">{formatDeletionDate(profile.deletion_scheduled_for)}</strong>.
           Until then your profile, shop and gigs are hidden.
         </p>
         <p className="mt-3 text-zinc-400">
@@ -52,7 +52,7 @@ export default async function LeavingPage() {
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <KeepAccountButton />
           <form action={logout}>
-            <button type="submit" className="w-full rounded-lg border border-line-strong px-4 py-2.5 text-sm text-zinc-300 hover:text-white sm:w-auto">
+            <button type="submit" className="w-full rounded-lg border border-line-strong px-4 py-2.5 text-sm text-zinc-300 hover:text-foreground sm:w-auto">
               Carry on with deleting, and sign out
             </button>
           </form>

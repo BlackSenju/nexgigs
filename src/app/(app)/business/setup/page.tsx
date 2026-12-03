@@ -119,8 +119,8 @@ export default function BusinessSetupPage() {
       <BackButton fallbackHref="/business" />
 
       <div className="flex items-center gap-3 mb-1">
-        <Building2 className="w-6 h-6 text-brand-orange" />
-        <h1 className="text-xl font-bold text-white">Company Profile Setup</h1>
+        <Building2 className="w-6 h-6 text-accent-ink" />
+        <h1 className="text-xl font-bold text-foreground">Company Profile Setup</h1>
       </div>
       <p className="text-sm text-zinc-400 mb-6">
         Set up your business profile so giggers know who they are working with.
@@ -143,26 +143,26 @@ export default function BusinessSetupPage() {
         {/* Business Name */}
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-            Business Name <span className="text-brand-orange">*</span>
+            Business Name <span className="text-accent-ink">*</span>
           </label>
           <input
             type="text"
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
             placeholder="Your company name"
-            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-white placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-foreground placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors"
           />
         </div>
 
         {/* Business Type */}
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-            Business Type <span className="text-brand-orange">*</span>
+            Business Type <span className="text-accent-ink">*</span>
           </label>
           <select
             value={businessType}
             onChange={(e) => setBusinessType(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-white focus:outline-none focus:border-brand-orange transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-foreground focus:outline-none focus:border-brand-orange transition-colors"
           >
             <option value="" disabled>
               Select business type
@@ -186,7 +186,7 @@ export default function BusinessSetupPage() {
             placeholder="Tell giggers about your business..."
             rows={4}
             maxLength={500}
-            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-white placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors resize-none"
+            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-foreground placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors resize-none"
           />
           <p className="text-xs text-zinc-500 mt-1">{description.length}/500</p>
         </div>
@@ -202,7 +202,7 @@ export default function BusinessSetupPage() {
             value={website}
             onChange={(e) => setWebsite(e.target.value)}
             placeholder="https://yourcompany.com"
-            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-white placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors"
+            className="w-full px-3 py-2.5 rounded-lg bg-card border border-line-strong text-foreground placeholder-zinc-500 focus:outline-none focus:border-brand-orange transition-colors"
           />
         </div>
 

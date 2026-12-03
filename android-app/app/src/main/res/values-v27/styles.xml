@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 8.1+: off-white navigation bar with dark icons, to match the app. -->
+    <style name="Theme.NexGigs" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FAF8F5</item>
+        <item name="android:statusBarColor">#FF4D00</item>
+        <item name="android:navigationBarColor">#FAF8F5</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

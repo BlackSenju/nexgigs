@@ -8,7 +8,7 @@ import { dollarsToCents } from "@/lib/shop-quote";
 import { DELIVERY_RADIUS_CHOICES, US_STATES, type FulfillmentSettings, type PickupSpot } from "@/lib/shop-fulfillment";
 import { savePickupSpot, updateListingFulfillment } from "@/lib/actions/shop-fulfillment";
 
-const inputClass = "w-full rounded-lg border border-line-strong bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-brand-orange focus:outline-none";
+const inputClass = "w-full rounded-lg border border-line-strong bg-zinc-900 px-3 py-2 text-sm text-foreground placeholder:text-zinc-500 focus:border-brand-orange focus:outline-none";
 const centsToDollars = (cents: number) => (cents / 100).toFixed(2);
 
 function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint: string }) {
@@ -16,7 +16,7 @@ function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange
     <label className="flex cursor-pointer items-start gap-3">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 accent-brand-orange" />
       <span>
-        <span className="block text-sm font-medium text-white">{label}</span>
+        <span className="block text-sm font-medium text-foreground">{label}</span>
         <span className="block text-xs text-zinc-400">{hint}</span>
       </span>
     </label>

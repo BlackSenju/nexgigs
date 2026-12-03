@@ -46,8 +46,8 @@ export function FounderLinkPanel({ founders, onChanged }: { founders: AdminFound
 
   return (
     <section className="p-4 rounded-xl bg-card border border-zinc-800 space-y-3">
-      <h3 className="text-sm font-bold text-white flex items-center gap-2">
-        <BadgeCheck className="w-4 h-4 text-brand-orange" />
+      <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+        <BadgeCheck className="w-4 h-4 text-accent-ink" />
         Founder perks ({numbered.length - unlinked.length} of {numbered.length} linked)
       </h3>
       <p className="text-xs text-zinc-400">
@@ -60,7 +60,7 @@ export function FounderLinkPanel({ founders, onChanged }: { founders: AdminFound
           <select
             value={founderId}
             onChange={(e) => setFounderId(e.target.value)}
-            className="h-9 rounded-lg bg-zinc-900 border border-zinc-700 px-2 text-sm text-white"
+            className="h-9 rounded-lg bg-zinc-900 border border-zinc-700 px-2 text-sm text-foreground"
             aria-label="Founder to link"
           >
             <option value="">Pick a founder…</option>
@@ -73,7 +73,7 @@ export function FounderLinkPanel({ founders, onChanged }: { founders: AdminFound
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email they sign in with"
-            className="h-9 flex-1 min-w-[12rem] rounded-lg bg-zinc-900 border border-zinc-700 px-3 text-sm text-white"
+            className="h-9 flex-1 min-w-[12rem] rounded-lg bg-zinc-900 border border-zinc-700 px-3 text-sm text-foreground"
             aria-label="NexGigs sign-in email"
           />
           <Button size="sm" onClick={link} disabled={!founderId || !email.trim() || working !== null}>
@@ -87,8 +87,8 @@ export function FounderLinkPanel({ founders, onChanged }: { founders: AdminFound
         <ul className="divide-y divide-zinc-800 max-h-60 overflow-y-auto">
           {numbered.filter((f) => f.linkedUserId).map((f) => (
             <li key={f.id} className="py-2 flex items-center gap-3 text-sm">
-              <span className="text-brand-orange font-bold w-10">#{f.founderNumber}</span>
-              <span className="text-white">{f.firstName}</span>
+              <span className="text-accent-ink font-bold w-10">#{f.founderNumber}</span>
+              <span className="text-foreground">{f.firstName}</span>
               <span className="text-zinc-400">{f.perkPlan ? FOUNDER_PERK_PLAN_INFO[f.perkPlan].name : "No plan picked yet"}</span>
               <Button size="sm" variant="ghost" className="ml-auto" onClick={() => unlink(f)} disabled={working !== null}>
                 {working === f.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Unlink"}

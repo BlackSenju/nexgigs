@@ -168,12 +168,12 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Top bar */}
-      <header className="sticky top-0 z-30 border-b border-line bg-black/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-background/95 backdrop-blur">
         <div className="max-w-screen-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Sparkles className="w-5 h-5 text-brand-orange shrink-0" />
+            <Sparkles className="w-5 h-5 text-accent-ink shrink-0" />
             <h1 className="text-base font-bold truncate">Storefront editor</h1>
             <code className="hidden sm:inline-block text-xs text-zinc-400 bg-zinc-900 ring-1 ring-zinc-800 rounded px-2 py-1 truncate">
               /store/{storefront.slug}
@@ -186,7 +186,7 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
               <Link
                 href={`/store/${storefront.slug}`}
                 target="_blank"
-                className="hidden sm:inline-flex items-center gap-1 text-sm text-zinc-300 hover:text-white"
+                className="hidden sm:inline-flex items-center gap-1 text-sm text-zinc-300 hover:text-foreground"
               >
                 View live
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -200,7 +200,7 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
                 "rounded-full px-4 py-2 text-sm font-bold transition-colors disabled:opacity-60 " +
                 (isPublished
                   ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-200"
-                  : "bg-brand-orange hover:bg-brand-orange/90 text-white")
+                  : "bg-brand-orange hover:bg-brand-orange/90 text-accent-fg")
               }
             >
               {publishing ? (
@@ -274,8 +274,8 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
                     className={
                       "px-3 py-1 rounded-md transition-colors " +
                       (logoMode === "icon"
-                        ? "bg-zinc-800 text-white"
-                        : "text-zinc-400 hover:text-white")
+                        ? "bg-zinc-800 text-foreground"
+                        : "text-zinc-400 hover:text-foreground")
                     }
                   >
                     Icon
@@ -286,8 +286,8 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
                     className={
                       "px-3 py-1 rounded-md transition-colors " +
                       (logoMode === "image"
-                        ? "bg-zinc-800 text-white"
-                        : "text-zinc-400 hover:text-white")
+                        ? "bg-zinc-800 text-foreground"
+                        : "text-zinc-400 hover:text-foreground")
                     }
                   >
                     Upload
@@ -426,7 +426,7 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
 // ---------- presentational helpers ----------
 
 const inputCls =
-  "w-full rounded-lg bg-zinc-900 ring-1 ring-zinc-800 focus:ring-2 focus:ring-brand-orange/60 focus:outline-none px-3 py-2 text-sm text-white placeholder-zinc-600";
+  "w-full rounded-lg bg-zinc-900 ring-1 ring-zinc-800 focus:ring-2 focus:ring-brand-orange/60 focus:outline-none px-3 py-2 text-sm text-foreground placeholder-zinc-600";
 
 function Section({
   title,
@@ -440,7 +440,7 @@ function Section({
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-base font-bold text-white">{title}</h2>
+        <h2 className="text-base font-bold text-foreground">{title}</h2>
         {subtitle && (
           <p className="text-xs text-zinc-500 mt-0.5">{subtitle}</p>
         )}
@@ -491,7 +491,7 @@ function ColorPicker({
             className={
               "w-8 h-8 rounded-lg transition-transform hover:scale-110 " +
               (value.toLowerCase() === c.toLowerCase()
-                ? "ring-2 ring-offset-2 ring-offset-black ring-white"
+                ? "ring-2 ring-offset-2 ring-offset-background ring-foreground"
                 : "ring-1 ring-zinc-800")
             }
             style={{ backgroundColor: c }}
@@ -544,12 +544,12 @@ function IconPicker({
             className={
               "aspect-square rounded-lg flex items-center justify-center transition-colors " +
               (isSelected
-                ? "ring-2 ring-white"
+                ? "ring-2 ring-foreground"
                 : "ring-1 ring-zinc-800 hover:ring-zinc-700")
             }
             style={{
-              backgroundColor: isSelected ? brandColor : "rgb(24 24 27)",
-              color: isSelected ? pickContrast(brandColor) : "rgb(161 161 170)",
+              backgroundColor: isSelected ? brandColor : "rgb(var(--surface-raised))",
+              color: isSelected ? pickContrast(brandColor) : "rgb(var(--fg-muted))",
             }}
             aria-label={`Select ${name} icon`}
           >

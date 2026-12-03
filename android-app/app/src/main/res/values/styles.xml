@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.NexGigs" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0a0a0a</item>
+        <item name="android:windowBackground">#FAF8F5</item>
         <item name="android:statusBarColor">#FF4D00</item>
+        <!-- Stays dark below Android 8.1, which can't draw dark nav icons;
+             values-v27 switches it to off-white. -->
         <item name="android:navigationBarColor">#0a0a0a</item>
     </style>
 
     <style name="Theme.NexGigs.Splash" parent="Theme.NexGigs">
-        <item name="android:windowBackground">#0a0a0a</item>
+        <item name="android:windowBackground">#FAF8F5</item>
     </style>
 </resources>

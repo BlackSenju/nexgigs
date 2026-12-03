@@ -7,6 +7,7 @@ import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { BrandLink } from "@/components/layout/brand-link";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { getUnreadCount } from "@/lib/actions/notifications";
 import { createClient } from "@/lib/supabase/client";
 
@@ -62,6 +63,7 @@ export function Navbar() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <ThemeToggle />
           {user ? (
             <>
               <ButtonLink href="/jobs/post" variant="outline" size="sm" className="mr-1 px-2.5 sm:px-3" aria-label="Post a gig">

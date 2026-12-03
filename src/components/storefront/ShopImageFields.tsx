@@ -8,7 +8,7 @@ import { addShopPhoto, removeShopPhoto } from "@/lib/actions/profile-images";
 import { MAX_SHOP_PHOTOS } from "@/lib/profile-images";
 
 const BUTTON =
-  "inline-flex items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-1.5 text-sm text-white ring-1 ring-zinc-700 hover:bg-zinc-700 disabled:opacity-60";
+  "inline-flex items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-1.5 text-sm text-foreground ring-1 ring-zinc-700 hover:bg-zinc-700 disabled:opacity-60";
 
 interface FieldProps {
   url: string | null;
@@ -115,7 +115,7 @@ export function ShopGalleryField({ photos, onChange }: { photos: string[]; onCha
               type="button"
               onClick={add.choose}
               disabled={busy}
-              className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-700 text-xs text-zinc-400 hover:border-zinc-500 hover:text-white disabled:opacity-60"
+              className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-zinc-700 text-xs text-zinc-400 hover:border-zinc-500 hover:text-foreground disabled:opacity-60"
             >
               {add.busy
                 ? <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />

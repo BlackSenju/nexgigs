@@ -103,7 +103,7 @@ export function LocationPreferences() {
   return (
     <section aria-labelledby="nearby-alerts" className="mb-6 rounded-xl border border-line bg-card p-4 sm:p-5">
       <h2 id="nearby-alerts" className="flex items-center gap-2 text-sm font-semibold">
-        <MapPin aria-hidden="true" className="h-4 w-4 text-brand-accent" /> Nearby gig alerts
+        <MapPin aria-hidden="true" className="h-4 w-4 text-accent-ink" /> Nearby gig alerts
       </h2>
       <p className="mt-2 text-sm leading-6 text-zinc-400">
         {state === "on"

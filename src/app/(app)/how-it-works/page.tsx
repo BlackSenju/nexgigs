@@ -45,20 +45,20 @@ export default function HowItWorksPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-4">
       <BackButton fallbackHref="/dashboard" />
-      <h1 className="text-2xl font-bold text-white mb-1">How NexGigs Works</h1>
+      <h1 className="text-2xl font-bold text-foreground mb-1">How NexGigs Works</h1>
       <p className="text-sm text-zinc-400 mb-6">Everything you need to know to get started.</p>
 
       {/* For Giggers */}
       <div className="mb-8">
-        <h2 className="text-lg font-bold text-brand-orange mb-4">For Giggers (Earn Money)</h2>
+        <h2 className="text-lg font-bold text-accent-ink mb-4">For Giggers (Earn Money)</h2>
         <div className="space-y-3">
           {FOR_GIGGERS.map((item) => (
             <div key={item.step} className="flex gap-3 p-3 rounded-xl bg-card border border-line">
               <div className="w-10 h-10 rounded-full bg-brand-orange/10 flex items-center justify-center flex-shrink-0">
-                <span className="text-sm font-bold text-brand-orange">{item.step}</span>
+                <span className="text-sm font-bold text-accent-ink">{item.step}</span>
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">{item.title}</h3>
+                <h3 className="text-sm font-bold text-foreground">{item.title}</h3>
                 <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">{item.desc}</p>
               </div>
             </div>
@@ -69,15 +69,15 @@ export default function HowItWorksPage() {
 
       {/* For Posters */}
       <div className="mb-8">
-        <h2 className="text-lg font-bold text-brand-orange mb-4">For Posters (Hire Help)</h2>
+        <h2 className="text-lg font-bold text-accent-ink mb-4">For Posters (Hire Help)</h2>
         <div className="space-y-3">
           {FOR_POSTERS.map((item) => (
             <div key={item.step} className="flex gap-3 p-3 rounded-xl bg-card border border-line">
               <div className="w-10 h-10 rounded-full bg-brand-orange/10 flex items-center justify-center flex-shrink-0">
-                <span className="text-sm font-bold text-brand-orange">{item.step}</span>
+                <span className="text-sm font-bold text-accent-ink">{item.step}</span>
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">{item.title}</h3>
+                <h3 className="text-sm font-bold text-foreground">{item.title}</h3>
                 <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">{item.desc}</p>
               </div>
             </div>
@@ -88,13 +88,13 @@ export default function HowItWorksPage() {
 
       {/* Features Explained */}
       <div className="mb-8">
-        <h2 className="text-lg font-bold text-white mb-4">Features Explained</h2>
+        <h2 className="text-lg font-bold text-foreground mb-4">Features Explained</h2>
         <div className="space-y-2">
           {FEATURES_EXPLAINED.map((f) => (
             <div key={f.name} className="flex gap-3 p-3 rounded-xl bg-card border border-line">
-              <f.icon className="w-5 h-5 text-brand-orange flex-shrink-0 mt-0.5" />
+              <f.icon className="w-5 h-5 text-accent-ink flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-sm font-bold text-white">{f.name}</h3>
+                <h3 className="text-sm font-bold text-foreground">{f.name}</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">{f.desc}</p>
               </div>
             </div>
@@ -104,14 +104,14 @@ export default function HowItWorksPage() {
 
       {/* Safety */}
       <div className="mb-8 p-4 rounded-xl bg-card border border-line">
-        <h2 className="text-lg font-bold text-white mb-3">Staying Safe on NexGigs</h2>
+        <h2 className="text-lg font-bold text-foreground mb-3">Staying Safe on NexGigs</h2>
         <ul className="text-xs text-zinc-400 space-y-2 leading-relaxed">
-          <li><strong className="text-white">Always use in-app messaging</strong> until you are comfortable sharing contact info.</li>
-          <li><strong className="text-white">Use NexGigs for gig payments.</strong> Stripe processes card payments booked through the app.</li>
-          <li><strong className="text-white">Meet in public places</strong> for physical item exchanges or in-person services when possible.</li>
-          <li><strong className="text-white">Check ratings and reviews</strong> before hiring or accepting a gig.</li>
-          <li><strong className="text-white">Report suspicious activity</strong> — we review all reports within 24 hours.</li>
-          <li><strong className="text-white">Trust your instincts.</strong> If something feels off, it probably is. Leave and report.</li>
+          <li><strong className="text-foreground">Always use in-app messaging</strong> until you are comfortable sharing contact info.</li>
+          <li><strong className="text-foreground">Use NexGigs for gig payments.</strong> Stripe processes card payments booked through the app.</li>
+          <li><strong className="text-foreground">Meet in public places</strong> for physical item exchanges or in-person services when possible.</li>
+          <li><strong className="text-foreground">Check ratings and reviews</strong> before hiring or accepting a gig.</li>
+          <li><strong className="text-foreground">Report suspicious activity</strong> — we review all reports within 24 hours.</li>
+          <li><strong className="text-foreground">Trust your instincts.</strong> If something feels off, it probably is. Leave and report.</li>
         </ul>
       </div>
 

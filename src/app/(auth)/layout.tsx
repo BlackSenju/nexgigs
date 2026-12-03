@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLink } from "@/components/layout/brand-link";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const QUIET_LINK = "rounded text-sm font-medium text-fg-muted transition-colors hover:text-foreground";
 const CREDIT_LINK = "rounded underline underline-offset-2 hover:text-foreground";
@@ -10,9 +11,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <header className="border-b border-line">
         <div className="mx-auto flex h-16 max-w-page items-center justify-between px-4 sm:px-8">
           <BrandLink />
-          <Link href="/contact" className={QUIET_LINK}>
-            Get help
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link href="/contact" className={QUIET_LINK}>
+              Get help
+            </Link>
+          </div>
         </div>
       </header>
       <div className="mx-auto grid w-full max-w-page flex-1 lg:grid-cols-2">
