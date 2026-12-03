@@ -15,7 +15,7 @@ import { notifyAdmin } from "@/lib/admin-notify";
 import { sendEmail, welcomeEmail } from "@/lib/email";
 import { logAuditEvent } from "@/lib/audit";
 import { LOGIN_FAILURE_MESSAGES, loginFailureReason, signupFailureMessage } from "@/lib/login-errors";
-import { AFTER_SIGN_IN, safeNextPath } from "@/lib/route-access";
+import { AFTER_SIGN_IN, authCallbackUrl, safeNextPath } from "@/lib/route-access";
 import { headers } from "next/headers";
 import { clientAddress, withinLimits } from "@/lib/request-limits";
 import { describeError, safeError } from "@/lib/safe-error";
@@ -36,9 +36,17 @@ export async function signup(input: SignupInput) {
   }
 
   const supabase = createClient();
+  const requestHeaders = headers();
   const { data, error: signUpError } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
+    // The confirmation link comes back to this site, like Google sign-in does.
+    options: {
+      emailRedirectTo: authCallbackUrl(
+        requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"),
+        requestHeaders.get("x-forwarded-proto"),
+      ),
+    },
   });
 
   if (signUpError) {
@@ -141,6 +149,10 @@ export async function signup(input: SignupInput) {
       state: parsed.data.state,
     }).catch(() => null),
   ]);
+
+  // No session yet means the email has to be confirmed first. Say so on the
+  // sign-up page instead of sending them home signed out.
+  if (!data.session) return { checkEmail: true as const };
 
   redirect(AFTER_SIGN_IN);
 }

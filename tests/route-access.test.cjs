@@ -22,7 +22,26 @@ function load(relativePath, overrides = {}) {
   return exports;
 }
 
-const { isProtectedPath, isAuthPage, safeNextPath, mustOfferKeepAccount, LEAVING_PATH, AFTER_SIGN_IN } = load("src/lib/route-access.ts");
+const { isProtectedPath, isAuthPage, safeNextPath, mustOfferKeepAccount, LEAVING_PATH, AFTER_SIGN_IN, authCallbackUrl } = load("src/lib/route-access.ts");
+
+test("an email confirmation link comes back to the site it was asked from", () => {
+  assert.equal(authCallbackUrl("nexgigs.com", "https"), "https://nexgigs.com/auth/callback");
+  assert.equal(authCallbackUrl("nexgigs-abc123-team.vercel.app", null), "https://nexgigs-abc123-team.vercel.app/auth/callback");
+  assert.equal(authCallbackUrl("NexGigs.com", "http"), "https://nexgigs.com/auth/callback", "only local runs use http");
+  assert.equal(authCallbackUrl("localhost:3000", "http"), "http://localhost:3000/auth/callback");
+  for (const bad of [null, undefined, "", "evil.example/path", "a@evil.example", "nexgigs.com\\evil", "-bad.com", "host:999999", "x.com?y"]) {
+    assert.equal(authCallbackUrl(bad, "https"), undefined, String(bad));
+  }
+});
+
+test("sign-up asks for the confirmation link to return here, and says to check email when one is needed", () => {
+  const action = readFileSync(resolve(__dirname, "../src/lib/actions/auth.ts"), "utf8");
+  assert.match(action, /emailRedirectTo: authCallbackUrl\(/);
+  assert.match(action, /if \(!data\.session\) return \{ checkEmail: true as const \};\s*redirect\(AFTER_SIGN_IN\);/);
+  const page = readFileSync(resolve(__dirname, "../src/app/(auth)/signup/page.tsx"), "utf8");
+  assert.match(page, /"checkEmail" in result/);
+  assert.match(page, /Check your email/);
+});
 const root = (path) => resolve(__dirname, "..", path);
 
 test("Next.js runs the middleware: it sits next to the app, not at the repo root", () => {

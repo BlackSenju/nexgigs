@@ -47,6 +47,20 @@ export function isAuthPage(pathname: string): boolean {
 export const AFTER_SIGN_IN = "/";
 
 /**
+ * Where an email confirmation link should bring someone back to: the auth
+ * callback on the same site they signed up on (nexgigs.com, or a preview).
+ * Without it, Supabase uses the project's default address. Only a plain host
+ * name passes; anything else returns undefined, and Supabase also refuses
+ * addresses missing from its Redirect URLs list.
+ */
+export function authCallbackUrl(host: string | null | undefined, proto: string | null | undefined): string | undefined {
+  if (typeof host !== "string" || !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i.test(host)) return undefined;
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
+  const scheme = local && proto === "http" ? "http" : "https";
+  return `${scheme}://${host.toLowerCase()}/auth/callback`;
+}
+
+/**
  * Where to go after signing in: the `redirect` the sign-in link carried, if
  * it's a path on this site, otherwise the home page. Anything that could
  * leave the site (`https://…`, `//host`, backslashes) or loop back to the

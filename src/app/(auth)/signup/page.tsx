@@ -20,6 +20,8 @@ const LEGAL_LINK = "rounded text-foreground underline underline-offset-2 hover:t
 export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Set when the account exists but the email still needs confirming.
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const {
     register,
@@ -38,10 +40,30 @@ export default function SignupPage() {
     setError(null);
     // All new members get both gigger + poster access
     const result = await signup({ ...data, accountType: "gigger" });
+    if (result && "checkEmail" in result) {
+      setSentTo(data.email);
+      setLoading(false);
+      return;
+    }
     if (result?.error) {
       setError(result.error);
       setLoading(false);
     }
+  }
+
+  if (sentTo) {
+    return (
+      <div className="space-y-6">
+        <h1 className="auth-title">Check your email</h1>
+        <Notice tone="success" title="One more step">
+          We sent a link to {sentTo}. Open it to confirm your email and finish signing up.
+        </Notice>
+        <p className="text-sm leading-6 text-fg-muted">
+          Nothing there? Check your spam folder. Already confirmed?{" "}
+          <Link href="/login" className={TEXT_LINK}>Sign in</Link>
+        </p>
+      </div>
+    );
   }
 
   return (
