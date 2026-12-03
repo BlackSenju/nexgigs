@@ -102,3 +102,13 @@ test("refunds reverse the seller's share and return the NexGigs fee, once per re
   assert.match(source, /auth\.getUser\(\)[\s\S]*nexgigs_shop_order_refund_request/);
   assert.match(source, /p_actor: "seller"/);
 });
+
+test("a refund retry can't change the amount, and an unsaved result isn't reported as done", () => {
+  const source = readFileSync(resolve(__dirname, "../src/lib/actions/shop-orders.ts"), "utf8");
+  // The same key replays the first request: a changed amount is refused, not quietly swapped.
+  assert.match(source, /!cancel && amountCents !== null && request\.amount_cents !== amountCents/);
+  assert.match(source, /refund is already in progress/);
+  // Stripe accepted but the order wasn't updated: retry once, then ask the seller to tap again.
+  assert.match(source, /if \(resultError\) \(\{ data: resultData, error: resultError \} = await recordResult\(\)\);/);
+  assert.match(source, /if \(resultError && outcome !== "failed"\) \{[\s\S]*?return \{ ok: false/);
+});

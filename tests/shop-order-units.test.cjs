@@ -254,6 +254,14 @@ test("a refund for a payment the ledger hasn't recorded yet is resent; other pay
   assert.equal(await applyShopStripeEvent(refund, partial.deps), "handled");
   assert.deepEqual(partial.calls.notify.map((n) => n.title), ["Partial refund issued", "Order partly refunded"]);
 
+  // A second partial refund keeps the same label but is new money back.
+  const second = deps([applied("partially_refunded", "partially_refunded")]);
+  assert.equal(await applyShopStripeEvent(refund, second.deps), "handled");
+  assert.deepEqual(second.calls.notify.map((n) => n.title), ["Partial refund issued", "Order partly refunded"]);
+  const same = deps([applied("paid", "paid")]);
+  await applyShopStripeEvent(refund, same.deps);
+  assert.deepEqual(same.calls.notify, [], "no change, no notification");
+
   const sessionEvent = deps([{ outcome: "unknown_order" }]);
   assert.equal(await applyShopStripeEvent(paidEvent, sessionEvent.deps), "handled");
   assert.deepEqual(sessionEvent.calls.lookups, [], "sessions carry their order ID, so no lookup");

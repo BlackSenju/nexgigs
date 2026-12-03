@@ -165,7 +165,11 @@ function sectionFor(toStatus: string, role: "buyer" | "seller"): OrderSection | 
 }
 
 async function notifyParties(deps: ShopEventDeps, result: ApplyResult) {
-  const toStatus = result.to_status && result.to_status !== result.from_status ? result.to_status : undefined;
+  // A status change always tells both sides. So does a second partial refund:
+  // the label stays "partially_refunded", but the ledger only answers
+  // "applied" when the refunded total went up, so this is new money back.
+  const changed = result.to_status !== result.from_status || result.to_status === "partially_refunded";
+  const toStatus = result.to_status && changed ? result.to_status : undefined;
   const messages = toStatus ? MESSAGES[toStatus] : undefined;
   if (!toStatus || !messages || !result.order_id) return;
   const title = (await deps.orderTitle(result.order_id)) ?? "your order";

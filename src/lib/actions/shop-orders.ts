@@ -141,6 +141,15 @@ export async function refundOrder(input: RefundInput): Promise<Result> {
   if (request.status === "succeeded") return { ok: true, message: "This refund was already sent." };
   if (request.status === "failed") return { ok: false, error: "Stripe declined this refund. Start a new one, or contact support." };
   if (!request.payment_intent_id) return { ok: false, error: "This payment can't be refunded from here. Contact support." };
+  // The same key always replays the first request, whose amount Stripe has
+  // already seen. If the seller changed the amount before retrying, say so
+  // rather than quietly sending the old one.
+  if (!cancel && amountCents !== null && request.amount_cents !== amountCents) {
+    return {
+      ok: false,
+      error: `A ${formatCents(request.amount_cents)} refund is already in progress. Set the amount back to ${formatCents(request.amount_cents)} to finish it, or reload the page to start a new one.`,
+    };
+  }
 
   let stripeRefund: { id: string; status: string | null };
   try {
@@ -168,16 +177,24 @@ export async function refundOrder(input: RefundInput): Promise<Result> {
   }
 
   const outcome = refundOutcome(stripeRefund.status);
-  const { data: resultData, error: resultError } = await admin.rpc("nexgigs_shop_order_refund_result", {
-    p_refund_id: request.refund_id,
+  const refundId = request.refund_id;
+  const recordResult = () => admin.rpc("nexgigs_shop_order_refund_result", {
+    p_refund_id: refundId,
     p_status: outcome,
     p_stripe_refund_id: outcome === "succeeded" ? stripeRefund.id : null,
     p_failure_reason: outcome === "failed" ? `stripe_status_${stripeRefund.status ?? "unknown"}` : null,
   });
-  if (resultError) {
-    // Stripe has the refund; the ledger catches up from charge.refunded.
+  // One quick retry: recording the result is safe to repeat.
+  let { data: resultData, error: resultError } = await recordResult();
+  if (resultError) ({ data: resultData, error: resultError } = await recordResult());
+  if (resultError && outcome !== "failed") {
+    // Stripe has the refund but the order doesn't show it yet. Keep the form's
+    // key: tapping again replays the same Stripe refund (no second refund)
+    // and records it. charge.refunded catches the ledger up meanwhile.
     safeError("shop-orders.refund-result", resultError);
+    return { ok: false, error: "Stripe accepted the refund, but we couldn't save it on the order yet. Tap Refund again to finish. The buyer won't be refunded twice." };
   }
+  if (resultError) safeError("shop-orders.refund-result", resultError);
   if (outcome === "failed") {
     return { ok: false, error: "Stripe declined this refund. Contact NexGigs support and we'll sort it out." };
   }
