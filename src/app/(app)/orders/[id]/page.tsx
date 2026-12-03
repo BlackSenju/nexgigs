@@ -57,7 +57,7 @@ interface OrderRow {
   refunded_cents: number;
   created_at: string;
   paid_at: string | null;
-  lines: { id: string; item_id: string | null; title: string; tier: string | null; quantity: number; line_total_cents: number }[];
+  lines: { id: string; item_id: string | null; title: string; tier: string | null; size_label: string | null; quantity: number; line_total_cents: number }[];
   buyer: Person | null;
   seller: Person | null;
   address: (AddressLike & { recipient_name: string }) | null;
@@ -92,7 +92,7 @@ export default async function OrderPage({ params, searchParams }: {
     .select(`
       id, buyer_id, seller_id, payment_status, fulfillment_status, fulfilled_at, dispute_status, needs_review, checkout_expires_at, fulfillment_method,
       subtotal_cents, shipping_cents, delivery_cents, total_cents, platform_fee_cents, refunded_cents, created_at, paid_at,
-      lines:nexgigs_shop_order_lines(id, item_id, title, tier, quantity, line_total_cents),
+      lines:nexgigs_shop_order_lines(id, item_id, title, tier, size_label, quantity, line_total_cents),
       address:nexgigs_shop_order_addresses(recipient_name, line1, line2, city, state, postal_code),
       refunds:nexgigs_shop_order_refunds(id, amount_cents, reason, status, cancels_order, created_at),
       review:nexgigs_shop_order_reviews(rating, comment),
@@ -208,7 +208,8 @@ export default async function OrderPage({ params, searchParams }: {
                   <span className="break-words font-medium">{line.title}</span>
                 )}
                 <p className="mt-0.5 text-fg-muted">
-                  {[line.tier && `${line.tier[0].toUpperCase()}${line.tier.slice(1)} package`, `Qty ${line.quantity}`]
+                  {[line.tier && `${line.tier[0].toUpperCase()}${line.tier.slice(1)} package`,
+                    line.size_label && `Size ${line.size_label}`, `Qty ${line.quantity}`]
                     .filter(Boolean).join(" · ")}
                 </p>
               </div>

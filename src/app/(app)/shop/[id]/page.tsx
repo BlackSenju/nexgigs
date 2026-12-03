@@ -24,10 +24,12 @@ import { METHOD_LABELS, addressSchema, maxQuantity, offeredMethods } from "@/lib
 import { tidyPlace } from "@/lib/shop-card";
 import { formatCents } from "@/lib/shop-order-status";
 import { MAX_PRODUCT_QUANTITY, dollarsToCents } from "@/lib/shop-quote";
+import { parseSizeOptions, sizeStock, sizeSummary } from "@/lib/shop-sizes";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { EMPTY_ADDRESS, FulfillmentPicker, type ProductChoice } from "./fulfillment-picker";
 import { Gallery } from "./gallery";
+import { SizePicker } from "./size-picker";
 
 type Tier = "basic" | "standard" | "premium";
 
@@ -52,6 +54,8 @@ type ShopItem = {
   shipping_enabled: boolean | null;
   shipping_fee_cents: number | null;
   stock_quantity: number | null;
+  /** Sizes and their stock, as stored; read with parseSizeOptions. */
+  size_options: unknown;
   session_duration_minutes: number | null;
   session_format: string | null;
   group_max_size: number | null;
@@ -130,6 +134,7 @@ function ShopItemPageInner() {
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
   const [productChoice, setProductChoice] = useState<ProductChoice>({ method: null, quantity: 1, address: EMPTY_ADDRESS });
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -173,12 +178,21 @@ function ShopItemPageInner() {
         spotSaved = spotError ? true : Boolean(has);
       }
 
-      // Low stock may include abandoned holds; release them before showing it.
+      // Low stock, of the listing or of one size, may include abandoned
+      // holds; release them before showing it.
       let loaded = data;
-      if (data?.listing_type === "product" && typeof data.stock_quantity === "number"
-          && data.stock_quantity < MAX_PRODUCT_QUANTITY) {
+      const loadedSizes = data?.listing_type === "product" ? parseSizeOptions(data.size_options) : null;
+      const lowStock = typeof data?.stock_quantity === "number" && (data.stock_quantity < MAX_PRODUCT_QUANTITY
+        || Boolean(loadedSizes?.some((size) => size.stock !== null && size.stock < MAX_PRODUCT_QUANTITY)));
+      if (data?.listing_type === "product" && lowStock) {
         const { data: stock, error: stockError } = await supabase.rpc("nexgigs_shop_release_stale_holds", { p_item_id: data.id });
-        if (!stockError && typeof stock === "number") loaded = { ...data, stock_quantity: stock };
+        if (!stockError && typeof stock === "number") {
+          loaded = { ...data, stock_quantity: stock };
+          if (loadedSizes) {
+            const { data: fresh } = await supabase.from("nexgigs_shop_items").select("size_options").eq("id", data.id).maybeSingle();
+            if (fresh) loaded = { ...loaded, size_options: fresh.size_options };
+          }
+        }
       }
 
       // Real reviews of the seller only; a seller with none shows no stars.
@@ -283,8 +297,13 @@ function ShopItemPageInner() {
   const isProduct = item.listing_type === "product";
   const isBooking = item.listing_type === "service" || item.listing_type === "experience";
   const offers = offeredMethods(item, pickupSpotSaved);
-  const quantityLimit = maxQuantity(item);
-  const soldOut = isProduct && quantityLimit === 0;
+  const sizes = isProduct ? parseSizeOptions(item.size_options) : null;
+  // A picked size limits the quantity to its own stock.
+  const size = sizes?.some((s) => s.label === selectedSize) ? selectedSize : null;
+  const quantityLimit = size
+    ? Math.min(MAX_PRODUCT_QUANTITY, sizeStock(sizes, size) ?? MAX_PRODUCT_QUANTITY)
+    : maxQuantity(item);
+  const soldOut = isProduct && maxQuantity(item) === 0;
   const checkoutSupported = ["digital", "service", "experience"].includes(item.listing_type)
     || (isProduct && offers.length > 0 && !soldOut);
   // A single option needs no choosing.
@@ -311,6 +330,10 @@ function ShopItemPageInner() {
     setBuyError(null);
     let product = {};
     if (isProduct) {
+      if (sizes && !size) {
+        setBuyError("Choose a size.");
+        return;
+      }
       if (!chosenMethod) {
         setBuyError("Choose pickup, delivery or shipping.");
         return;
@@ -321,7 +344,7 @@ function ShopItemPageInner() {
         setBuyError("Enter a full US address, with a 5-digit ZIP code.");
         return;
       }
-      product = { fulfillmentMethod: chosenMethod, quantity, address: address?.data ?? null };
+      product = { fulfillmentMethod: chosenMethod, quantity, address: address?.data ?? null, ...(size ? { size } : {}) };
     }
     setBuying(true);
     const attemptKey = JSON.stringify({ tier: selectedTier, ...product });
@@ -355,6 +378,7 @@ function ShopItemPageInner() {
   const details: [string, string][] = [
     ["Category", item.category],
     ...(isProduct && item.condition ? [["Condition", words(item.condition)] as [string, string]] : []),
+    ...(sizes ? [["Sizes", sizeSummary(sizes)] as [string, string]] : []),
     ...(item.session_duration_minutes ? [["Length", `${item.session_duration_minutes} minutes`] as [string, string]] : []),
     ...(item.session_format ? [["Format", words(item.session_format)] as [string, string]] : []),
     ...(item.group_max_size ? [["Group size", `Up to ${item.group_max_size} people`] as [string, string]] : []),
@@ -445,6 +469,9 @@ function ShopItemPageInner() {
 
           {!isOwner ? (
             <>
+              {checkoutSupported && sizes && (
+                <SizePicker sizes={sizes} selected={size} onSelect={setSelectedSize} />
+              )}
               {checkoutSupported && isProduct && (
                 <FulfillmentPicker
                   offers={offers}

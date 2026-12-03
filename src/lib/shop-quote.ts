@@ -26,6 +26,8 @@ export interface QuotableListing {
 export interface BuyerChoice {
   fulfillmentMethod?: FulfillmentMethod | null;
   quantity?: number | null;
+  /** The size picked, for a product listed in sizes. The database checks it. */
+  size?: string | null;
 }
 
 export interface OrderLine {
@@ -35,6 +37,8 @@ export interface OrderLine {
   tier: PackageTier | null;
   unit_price_cents: number;
   quantity: number;
+  /** Only present when a size was picked. */
+  size?: string;
 }
 
 export type QuoteResult =
@@ -43,6 +47,8 @@ export type QuoteResult =
 
 const TITLE_LIMIT = 200;
 const MAX_UNIT_CENTS = 99_999_999;
+// Same limit as the sizes a seller can name (src/lib/shop-sizes.ts).
+const MAX_SIZE_LABEL = 12;
 
 // Non-product listings have one way to be delivered and are bought singly.
 const METHOD_BY_TYPE: Record<string, FulfillmentMethod> = {
@@ -103,6 +109,11 @@ export function quoteListing(listing: QuotableListing, tier: PackageTier | null,
     };
   }
 
+  const size = choice.size?.trim() || null;
+  if (size && (listing.listing_type !== "product" || size.length > MAX_SIZE_LABEL)) {
+    return { ok: false, status: 400, error: "That size isn't offered for this listing" };
+  }
+
   const title = listing.title.trim().slice(0, TITLE_LIMIT) || "Shop listing";
   return {
     ok: true,
@@ -114,12 +125,19 @@ export function quoteListing(listing: QuotableListing, tier: PackageTier | null,
       tier,
       unit_price_cents: unitPriceCents,
       quantity: chosen.quantity,
+      ...(size ? { size } : {}),
     },
   };
 }
 
-/** The name shown on the Stripe receipt, e.g. "Woodworking lesson (Basic)". */
-export function lineLabel(line: Pick<OrderLine, "title" | "tier">): string {
-  if (!line.tier) return line.title;
-  return `${line.title} (${line.tier[0].toUpperCase()}${line.tier.slice(1)})`;
+/**
+ * The name shown on the Stripe receipt, e.g. "Woodworking lesson (Basic)" or
+ * "Heart on Fire hoodie (Size M)".
+ */
+export function lineLabel(line: Pick<OrderLine, "title" | "tier"> & { size?: string | null }): string {
+  const extras = [
+    line.tier && `${line.tier[0].toUpperCase()}${line.tier.slice(1)}`,
+    line.size && `Size ${line.size}`,
+  ].filter(Boolean);
+  return extras.length ? `${line.title} (${extras.join(", ")})` : line.title;
 }

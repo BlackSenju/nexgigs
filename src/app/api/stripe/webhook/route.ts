@@ -24,8 +24,9 @@ function shopEventDeps(supabase: ReturnType<typeof createAdminClient>): ShopEven
     retrievePaymentIntentMetadata: async (id) => (await stripe.paymentIntents.retrieve(id)).metadata ?? null,
     orderTitle: async (orderId) => {
       const { data } = await supabase.from("nexgigs_shop_order_lines")
-        .select("title").eq("order_id", orderId).limit(1).maybeSingle();
-      return data?.title ?? null;
+        .select("title, size_label").eq("order_id", orderId).limit(1).maybeSingle();
+      // The size tells the seller which one to pack.
+      return data?.title ? (data.size_label ? `${data.title} (Size ${data.size_label})` : data.title) : null;
     },
     notify: sendNotification,
     alert: (message) => notifyDiscord("security_alert", { message, user: "system" }),

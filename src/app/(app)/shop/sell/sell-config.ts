@@ -1,5 +1,6 @@
 // Options, copy and the form shape for the create-a-listing wizard.
 import { BookOpen, Calendar, FileText, Package, Repeat, type LucideIcon } from "lucide-react";
+import type { SizeRow } from "@/lib/shop-sizes";
 
 export interface Option {
   value: string;
@@ -144,6 +145,9 @@ export const INITIAL_FORM = {
   // Physical product stock
   quantityAvailable: "",
   madeToOrder: false,
+  // Products in sizes, each with its own stock
+  hasSizes: false,
+  sizes: [] as SizeRow[],
 };
 
 export type SellForm = typeof INITIAL_FORM;

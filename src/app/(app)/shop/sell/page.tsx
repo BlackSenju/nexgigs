@@ -6,6 +6,7 @@ import { PageContainer } from "@/components/ui/page-header";
 import { createShopListing, getShopFeeBps } from "@/lib/actions/shop";
 import { uploadShopImage } from "@/lib/actions/uploads";
 import { createClient } from "@/lib/supabase/client";
+import { toSizeOptions } from "@/lib/shop-sizes";
 import { DetailsStep } from "./details-step";
 import { StepBackButton, StepHeader } from "./form-parts";
 import { ListedConfirmation } from "./listed-confirmation";
@@ -158,8 +159,14 @@ export default function SellPage() {
   }
 
   async function handleSubmit() {
-    setSubmitting(true);
     setError(null);
+    // Checked when leaving the details step too; this catches an edit since.
+    const sizes = form.listingType === "product" && form.hasSizes ? toSizeOptions(form.sizes, form.madeToOrder) : null;
+    if (sizes && !sizes.ok) {
+      setError(sizes.error);
+      return;
+    }
+    setSubmitting(true);
 
     // Upload images first
     const imageUrls: string[] = [];
@@ -198,6 +205,7 @@ export default function SellPage() {
       deliveryFee: form.deliveryFee || "0",
       // Blank or made to order: stock isn't tracked.
       stockQuantity: form.madeToOrder || form.quantityAvailable.trim() === "" ? null : Number(form.quantityAvailable),
+      sizes: sizes?.ok ? sizes.sizes : null,
       sessionDuration: form.sessionDuration ? Number(form.sessionDuration) : undefined,
       sessionFormat: form.sessionFormat,
       groupMaxSize: form.groupMaxSize ? Number(form.groupMaxSize) : undefined,

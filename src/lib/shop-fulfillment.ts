@@ -89,6 +89,8 @@ export const CHECKOUT_ERRORS: Record<string, { status: 400 | 404 | 409; message:
   method_unavailable: { status: 409, message: "The seller doesn't offer that option for this listing" },
   invalid_quantity: { status: 400, message: `Choose a quantity from 1 to ${MAX_PRODUCT_QUANTITY}` },
   out_of_stock: { status: 409, message: "There isn't enough stock left for that quantity" },
+  size_required: { status: 400, message: "Choose a size" },
+  size_unavailable: { status: 409, message: "That size isn't available any more. Refresh the page to see the sizes." },
   address_required: { status: 400, message: "Enter the address it should go to" },
   invalid_address: { status: 400, message: "Check the address. Delivery and shipping are for US addresses only." },
   pickup_spot_missing: { status: 409, message: "The seller hasn't set up a pickup spot yet. Message them, or choose another option." },

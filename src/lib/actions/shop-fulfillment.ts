@@ -9,6 +9,8 @@ import {
   PICKUP_SPOT_MESSAGES, fulfillmentSettingsSchema, pickupSpotSchema, toListingColumns,
   type FulfillmentSettings, type PickupSpot,
 } from "@/lib/shop-fulfillment";
+import { sizeOptionsSchema, type SizeOption } from "@/lib/shop-sizes";
+import { asJson } from "@/lib/supabase/types";
 
 type Result = { ok: true } | { ok: false; error: string; field?: string };
 
@@ -64,6 +66,52 @@ export async function updateListingFulfillment(
     localDelivery: parsed.data.localDeliveryEnabled,
     shipping: parsed.data.shippingEnabled,
     stockTracked: parsed.data.stockQuantity !== null,
+  }).catch(() => {});
+  return { ok: true };
+}
+
+/**
+ * Replaces a listing's sizes and their stock, or removes sizes (null), which
+ * keeps their total as the listing's stock. expected is the list the form
+ * loaded: a checkout meanwhile changes it, and the save is refused rather
+ * than undoing that sale.
+ */
+export async function updateListingSizes(
+  itemId: string, expected: SizeOption[] | null, sizes: SizeOption[] | null,
+): Promise<Result> {
+  if (typeof itemId !== "string" || !UUID.test(itemId)) return { ok: false, error: "Listing not found" };
+  const parsedExpected = expected === null ? null : sizeOptionsSchema.safeParse(expected);
+  if (parsedExpected && !parsedExpected.success) return { ok: false, error: "Reload the page and try again" };
+  const parsed = sizes === null ? null : sizeOptionsSchema.safeParse(sizes);
+  if (parsed && !parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the sizes", field: "sizes" };
+  }
+
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Sign in to change this listing" };
+
+  // jsonb equality: the same sizes and stock in the same order, whatever the key order.
+  const { data: saved, error } = await supabase.rpc("nexgigs_shop_item_set_sizes", {
+    p_item_id: itemId,
+    p_expected: parsedExpected ? asJson(parsedExpected.data) : null,
+    p_sizes: parsed ? asJson(parsed.data) : null,
+  });
+  if (error) {
+    console.error("Listing sizes not saved", itemId, error.code);
+    return { ok: false, error: "Could not save the sizes. Try again." };
+  }
+  if (!saved) {
+    return {
+      ok: false,
+      error: "Someone bought this while you were editing, so stock changed. Reload to see it, then save again.",
+      field: "sizes",
+    };
+  }
+
+  await logAuditEvent(user.id, "shop.sizes_updated", "shop_item", itemId, {
+    sizes: parsed ? parsed.data.length : 0,
+    stockTracked: Boolean(parsed?.data.every((size) => size.stock !== null)),
   }).catch(() => {});
   return { ok: true };
 }

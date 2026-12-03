@@ -50,8 +50,9 @@ interface ActionJson {
 async function orderTitle(orderId: string): Promise<string> {
   const admin = createAdminClient();
   const { data } = await admin.from("nexgigs_shop_order_lines")
-    .select("title").eq("order_id", orderId).order("id").limit(1).maybeSingle();
-  return data?.title ?? "your order";
+    .select("title, size_label").eq("order_id", orderId).order("id").limit(1).maybeSingle();
+  if (!data?.title) return "your order";
+  return data.size_label ? `${data.title} (Size ${data.size_label})` : data.title;
 }
 
 async function tellBuyer(
