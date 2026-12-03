@@ -10,6 +10,7 @@ import {
   getMessages,
   sendMessage,
 } from "@/lib/actions/messages";
+import { withMessage } from "@/lib/messages-thread";
 
 interface Conversation {
   id: string;
@@ -30,7 +31,7 @@ interface Message {
 export default function MessagesPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConvo, setSelectedConvo] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<readonly Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [sendingMsg, setSendingMsg] = useState(false);
@@ -96,11 +97,7 @@ export default function MessagesPage() {
           filter: `conversation_id=eq.${selectedConvo}`,
         },
         (payload) => {
-          const newMsg = payload.new as Message;
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
-            return [...prev, newMsg];
-          });
+          setMessages((prev) => withMessage(prev, payload.new as Message));
         }
       )
       .subscribe();
@@ -188,6 +185,8 @@ export default function MessagesPage() {
 
     const result = await sendMessage(selectedConvo, newMessage);
     if (!result.error) {
+      // Shown straight away; Realtime may send the same row again, or not at all.
+      if (result.message) setMessages((prev) => withMessage(prev, result.message as Message));
       setNewMessage("");
     }
     setSendingMsg(false);
