@@ -22,7 +22,7 @@ function load(relativePath, overrides = {}) {
   return exports;
 }
 
-const { isProtectedPath, isAuthPage, safeNextPath, mustOfferKeepAccount, LEAVING_PATH, AFTER_SIGN_IN, authCallbackUrl } = load("src/lib/route-access.ts");
+const { isProtectedPath, isAuthPage, safeNextPath, mustOfferKeepAccount, LEAVING_PATH, AFTER_SIGN_IN, authCallbackUrl, afterAuthCallback, CONFIRMED_SIGN_IN_PATH } = load("src/lib/route-access.ts");
 
 test("an email confirmation link comes back to the site it was asked from", () => {
   assert.equal(authCallbackUrl("nexgigs.com", "https"), "https://nexgigs.com/auth/callback");
@@ -242,4 +242,29 @@ test("sign-up, the email and Google return page, and the Android app all open th
   for (const page of ["src/app/(app)/page.tsx", "src/app/(app)/dashboard/page.tsx"]) {
     assert.match(readFileSync(root(page), "utf8"), /await ensureProfileExists[<(]/, page);
   }
+});
+
+// A confirmation link only signs someone in if it's opened in the same
+// browser within about 5 minutes (Supabase's PKCE flow state). Later, or on
+// another device, the email is confirmed but there's no session: say so on
+// the sign-in page instead of dropping them home signed out (Dec 3 test).
+test("a link that confirmed the email but couldn't sign in goes to sign-in with a note", () => {
+  assert.equal(afterAuthCallback(true, true), AFTER_SIGN_IN);
+  assert.equal(afterAuthCallback(true, false), CONFIRMED_SIGN_IN_PATH);
+  assert.equal(afterAuthCallback(false, true), AFTER_SIGN_IN);
+  assert.equal(afterAuthCallback(false, false), AFTER_SIGN_IN, "no code in the link: nothing failed, just go home");
+  assert.equal(CONFIRMED_SIGN_IN_PATH, "/login?confirmed=1");
+  assert.equal(isAuthPage(CONFIRMED_SIGN_IN_PATH.split("?")[0]), true);
+});
+
+test("the return page checks for a session before choosing where to go", () => {
+  const page = readFileSync(resolve(__dirname, "../src/app/auth/callback/page.tsx"), "utf8");
+  assert.match(page, /supabase\.auth\.getSession\(\)/);
+  assert.match(page, /go\(afterAuthCallback\(Boolean\(code\), signedIn\)\)/);
+});
+
+test("the sign-in page says the email is confirmed when sent there by the link", () => {
+  const page = readFileSync(resolve(__dirname, "../src/app/(auth)/login/page.tsx"), "utf8");
+  assert.match(page, /get\("confirmed"\) === "1"/);
+  assert.match(page, /Your email is confirmed\. Sign in below to finish setting up your account\./);
 });

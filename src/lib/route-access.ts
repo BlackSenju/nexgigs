@@ -47,6 +47,19 @@ export function isAuthPage(pathname: string): boolean {
 export const AFTER_SIGN_IN = "/";
 
 /**
+ * The sign-in page, with a note that the email is confirmed. A confirmation
+ * link only signs someone in when it's opened in the same browser within
+ * about 5 minutes of signing up (Supabase's PKCE flow state). Later, or on
+ * another device, it still confirms the email but can't start a session.
+ */
+export const CONFIRMED_SIGN_IN_PATH = "/login?confirmed=1";
+
+/** Where the auth return page sends someone: home, or sign-in when a link's code didn't sign them in. */
+export function afterAuthCallback(hadCode: boolean, signedIn: boolean): string {
+  return hadCode && !signedIn ? CONFIRMED_SIGN_IN_PATH : AFTER_SIGN_IN;
+}
+
+/**
  * Where an email confirmation link should bring someone back to: the auth
  * callback on the same site they signed up on (nexgigs.com, or a preview).
  * Without it, Supabase uses the project's default address. Only a plain host

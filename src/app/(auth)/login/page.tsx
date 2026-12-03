@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
@@ -30,6 +30,13 @@ export default function LoginPage() {
   const [factorId, setFactorId] = useState<string | null>(null);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState("");
+  // Sent here by an email confirmation link that confirmed the email but
+  // couldn't sign them in (lib/route-access CONFIRMED_SIGN_IN_PATH). Read
+  // after mount so the server and browser render the same first page.
+  const [confirmed, setConfirmed] = useState(false);
+  useEffect(() => {
+    setConfirmed(new URLSearchParams(window.location.search).get("confirmed") === "1");
+  }, []);
 
   const {
     register,
@@ -150,6 +157,9 @@ export default function LoginPage() {
       </div>
 
       {error && <Notice tone="danger">{error}</Notice>}
+      {!error && confirmed && (
+        <Notice tone="success">Your email is confirmed. Sign in below to finish setting up your account.</Notice>
+      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <Input

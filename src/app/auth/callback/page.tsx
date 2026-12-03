@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { AFTER_SIGN_IN } from "@/lib/route-access";
+import { AFTER_SIGN_IN, afterAuthCallback } from "@/lib/route-access";
 
 function LoadingSpinner({ message = "Signing you in..." }: { message?: string }) {
   return (
@@ -19,7 +19,9 @@ function LoadingSpinner({ message = "Signing you in..." }: { message?: string })
 /**
  * OAuth callback — keep this DUMB. Just exchange the code if present
  * and redirect to the home page (AFTER_SIGN_IN). The home page creates the
- * profile if it doesn't exist (lib/ensure-profile, admin client).
+ * profile if it doesn't exist (lib/ensure-profile, admin client). If the
+ * code didn't sign them in (an email link opened late or on another device),
+ * go to sign-in with a note that the email is confirmed instead.
  *
  * Hard guarantees:
  * - Always redirects within 10 seconds via setTimeout that runs at module
@@ -47,8 +49,9 @@ function AuthCallbackInner() {
     }, 10000);
 
     async function run() {
+      const code = searchParams.get("code");
+      let signedIn = false;
       try {
-        const code = searchParams.get("code");
         if (code) {
           // Best-effort code exchange (8s timeout)
           await Promise.race([
@@ -56,13 +59,14 @@ function AuthCallbackInner() {
             new Promise((resolve) => setTimeout(resolve, 8000)),
           ]);
         }
-        // Whether the exchange succeeded or not, go home. Signed in, home
-        // shows the member's feed; if the exchange failed, they're a guest
-        // there and the top bar offers Sign in.
-        go(AFTER_SIGN_IN);
+        const { data } = await supabase.auth.getSession();
+        signedIn = Boolean(data.session);
       } catch {
-        go(AFTER_SIGN_IN);
+        signedIn = false;
       }
+      // Signed in: home shows the member's feed. A code that didn't sign
+      // them in: sign-in, saying the email is confirmed.
+      go(afterAuthCallback(Boolean(code), signedIn));
     }
 
     run();
