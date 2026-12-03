@@ -54,7 +54,11 @@ test("sign-up failures get wording the person can act on, never the provider's t
   assert.match(signupFailureMessage({ message: "User already registered" }), /already exists/);
   assert.match(signupFailureMessage({ code: "weak_password" }), /stronger password/);
   assert.match(signupFailureMessage({ status: 429 }), /wait a few minutes/);
-  assert.match(signupFailureMessage({ code: "over_email_send_rate_limit" }), /wait a few minutes/);
+  // Supabase's email sending limit is site-wide: don't blame the person's attempts.
+  for (const sendLimit of [{ code: "over_email_send_rate_limit", status: 429 }, { status: 429, message: "email rate limit exceeded" }]) {
+    assert.match(signupFailureMessage(sendLimit), /couldn't send your confirmation email/);
+    assert.doesNotMatch(signupFailureMessage(sendLimit), /Too many/);
+  }
   const unknown = signupFailureMessage({ code: "unexpected_failure", message: "Database error saving new user: duplicate key value violates unique constraint" });
   assert.equal(unknown, "We couldn't create your account right now. Please try again.");
 });

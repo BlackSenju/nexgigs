@@ -52,6 +52,11 @@ export function signupFailureMessage(error: { code?: string; status?: number; me
   if (code === "email_address_invalid" || /invalid.*email|email.*invalid/i.test(message)) {
     return "That email address doesn't look right. Check it and try again.";
   }
+  // Supabase couldn't send the confirmation email: its sending limit is for
+  // the whole site, so this isn't something the person did.
+  if (code === "over_email_send_rate_limit" || /email rate limit/i.test(message)) {
+    return "We couldn't send your confirmation email just now. Please try again in a little while, or continue with Google.";
+  }
   if (error.status === 429 || /rate.?limit/i.test(code) || /rate.?limit/i.test(message)) {
     return "Too many sign-up attempts. Please wait a few minutes and try again.";
   }
