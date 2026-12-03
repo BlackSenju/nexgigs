@@ -107,6 +107,25 @@ export function agreedPriceCents(bidAmount: unknown, jobPrice: unknown): number 
   return toCents(bidAmount) ?? toCents(jobPrice);
 }
 
+export interface EarnedHire {
+  agreed_price: number | string | null;
+  gigger_commission_rate: number | string | null;
+  gigger_payout_cents: number | null;
+}
+
+/**
+ * What a gigger earned on one finished hire, in dollars: the payout Stripe
+ * actually sent, else the commission saved on the hire when they were hired,
+ * else (hires from before gig payments) the free plan's rate.
+ */
+export function giggerEarnings(hire: EarnedHire): { gross: number; fee: number; net: number } {
+  const grossCents = toCents(hire.agreed_price) ?? 0;
+  const savedRate = hire.gigger_commission_rate === null ? NaN : Number(hire.gigger_commission_rate);
+  const rate = Number.isFinite(savedRate) ? savedRate : DEFAULT_GIGGER_COMMISSION;
+  const netCents = hire.gigger_payout_cents ?? grossCents - Math.round(grossCents * rate);
+  return { gross: grossCents / 100, fee: (grossCents - netCents) / 100, net: netCents / 100 };
+}
+
 const STATUS_LABELS: Record<GigStatus, string> = {
   awaiting_payment: "Waiting for payment",
   active: "In progress",

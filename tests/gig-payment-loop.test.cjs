@@ -55,6 +55,22 @@ test("a quote adds the hirer's fee on top and takes the commission out of the gi
   assert.throws(() => pay.quoteGigHire(1000, 1, 0.05), RangeError);
 });
 
+test("earnings use what the gigger was actually paid, else the rate recorded when hired", () => {
+  // Paid through Stripe: the payout is exact.
+  assert.deepEqual(pay.giggerEarnings({ agreed_price: 40, gigger_commission_rate: 0.05, gigger_payout_cents: 3800 }),
+    { gross: 40, fee: 2, net: 38 });
+  assert.deepEqual(pay.giggerEarnings({ agreed_price: "12.35", gigger_commission_rate: "0.03", gigger_payout_cents: 1198 }),
+    { gross: 12.35, fee: 0.37, net: 11.98 });
+  // No payout recorded: the rate saved on the hire.
+  assert.deepEqual(pay.giggerEarnings({ agreed_price: 100, gigger_commission_rate: 0.01, gigger_payout_cents: null }),
+    { gross: 100, fee: 1, net: 99 });
+  // Older hires saved neither: the free plan's 5%.
+  assert.deepEqual(pay.giggerEarnings({ agreed_price: 20, gigger_commission_rate: null, gigger_payout_cents: null }),
+    { gross: 20, fee: 1, net: 19 });
+  assert.deepEqual(pay.giggerEarnings({ agreed_price: null, gigger_commission_rate: null, gigger_payout_cents: null }),
+    { gross: 0, fee: 0, net: 0 });
+});
+
 test("the agreed price is the bid, else the gig's fixed price", () => {
   assert.equal(pay.agreedPriceCents("45.50", 60), 4550);
   assert.equal(pay.agreedPriceCents(null, 60), 6000);
