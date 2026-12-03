@@ -12,7 +12,7 @@ Later on Dec 2 (owner's choices):
   - The 2.0 migrations, run in order on a copy of its schema, ended exactly like staging.
 - Item 3 below is out of date: #35 (on 2.0) charges the hirer at hire and pays the gigger out when the job is confirmed done.
 - Item 5 is built and tested on staging. It goes live with 2.0.
-- Item 4 is still true on 2.0: sign-up sends people to `/dashboard`, and so does the Android start URL.
+- Item 4 is fixed on 2.0 (owner chose the home page, Dec 2): sign-up, sign-in and the Google/email return page land on `/` (`AFTER_SIGN_IN` in `src/lib/route-access.ts`). The Android start URL is `/` too, which reaches phones only with the next Play build (1.0.8). New Google sign-ups get their profile from `src/lib/ensure-profile.ts`, which the home page and the dashboard both call.
 
 ## Owner's goal
 
