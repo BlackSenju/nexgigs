@@ -18,6 +18,7 @@ import {
   sendMessage,
   startConversation,
 } from "@/lib/actions/messages";
+import { readMessagesLink, withMessage, type MessagesLink } from "@/lib/messages-thread";
 
 interface Conversation {
   id: string;
@@ -35,13 +36,6 @@ interface Message {
   created_at: string;
 }
 
-/**
- * Links into this page: ?to=<member id> from a profile, listing or
- * storefront; ?conversation=<id> from a message email; ?order=<order id>
- * from an order page.
- */
-interface MessagesSearchParams { to?: string; conversation?: string; order?: string }
-
 interface LinkTarget {
   id?: string;
   draft?: string;
@@ -51,7 +45,7 @@ interface LinkTarget {
 }
 
 /** Finds the conversation a link asks for, and any first line for it. */
-async function openFromLink(params: MessagesSearchParams): Promise<LinkTarget> {
+async function openFromLink(params: MessagesLink): Promise<LinkTarget> {
   try {
     if (params.order) {
       // Only the buyer and seller of a paid order can open this one.
@@ -71,10 +65,10 @@ async function openFromLink(params: MessagesSearchParams): Promise<LinkTarget> {
   }
 }
 
-export default function MessagesPage({ searchParams }: { searchParams: MessagesSearchParams }) {
+export default function MessagesPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConvo, setSelectedConvo] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<readonly Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [sendingMsg, setSendingMsg] = useState(false);
@@ -96,7 +90,9 @@ export default function MessagesPage({ searchParams }: { searchParams: MessagesS
   useEffect(() => {
     async function load() {
       // Open the linked conversation first, so a new one is in the list.
-      const linked = await openFromLink(searchParams);
+      // The link comes from the address: this page is prerendered, so a
+      // searchParams prop would be frozen to {} on deploy.
+      const linked = await openFromLink(readMessagesLink(window.location.search));
       let result: Awaited<ReturnType<typeof getConversations>> = { conversations: [] };
       try {
         result = await getConversations();
@@ -166,11 +162,7 @@ export default function MessagesPage({ searchParams }: { searchParams: MessagesS
           filter: `conversation_id=eq.${selectedConvo}`,
         },
         (payload) => {
-          const newMsg = payload.new as Message;
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
-            return [...prev, newMsg];
-          });
+          setMessages((prev) => withMessage(prev, payload.new as Message));
         }
       )
       .subscribe();
@@ -283,6 +275,8 @@ export default function MessagesPage({ searchParams }: { searchParams: MessagesS
     if (result.error) {
       setNotice(result.error);
     } else {
+      // Shown straight away; Realtime may send the same row again, or not at all.
+      if (result.message) setMessages((prev) => withMessage(prev, result.message as Message));
       setNewMessage("");
       setDraft("");
       setNotice(null);
