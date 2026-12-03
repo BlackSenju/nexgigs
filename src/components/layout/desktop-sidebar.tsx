@@ -74,10 +74,10 @@ export function DesktopSidebar() {
         ))}
       </nav>
       {!viewer.signedIn && (
-        <div className="mx-4 mb-4 space-y-2 rounded-card border border-accent/30 bg-accent/5 p-3">
+        <div className="mx-3 mb-4 space-y-2 rounded-card border border-accent/30 bg-accent/5 p-3">
           <p className="text-sm font-bold text-foreground">Opening in Milwaukee</p>
           <p className="text-xs text-fg-muted">Claim one of 100 founding spots before we launch.</p>
-          <ButtonLink href={FOUNDERS_CTA.href} size="sm" className="w-full">{FOUNDERS_CTA.sidebarLabel}</ButtonLink>
+          <ButtonLink href={FOUNDERS_CTA.href} size="sm" className="w-full px-2 text-center">{FOUNDERS_CTA.sidebarLabel}</ButtonLink>
           <Link href="/login" className="block text-center text-xs text-fg-muted hover:text-foreground">
             Have an account? Sign in
           </Link>
