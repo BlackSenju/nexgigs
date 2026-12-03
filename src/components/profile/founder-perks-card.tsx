@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BadgeCheck, Loader2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { chooseFounderPlan, getMyFounderPerks, type MyFounderPerks } from "@/lib/actions/founder-perks";
 import { FOUNDER_PERK_MONTHS, FOUNDER_PERK_PLANS, FOUNDER_PERK_PLAN_INFO, type FounderPerkPlan } from "@/lib/founder-perks";
@@ -37,6 +38,8 @@ export function FounderPerksCard() {
   const [perks, setPerks] = useState<MyFounderPerks | null>(null);
   const [saving, setSaving] = useState<FounderPerkPlan | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The plan they asked to switch to, waiting on "are you sure".
+  const [switchTo, setSwitchTo] = useState<FounderPerkPlan | null>(null);
 
   useEffect(() => {
     getMyFounderPerks().then((result) => {
@@ -48,9 +51,14 @@ export function FounderPerksCard() {
 
   if (!perks) return null;
 
-  async function pick(plan: FounderPerkPlan) {
-    if (perks?.plan && perks.plan !== plan
-      && !window.confirm(`Switch to ${FOUNDER_PERK_PLAN_INFO[plan].name}? You can only switch once.`)) return;
+  /** The first pick saves straight away; a switch asks first, since there's only one. */
+  function pick(plan: FounderPerkPlan) {
+    if (perks?.plan && perks.plan !== plan) setSwitchTo(plan);
+    else void save(plan);
+  }
+
+  async function save(plan: FounderPerkPlan) {
+    setSwitchTo(null);
     setSaving(plan);
     setNotice(null);
     const result = await chooseFounderPlan(plan);
@@ -121,6 +129,16 @@ export function FounderPerksCard() {
         </>
       )}
       {notice && <p className="mt-2 text-xs text-zinc-300" role="status">{notice}</p>}
+
+      <ConfirmDialog
+        open={switchTo !== null}
+        title={switchTo ? `Switch to ${FOUNDER_PERK_PLAN_INFO[switchTo].name}?` : "Switch plans?"}
+        description="You can only switch once. After this, your free plan is set for the rest of your free months."
+        confirmLabel="Switch plan"
+        cancelLabel="Keep my plan"
+        onConfirm={() => { if (switchTo) void save(switchTo); }}
+        onCancel={() => setSwitchTo(null)}
+      />
     </div>
   );
 }

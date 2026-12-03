@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BadgeCheck, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { adminLinkFounder, adminUnlinkFounder, type AdminFounder } from "@/lib/actions/admin-founders";
 import { FOUNDER_PERK_PLAN_INFO } from "@/lib/founder-perks";
 
@@ -18,6 +19,8 @@ export function FounderLinkPanel({ founders, onChanged }: { founders: AdminFound
   const [email, setEmail] = useState("");
   const [working, setWorking] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The founder whose Unlink is waiting on "are you sure".
+  const [unlinking, setUnlinking] = useState<AdminFounder | null>(null);
 
   async function link() {
     setWorking("link");
@@ -35,11 +38,11 @@ export function FounderLinkPanel({ founders, onChanged }: { founders: AdminFound
   }
 
   async function unlink(f: AdminFounder) {
-    if (!window.confirm(`Take ${f.firstName}'s badge and free plan off the linked account? If that account signs in with the email they used on /founders (${f.email}), it links again by itself.`)) return;
     setWorking(f.id);
     setNotice(null);
     const result = await adminUnlinkFounder(f.id);
     setWorking(null);
+    setUnlinking(null);
     setNotice(result.ok ? `Unlinked #${f.founderNumber}.` : result.error);
     if (result.ok) await onChanged();
   }
@@ -90,7 +93,7 @@ export function FounderLinkPanel({ founders, onChanged }: { founders: AdminFound
               <span className="text-accent-ink font-bold w-10">#{f.founderNumber}</span>
               <span className="text-foreground">{f.firstName}</span>
               <span className="text-zinc-400">{f.perkPlan ? FOUNDER_PERK_PLAN_INFO[f.perkPlan].name : "No plan picked yet"}</span>
-              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => unlink(f)} disabled={working !== null}>
+              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setUnlinking(f)} disabled={working !== null}>
                 {working === f.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Unlink"}
               </Button>
             </li>
@@ -98,6 +101,22 @@ export function FounderLinkPanel({ founders, onChanged }: { founders: AdminFound
         </ul>
       )}
       {notice && <p className="text-xs text-zinc-300" role="status">{notice}</p>}
+
+      <ConfirmDialog
+        open={unlinking !== null}
+        title={unlinking ? `Unlink #${unlinking.founderNumber} ${unlinking.firstName}?` : "Unlink founder?"}
+        description={unlinking && (
+          <>
+            This takes the badge and free plan off the linked account. If that account signs in with the email they
+            used on /founders ({unlinking.email}), it links again by itself.
+          </>
+        )}
+        confirmLabel="Unlink"
+        confirmVariant="danger"
+        busy={unlinking !== null && working === unlinking.id}
+        onConfirm={() => { if (unlinking) void unlink(unlinking); }}
+        onCancel={() => setUnlinking(null)}
+      />
     </section>
   );
 }

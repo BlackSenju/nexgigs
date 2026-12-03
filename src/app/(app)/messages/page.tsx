@@ -361,7 +361,7 @@ export default function MessagesPage() {
                       </span>
                       <FounderBadge userId={convo.otherUser?.id} />
                     </span>
-                    <span className="text-xs text-zinc-500">
+                    <span className="shrink-0 pl-2 text-xs text-zinc-500">
                       {convo.lastMessageAt ? formatTime(convo.lastMessageAt) : ""}
                     </span>
                   </div>
@@ -394,22 +394,26 @@ export default function MessagesPage() {
       <div className="flex items-center gap-3 px-4 py-3 border-b border-line">
         <button
           onClick={() => setSelectedConvo(null)}
-          className="text-zinc-400 hover:text-foreground transition-colors"
+          className="shrink-0 text-zinc-400 hover:text-foreground transition-colors"
+          aria-label="Back to conversations"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="w-9 h-9 rounded-full bg-zinc-700 flex items-center justify-center">
+        <div className="w-9 h-9 shrink-0 rounded-full bg-zinc-700 flex items-center justify-center">
           <User className="w-4 h-4 text-zinc-400" />
         </div>
-        <div>
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-            {activeConvo?.otherUser
-              ? `${activeConvo.otherUser.first_name} ${activeConvo.otherUser.last_initial}.`
-              : "Unknown"}
+        {/* min-w-0 lets a long name or gig title shorten with "…" on phones instead of wrapping. */}
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground">
+            <span className="truncate">
+              {activeConvo?.otherUser
+                ? `${activeConvo.otherUser.first_name} ${activeConvo.otherUser.last_initial}.`
+                : "Unknown"}
+            </span>
             <FounderBadge userId={activeConvo?.otherUser?.id} />
           </div>
           {activeConvo?.jobTitle && (
-            <div className="text-xs text-zinc-500">{activeConvo.jobTitle}</div>
+            <div className="text-xs text-zinc-500 truncate">{activeConvo.jobTitle}</div>
           )}
         </div>
         {activeConvo?.otherUser && (
@@ -418,7 +422,7 @@ export default function MessagesPage() {
             target={{ type: "member", id: activeConvo.otherUser.id }}
             member={{ id: activeConvo.otherUser.id, name: `${activeConvo.otherUser.first_name} ${activeConvo.otherUser.last_initial}.` }}
             compact
-            className="ml-auto"
+            className="ml-auto shrink-0"
           />
         )}
       </div>
