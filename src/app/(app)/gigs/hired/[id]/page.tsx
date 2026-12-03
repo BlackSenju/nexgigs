@@ -59,9 +59,11 @@ function moneyLines(hire: HireRow, role: GigRole): [string, string][] {
     lines.push(["You paid", formatCents(hire.hirer_total_cents)]);
   }
   if (role === "gigger" && hire.gigger_payout_cents !== null) {
-    if (hire.gigger_commission_rate !== null) {
+    if (hire.gigger_commission_rate !== null && Number(hire.gigger_commission_rate) > 0) {
       lines.push([`NexGigs commission (${formatRate(Number(hire.gigger_commission_rate))})`,
         `-${formatCents(priceCents - hire.gigger_payout_cents)}`]);
+    } else {
+      lines.push(["NexGigs fee", "None"]);
     }
     lines.push(["You get", formatCents(hire.gigger_payout_cents)]);
   }

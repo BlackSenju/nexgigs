@@ -263,13 +263,16 @@ test("near-me order goes by distance band, not exact miles, with unknown locatio
 
 // ── Plan copy matches what is charged ───────────────────────────────────────
 
-test("each plan's commission line states the rate the plan actually charges", () => {
+test("no plan sells a gigger commission, since giggers pay none", () => {
   const { SUBSCRIPTION_TIERS } = load("src/lib/subscription-config.ts");
-  for (const key of ["pro", "elite"]) {
-    const tier = SUBSCRIPTION_TIERS[key];
-    const line = tier.features.find((feature) => /commission/i.test(feature));
-    assert.ok(line, `${key} has a commission line`);
-    const stated = Number(/(\d+(?:\.\d+)?)%\s+commission/.exec(line)[1]);
-    assert.equal(stated, Math.round(tier.commission * 1000) / 10, `${key}: "${line}" vs ${tier.commission}`);
+  for (const [key, tier] of Object.entries(SUBSCRIPTION_TIERS)) {
+    assert.equal(tier.commission, undefined, `${key} has no commission rate`);
+    assert.ok(!tier.features.some((feature) => /commission|keep 99/i.test(feature)), `${key} advertises no commission`);
   }
+  const page = readFileSync(resolve(__dirname, "..", "src/app/(app)/subscription/page.tsx"), "utf8");
+  assert.doesNotMatch(page, /% commission/);
+  assert.match(page, /Keep 100% of what you earn on gigs/);
+  const terms = readFileSync(resolve(__dirname, "..", "src/app/(app)/terms/page.tsx"), "utf8");
+  assert.match(terms, /Giggers pay no commission and keep 100% of the agreed gig price\./);
+  assert.doesNotMatch(terms, /5% free, 3% pro, 1% elite/);
 });

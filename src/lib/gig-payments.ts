@@ -17,7 +17,11 @@ export const CHECKOUT_MINUTES = 60;
 export const MIN_GIG_CENTS = 50;
 export const MAX_GIG_CENTS = 5_000_000;
 
-export const DEFAULT_GIGGER_COMMISSION = 0.05;
+/**
+ * Giggers keep 100% of the agreed price; only the hirer pays a fee
+ * (docs/plans/fees.md, owner Dec 2; in 2.0 on the owner's yes, Dec 3).
+ */
+export const GIGGER_COMMISSION = 0;
 export const DEFAULT_POSTER_FEE = 0.07;
 
 export type GigStatus =
@@ -45,7 +49,7 @@ export interface GigQuote {
 
 type TierRow = { tier?: string | null };
 
-function lowestRate(tiers: readonly TierRow[], key: "commission" | "posterFee", fallback: number): number {
+function lowestRate(tiers: readonly TierRow[], key: "posterFee", fallback: number): number {
   let best = fallback;
   for (const row of tiers) {
     const plan = row.tier ? (SUBSCRIPTION_TIERS as Record<string, Record<string, unknown>>)[row.tier] : undefined;
@@ -55,13 +59,9 @@ function lowestRate(tiers: readonly TierRow[], key: "commission" | "posterFee", 
   return best;
 }
 
-/**
- * The gigger's commission from their active plans (founder perk plans count).
- * Someone can hold a gigger plan and a business plan at once, so the best
- * matching rate wins and plans of the other kind are ignored.
- */
-export function giggerCommissionRate(activeTiers: readonly TierRow[]): number {
-  return lowestRate(activeTiers, "commission", DEFAULT_GIGGER_COMMISSION);
+/** The gigger's commission: none, whatever plan they're on. */
+export function giggerCommissionRate(): number {
+  return GIGGER_COMMISSION;
 }
 
 /** The hirer's service fee from their active plans. */
@@ -116,12 +116,12 @@ export interface EarnedHire {
 /**
  * What a gigger earned on one finished hire, in dollars: the payout Stripe
  * actually sent, else the commission saved on the hire when they were hired,
- * else (hires from before gig payments) the free plan's rate.
+ * else nothing (hires from before gig payments took no fee).
  */
 export function giggerEarnings(hire: EarnedHire): { gross: number; fee: number; net: number } {
   const grossCents = toCents(hire.agreed_price) ?? 0;
   const savedRate = hire.gigger_commission_rate === null ? NaN : Number(hire.gigger_commission_rate);
-  const rate = Number.isFinite(savedRate) ? savedRate : DEFAULT_GIGGER_COMMISSION;
+  const rate = Number.isFinite(savedRate) ? savedRate : GIGGER_COMMISSION;
   const netCents = hire.gigger_payout_cents ?? grossCents - Math.round(grossCents * rate);
   return { gross: grossCents / 100, fee: (grossCents - netCents) / 100, net: netCents / 100 };
 }
