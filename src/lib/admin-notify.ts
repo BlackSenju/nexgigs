@@ -13,6 +13,7 @@
 import { sendEmail } from "@/lib/email";
 import { notifyDiscord } from "@/lib/discord";
 import { adminAlertsMuted } from "@/lib/admin-alerts";
+import { siteUrl } from "@/lib/site-url";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "";
 
@@ -159,7 +160,7 @@ async function sendAdminEmail(n: AdminNotification): Promise<void> {
       </p>
     </div>
     <p style="text-align:center;color:#3f3f46;font-size:11px;margin-top:16px;">
-      <a href="https://nexgigs.com/admin" style="color:#FF4D00;text-decoration:underline;">Open Admin Dashboard</a>
+      <a href="${siteUrl()}/admin" style="color:#FF4D00;text-decoration:underline;">Open Admin Dashboard</a>
     </p>
   </div>
 </body>

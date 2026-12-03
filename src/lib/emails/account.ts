@@ -6,8 +6,10 @@
 
 import { wrapEmail, button, infoBox, escapeHtml, type EmailTemplate } from "./base";
 import { DELETION_GRACE_DAYS, formatDeletionDate } from "@/lib/account-deletion";
+import { siteUrl } from "@/lib/site-url";
 
-const BASE_URL = "https://nexgigs.com";
+// The site that sent the email: nexgigs.com, or the preview on staging.
+const BASE_URL = siteUrl();
 const TEXT = "color:#a1a1aa;font-size:15px;line-height:1.6;margin:0 0 16px;";
 
 export function deletionRequestedEmail(input: { firstName: string; scheduledFor: string }): EmailTemplate {

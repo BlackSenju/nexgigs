@@ -6,8 +6,10 @@
  */
 
 import { wrapEmail, button, secondaryButton, infoBox, escapeHtml, type EmailTemplate } from "./base";
+import { siteUrl } from "@/lib/site-url";
 
-const BASE_URL = "https://nexgigs.com";
+// The site that sent the email: nexgigs.com, or the preview on staging.
+const BASE_URL = siteUrl();
 
 // ────────────────────────────────────────────────────────────────
 // PHASE 1: Welcome Email
