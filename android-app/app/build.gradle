@@ -15,7 +15,7 @@ android {
 
         manifestPlaceholders = [
             hostName: "nexgigs.com",
-            defaultUrl: "https://nexgigs.com/dashboard",
+            defaultUrl: "https://nexgigs.com/",
             launcherName: "NexGigs",
             // Android manifest asset_statements tells Android that THIS APP
             // trusts the nexgigs.com website. Must use namespace="web".

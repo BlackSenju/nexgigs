@@ -43,11 +43,12 @@ export function isAuthPage(pathname: string): boolean {
   return underPrefix(pathname, "/login") || underPrefix(pathname, "/signup");
 }
 
-export const AFTER_SIGN_IN = "/dashboard";
+/** Where people land after signing up or in: the 2.0 home, which shows signed-in members their feed. */
+export const AFTER_SIGN_IN = "/";
 
 /**
  * Where to go after signing in: the `redirect` the sign-in link carried, if
- * it's a path on this site, otherwise the dashboard. Anything that could
+ * it's a path on this site, otherwise the home page. Anything that could
  * leave the site (`https://…`, `//host`, backslashes) or loop back to the
  * sign-in pages is ignored, so the link can't be used to send people away.
  */

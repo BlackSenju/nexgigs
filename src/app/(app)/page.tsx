@@ -12,6 +12,7 @@ import { GigListSkeleton, ListingGridSkeleton } from "@/components/ui/skeleton";
 import { HOME_CITY, SERVICE_CATEGORIES } from "@/lib/constants";
 import { newestGigs, newestListings } from "@/lib/home-feed";
 import { toListingCard } from "@/lib/shop-card";
+import { ensureProfileExists } from "@/lib/ensure-profile";
 import { createClient } from "@/lib/supabase/server";
 
 // Signed-in visitors see their own city, so this page is never cached.
@@ -29,11 +30,18 @@ async function viewer() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { signedIn: false, firstName: null, city: null };
-  const { data: profile } = await supabase
+  const { data: found } = await supabase
     .from("nexgigs_profiles")
     .select("first_name, city")
     .eq("id", user.id)
     .maybeSingle();
+  // Sign-up lands here, and a Google sign-up has no profile yet: make it now.
+  const profile = found ?? await ensureProfileExists<NonNullable<typeof found>>(
+    user.id,
+    user.email ?? "unknown",
+    (user.user_metadata?.full_name as string) ?? null,
+    "first_name, city",
+  );
   return {
     signedIn: true,
     firstName: (profile?.first_name as string | undefined)?.trim() || null,

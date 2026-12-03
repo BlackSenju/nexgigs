@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { AFTER_SIGN_IN } from "@/lib/route-access";
 
 function LoadingSpinner({ message = "Signing you in..." }: { message?: string }) {
   return (
@@ -17,8 +18,8 @@ function LoadingSpinner({ message = "Signing you in..." }: { message?: string })
 
 /**
  * OAuth callback — keep this DUMB. Just exchange the code if present
- * and redirect to /dashboard. The dashboard server component will
- * create the profile if it doesn't exist (using the admin client).
+ * and redirect to the home page (AFTER_SIGN_IN). The home page creates the
+ * profile if it doesn't exist (lib/ensure-profile, admin client).
  *
  * Hard guarantees:
  * - Always redirects within 10 seconds via setTimeout that runs at module
@@ -42,7 +43,7 @@ function AuthCallbackInner() {
     // SAFETY NET: ALWAYS redirect after 10 seconds, no matter what.
     // This setTimeout is NOT cleared on cleanup so it always fires.
     const safetyId = window.setTimeout(() => {
-      go("/dashboard");
+      go(AFTER_SIGN_IN);
     }, 10000);
 
     async function run() {
@@ -55,12 +56,12 @@ function AuthCallbackInner() {
             new Promise((resolve) => setTimeout(resolve, 8000)),
           ]);
         }
-        // Whether the exchange succeeded or not, redirect to dashboard.
-        // Dashboard will check auth and either show the user OR redirect
-        // to /login if no session exists.
-        go("/dashboard");
+        // Whether the exchange succeeded or not, go home. Signed in, home
+        // shows the member's feed; if the exchange failed, they're a guest
+        // there and the top bar offers Sign in.
+        go(AFTER_SIGN_IN);
       } catch {
-        go("/dashboard");
+        go(AFTER_SIGN_IN);
       }
     }
 

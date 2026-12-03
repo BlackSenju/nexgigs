@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { ensureProfileExists } from "@/lib/ensure-profile";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Bell, Bookmark, BriefcaseBusiness, Building2, ChevronRight, MapPin, MessageSquare, Plus, Receipt, Search, ShoppingBag, Store, Users } from "lucide-react";
@@ -8,90 +8,9 @@ import { getUnreadCount } from "@/lib/actions/notifications";
 import { getOnboardingStatus } from "@/lib/actions/onboarding";
 import { WelcomeModal } from "@/components/onboarding/welcome-modal";
 import { GettingStartedChecklist } from "@/components/onboarding/getting-started-checklist";
-import { notifyAdmin } from "@/lib/admin-notify";
-import { sendEmail, welcomeEmail } from "@/lib/email";
 
-/**
- * Self-healing profile creation. If the user is authenticated but has
- * no profile row (e.g. OAuth signup that didn't complete profile insert),
- * create one server-side using the admin client. This guarantees that
- * any user landing on the dashboard always has a profile.
- */
 /** What the overview shows. Named, because a session can't select every column. */
 const OVERVIEW_PROFILE_COLUMNS = "first_name, last_initial, avatar_url, banner_url, city, state, is_poster";
-
-async function ensureProfileExists(userId: string, email: string, fullName: string | null) {
-  let admin;
-  try {
-    admin = createAdminClient();
-  } catch {
-    return null; // service role missing — can't auto-heal
-  }
-
-  const nameParts = (fullName ?? "").split(" ").filter(Boolean);
-  const firstName = nameParts[0] || email.split("@")[0] || "User";
-  const lastInitial = (nameParts[1]?.[0] || "X").toUpperCase();
-
-  const { error: insertErr } = await admin
-    .from("nexgigs_profiles")
-    .insert({
-      id: userId,
-      first_name: firstName,
-      last_initial: lastInitial,
-      city: "",
-      state: "",
-      zip_code: "",
-      is_gigger: true,
-      is_poster: true,
-    });
-
-  if (insertErr) return null;
-
-  // Best-effort companion rows
-  const displayName = `${firstName} ${lastInitial}.`;
-  await Promise.all([
-    admin.from("nexgigs_user_xp").insert({ user_id: userId }).then(() => null, () => null),
-    admin.from("nexgigs_user_ratings").insert({ user_id: userId }).then(() => null, () => null),
-  ]);
-
-  // AWAIT admin notification — fire-and-forget doesn't work on Vercel
-  // because pending promises are killed when the serverless function returns.
-  const notifyResult = await notifyAdmin({
-    eventType: "new_signup",
-    title: `New User: ${displayName}`,
-    description: `${email} just created a NexGigs account.`,
-    metadata: {
-      email,
-      name: displayName,
-      accountType: "gigger",
-      provider: "google",
-      userId,
-    },
-  });
-
-  if (!notifyResult.discord.sent) {
-    console.error("[dashboard self-heal] Discord failed:", notifyResult.discord.error);
-  }
-  if (!notifyResult.email.sent) {
-    console.error("[dashboard self-heal] Email failed:", notifyResult.email.error);
-  }
-
-  // Welcome email to the new user
-  try {
-    const welcome = welcomeEmail(firstName);
-    await sendEmail(email, welcome.subject, welcome.html);
-  } catch (err) {
-    console.error("[dashboard self-heal] Welcome email failed:", err);
-  }
-
-  // Re-read the freshly created profile
-  const { data } = await admin
-    .from("nexgigs_profiles")
-    .select(OVERVIEW_PROFILE_COLUMNS)
-    .eq("id", userId)
-    .maybeSingle();
-  return data;
-}
 
 export default async function DashboardPage() {
   const supabase = createClient();
@@ -110,10 +29,11 @@ export default async function DashboardPage() {
 
   // Self-heal: if the user has no profile, create one now
   if (!profile) {
-    profile = await ensureProfileExists(
+    profile = await ensureProfileExists<NonNullable<typeof profile>>(
       user.id,
       user.email ?? "unknown",
-      (user.user_metadata?.full_name as string) ?? null
+      (user.user_metadata?.full_name as string) ?? null,
+      OVERVIEW_PROFILE_COLUMNS,
     );
   }
 

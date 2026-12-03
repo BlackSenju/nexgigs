@@ -15,7 +15,7 @@ import { notifyAdmin } from "@/lib/admin-notify";
 import { sendEmail, welcomeEmail } from "@/lib/email";
 import { logAuditEvent } from "@/lib/audit";
 import { LOGIN_FAILURE_MESSAGES, loginFailureReason, signupFailureMessage } from "@/lib/login-errors";
-import { safeNextPath } from "@/lib/route-access";
+import { AFTER_SIGN_IN, safeNextPath } from "@/lib/route-access";
 import { headers } from "next/headers";
 import { clientAddress, withinLimits } from "@/lib/request-limits";
 import { describeError, safeError } from "@/lib/safe-error";
@@ -142,7 +142,7 @@ export async function signup(input: SignupInput) {
     }).catch(() => null),
   ]);
 
-  redirect("/dashboard");
+  redirect(AFTER_SIGN_IN);
 }
 
 /**

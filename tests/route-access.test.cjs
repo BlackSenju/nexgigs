@@ -22,7 +22,7 @@ function load(relativePath, overrides = {}) {
   return exports;
 }
 
-const { isProtectedPath, isAuthPage, safeNextPath, mustOfferKeepAccount, LEAVING_PATH } = load("src/lib/route-access.ts");
+const { isProtectedPath, isAuthPage, safeNextPath, mustOfferKeepAccount, LEAVING_PATH, AFTER_SIGN_IN } = load("src/lib/route-access.ts");
 const root = (path) => resolve(__dirname, "..", path);
 
 test("Next.js runs the middleware: it sits next to the app, not at the repo root", () => {
@@ -61,8 +61,8 @@ test("after signing in you go back to the page you asked for, never off the site
     "/%5Cevil", "javascript:alert(1)", "/login", "/login?redirect=/x", "/signup", "/x\n", `/${"a".repeat(600)}`,
   ]) {
     const next = safeNextPath(bad);
-    assert.ok(next === "/dashboard" || (next.startsWith("/") && !next.startsWith("//")), String(bad));
-    if (bad !== "/%5Cevil") assert.equal(next, "/dashboard", String(bad));
+    assert.ok(next === "/" || (next.startsWith("/") && !next.startsWith("//")), String(bad));
+    if (bad !== "/%5Cevil") assert.equal(next, "/", String(bad));
   }
 });
 
@@ -137,7 +137,7 @@ test("public pages open for everyone without waiting on Supabase, and an outage 
 test("a signed-in person on the sign-in page goes where the link pointed", async () => {
   const user = { id: "u1" };
   assert.equal(location(await run("/login?redirect=/orders/abc", user)).pathname, "/orders/abc");
-  assert.equal(location(await run("/login?redirect=https://evil.example", user)).href, "https://nexgigs.test/dashboard");
+  assert.equal(location(await run("/login?redirect=https://evil.example", user)).href, "https://nexgigs.test/");
   assert.equal((await run("/orders/abc", user)).headers.get("location"), null);
 });
 
@@ -204,4 +204,20 @@ test("the leaving redirect keeps refreshed session cookies", async () => {
   assert.equal(location(response).pathname, "/account/leaving");
   assert.match(response.headers.get("set-cookie"), /sb-x-auth-token=new/);
   assert.match(response.headers.get("cache-control"), /no-store/);
+});
+
+test("sign-up, the email and Google return page, and the Android app all open the new home", () => {
+  assert.equal(AFTER_SIGN_IN, "/");
+  const action = readFileSync(root("src/lib/actions/auth.ts"), "utf8");
+  assert.ok(!action.includes('redirect("/dashboard")'), "sign-up no longer lands on the dashboard");
+  assert.match(action, /redirect\(AFTER_SIGN_IN\)/);
+  const callback = readFileSync(root("src/app/auth/callback/page.tsx"), "utf8");
+  assert.ok(!callback.includes('"/dashboard"'), "the return page no longer lands on the dashboard");
+  assert.match(callback, /go\(AFTER_SIGN_IN\)/);
+  assert.equal(JSON.parse(readFileSync(root("android-app/twa-manifest.json"), "utf8")).startUrl, "/");
+  assert.match(readFileSync(root("android-app/app/build.gradle"), "utf8"), /defaultUrl: "https:\/\/nexgigs\.com\/"/);
+  // A Google sign-up has no profile until a page makes one; home and the dashboard both do.
+  for (const page of ["src/app/(app)/page.tsx", "src/app/(app)/dashboard/page.tsx"]) {
+    assert.match(readFileSync(root(page), "utf8"), /await ensureProfileExists[<(]/, page);
+  }
 });

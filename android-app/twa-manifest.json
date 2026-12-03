@@ -11,7 +11,7 @@
   "navigationDividerColorDark": "#0a0a0a",
   "backgroundColor": "#FAF8F5",
   "enableNotifications": true,
-  "startUrl": "/dashboard",
+  "startUrl": "/",
   "iconUrl": "https://nexgigs.com/icons/icon-512.png",
   "maskableIconUrl": "https://nexgigs.com/icons/icon-512.png",
   "monochromeIconUrl": "https://nexgigs.com/icons/icon-512.png",
