@@ -646,11 +646,11 @@ begin
   end if;
 
   begin
+    -- overall_score is a generated column (the average of the three scores).
     insert into public.nexgigs_ratings (job_id, rater_id, ratee_id, rater_type, quality_score,
-      punctuality_score, communication_score, would_hire_again, review_text, overall_score)
+      punctuality_score, communication_score, would_hire_again, review_text)
     values (v_hire.id, v_me, v_ratee, v_type, p_quality, p_punctuality, p_communication,
-      coalesce(p_would_hire_again, false), v_review,
-      round((p_quality + p_punctuality + p_communication) / 3.0, 1));
+      coalesce(p_would_hire_again, false), v_review);
   exception when unique_violation then
     raise exception 'You already reviewed this job' using errcode = 'P0001';
   end;

@@ -226,7 +226,9 @@ const SETUP = `
     rater_id uuid, ratee_id uuid, rater_type text not null,
     quality_score integer check (quality_score between 1 and 5), punctuality_score integer check (punctuality_score between 1 and 5),
     communication_score integer check (communication_score between 1 and 5), would_hire_again boolean, review_text text,
-    overall_score numeric, created_at timestamptz default now(), unique (job_id, rater_id));
+    -- Generated, as in production: inserts must leave it out.
+    overall_score numeric generated always as ((quality_score + punctuality_score + communication_score)::numeric / 3.0) stored,
+    created_at timestamptz default now(), unique (job_id, rater_id));
   alter table public.nexgigs_ratings enable row level security;
   create policy "Ratings publicly readable" on public.nexgigs_ratings for select using (true);
   create policy "Users submit own ratings" on public.nexgigs_ratings for insert with check (auth.uid() = rater_id);
