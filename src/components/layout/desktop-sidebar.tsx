@@ -14,6 +14,9 @@ export function DesktopSidebar() {
   const pathname = usePathname();
   // Starts as a guest so account links never flash for signed-out visitors.
   const [viewer, setViewer] = useState<Viewer>(GUEST);
+  // The guest card says "Sign in", so it waits until the check says signed out:
+  // a member shouldn't see it while their session loads.
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -21,12 +24,18 @@ export function DesktopSidebar() {
 
     async function load(userId: string | undefined) {
       if (!userId) {
-        if (!cancelled) setViewer(GUEST);
+        if (!cancelled) {
+          setViewer(GUEST);
+          setChecked(true);
+        }
         return;
       }
       const { data } = await supabase.from("nexgigs_profiles")
         .select("is_poster, is_admin").eq("id", userId).maybeSingle();
-      if (!cancelled) setViewer({ signedIn: true, poster: Boolean(data?.is_poster), admin: Boolean(data?.is_admin) });
+      if (!cancelled) {
+        setViewer({ signedIn: true, poster: Boolean(data?.is_poster), admin: Boolean(data?.is_admin) });
+        setChecked(true);
+      }
     }
 
     supabase.auth.getUser().then(({ data: { user } }) => load(user?.id));
@@ -73,7 +82,7 @@ export function DesktopSidebar() {
           </div>
         ))}
       </nav>
-      {!viewer.signedIn && (
+      {checked && !viewer.signedIn && (
         <div className="mx-3 mb-4 space-y-2 rounded-card border border-accent/30 bg-accent/5 p-3">
           <p className="text-sm font-bold text-foreground">Opening in Milwaukee</p>
           <p className="text-xs text-fg-muted">Claim one of 100 founding spots before we launch.</p>

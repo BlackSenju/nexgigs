@@ -93,7 +93,7 @@ export default async function DashboardPage() {
         <h2 id="dashboard-activity" className="mb-3 text-lg font-semibold">Your activity</h2>
         <ul className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2">
           {nextSteps.map(({ href, label, description, icon: Icon }) => (
-            <li key={href} className="bg-card">
+            <li key={href} className="bg-card sm:last:odd:col-span-2">
               <Link href={href} className="flex h-full items-start gap-3 rounded-lg p-4 transition-colors hover:bg-zinc-800/50 focus-visible:outline-offset-[-3px] sm:p-5">
                 <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent-ink" />
                 <div className="min-w-0 flex-1">

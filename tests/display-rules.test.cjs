@@ -183,7 +183,8 @@ test("signed-out visitors are sent to the Founding 100 from the top bar and the 
   assert.ok(navbar.includes("FOUNDERS_CTA.href"), "top bar button points at the Founding 100");
   assert.ok(!navbar.includes('href="/signup"'), "top bar no longer sends guests straight to sign-up");
   const sidebar = read("src/components/layout/desktop-sidebar.tsx");
-  assert.ok(sidebar.includes("FOUNDERS_CTA.href") && sidebar.includes("!viewer.signedIn"), "sidebar card is for guests only");
+  assert.ok(sidebar.includes("FOUNDERS_CTA.href") && sidebar.includes("checked && !viewer.signedIn"),
+    "sidebar card is for guests only, and waits for the session check so members never see it");
 });
 
 test("a card links to the seller's other listings and shows real sales only", () => {
