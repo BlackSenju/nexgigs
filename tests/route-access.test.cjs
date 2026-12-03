@@ -37,7 +37,8 @@ test("an email confirmation link comes back to the site it was asked from", () =
 test("sign-up asks for the confirmation link to return here, and says to check email when one is needed", () => {
   const action = readFileSync(resolve(__dirname, "../src/lib/actions/auth.ts"), "utf8");
   assert.match(action, /emailRedirectTo: authCallbackUrl\(/);
-  assert.match(action, /if \(!data\.session\) return \{ checkEmail: true as const \};\s*redirect\(AFTER_SIGN_IN\);/);
+  assert.match(action, /const signedInNow = Boolean\(data\.session\);/);
+  assert.match(action, /if \(!signedInNow\) return \{ checkEmail: true as const \};\s*redirect\(AFTER_SIGN_IN\);/);
   const page = readFileSync(resolve(__dirname, "../src/app/(auth)/signup/page.tsx"), "utf8");
   assert.match(page, /"checkEmail" in result/);
   assert.match(page, /Check your email/);

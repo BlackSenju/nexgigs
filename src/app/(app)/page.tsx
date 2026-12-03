@@ -13,6 +13,7 @@ import { HOME_CITY, SERVICE_CATEGORIES } from "@/lib/constants";
 import { newestGigs, newestListings } from "@/lib/home-feed";
 import { toListingCard } from "@/lib/shop-card";
 import { ensureProfileExists } from "@/lib/ensure-profile";
+import { sendPendingWelcome } from "@/lib/welcome-on-confirm";
 import { createClient } from "@/lib/supabase/server";
 
 // Signed-in visitors see their own city, so this page is never cached.
@@ -42,6 +43,8 @@ async function viewer() {
     (user.user_metadata?.full_name as string) ?? null,
     "first_name, city",
   );
+  // An email sign-up's welcome email waits until they've confirmed.
+  await sendPendingWelcome(user, profile?.first_name as string | undefined);
   return {
     signedIn: true,
     firstName: (profile?.first_name as string | undefined)?.trim() || null,

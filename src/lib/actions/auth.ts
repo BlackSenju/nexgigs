@@ -13,6 +13,7 @@ import {
 import { notifyDiscord } from "@/lib/discord";
 import { notifyAdmin } from "@/lib/admin-notify";
 import { sendEmail, welcomeEmail } from "@/lib/email";
+import { markWelcomePending } from "@/lib/welcome-on-confirm";
 import { logAuditEvent } from "@/lib/audit";
 import { LOGIN_FAILURE_MESSAGES, loginFailureReason, signupFailureMessage } from "@/lib/login-errors";
 import { AFTER_SIGN_IN, authCallbackUrl, safeNextPath } from "@/lib/route-access";
@@ -104,6 +105,8 @@ export async function signup(input: SignupInput) {
   // Capture the user id for closures below (TypeScript narrows lose
   // through IIFE boundaries)
   const newUserId = data.user.id;
+  // No session means the email still has to be confirmed.
+  const signedInNow = Boolean(data.session);
 
   // AWAIT admin notifications BEFORE redirect — fire-and-forget doesn't
   // work reliably in Next.js server actions because redirect() throws
@@ -132,8 +135,14 @@ export async function signup(input: SignupInput) {
         console.error("[signup] Email failed:", result.email.error);
       }
     })(),
-    // Welcome email to the user
+    // Welcome email to the user: now if sign-up signed them in, otherwise
+    // once they confirm their email (lib/welcome-on-confirm). Its buttons
+    // need a signed-in member.
     (async () => {
+      if (!signedInNow) {
+        await markWelcomePending(admin, newUserId);
+        return;
+      }
       try {
         const email = welcomeEmail(parsed.data.firstName);
         await sendEmail(parsed.data.email, email.subject, email.html);
@@ -152,7 +161,7 @@ export async function signup(input: SignupInput) {
 
   // No session yet means the email has to be confirmed first. Say so on the
   // sign-up page instead of sending them home signed out.
-  if (!data.session) return { checkEmail: true as const };
+  if (!signedInNow) return { checkEmail: true as const };
 
   redirect(AFTER_SIGN_IN);
 }

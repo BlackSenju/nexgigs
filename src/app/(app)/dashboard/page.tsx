@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ensureProfileExists } from "@/lib/ensure-profile";
+import { sendPendingWelcome } from "@/lib/welcome-on-confirm";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Bell, Bookmark, BriefcaseBusiness, Building2, ChevronRight, MapPin, MessageSquare, Plus, Receipt, Search, ShoppingBag, Store, Users } from "lucide-react";
@@ -36,6 +37,9 @@ export default async function DashboardPage() {
       OVERVIEW_PROFILE_COLUMNS,
     );
   }
+
+  // An email sign-up's welcome email waits until they've confirmed.
+  await sendPendingWelcome(user, profile?.first_name as string | undefined);
 
   const [{ data: xp }, onboarding, unread] = await Promise.all([
     supabase.from("nexgigs_user_xp").select("*").eq("user_id", user.id).maybeSingle(),
