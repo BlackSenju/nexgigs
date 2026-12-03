@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { X, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import { installPromptCoversPage } from "@/lib/install-prompt";
 
 export function PWAInstallPrompt() {
+  const pathname = usePathname();
   const [show, setShow] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -62,7 +65,8 @@ export function PWAInstallPrompt() {
     localStorage.setItem("nexgigs_pwa_dismissed", String(Date.now()));
   }
 
-  if (!show) return null;
+  // Kept for later pages rather than dismissed, since the member never saw it here.
+  if (!show || installPromptCoversPage(pathname)) return null;
 
   return (
     <div className="fixed bottom-20 sm:bottom-4 left-4 right-4 z-50 max-w-md mx-auto">
