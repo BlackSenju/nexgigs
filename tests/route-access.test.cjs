@@ -59,6 +59,8 @@ test("after signing in you go back to the page you asked for, never off the site
   for (const bad of [
     null, undefined, "", 7, "orders", "https://evil.example", "//evil.example/x", "/\\evil.example",
     "/%5Cevil", "javascript:alert(1)", "/login", "/login?redirect=/x", "/signup", "/x\n", `/${"a".repeat(600)}`,
+    // Dot segments that only turn into "//host" once the path is cleaned up (Codex review on #23).
+    "/a/..//evil.example", "/.//evil.example", "/x/..//evil.example?y=1",
   ]) {
     const next = safeNextPath(bad);
     assert.ok(next === "/" || (next.startsWith("/") && !next.startsWith("//")), String(bad));

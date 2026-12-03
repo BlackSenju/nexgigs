@@ -64,6 +64,9 @@ export function safeNextPath(value: unknown): string {
     return AFTER_SIGN_IN;
   }
   if (url.origin !== "https://nexgigs.invalid" || isAuthPage(url.pathname)) return AFTER_SIGN_IN;
+  // "/a/..//evil.example" passes the checks above but cleans up to "//evil.example",
+  // which a browser reads as another site. Check the cleaned-up path too.
+  if (url.pathname.startsWith("//") || url.pathname.includes("\\")) return AFTER_SIGN_IN;
   // Next's internal marker from client-side navigation, never part of a page address.
   if (url.searchParams.has("_rsc")) url.searchParams.delete("_rsc");
   return `${url.pathname}${url.search}${url.hash}`;
