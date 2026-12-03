@@ -293,29 +293,47 @@ test("the seller changes sizes only on their own listing, and only from what the
   const hoodie = await product({ size_options: JSON.stringify(sized({ S: 2, M: 2 })) });
   const seen = sized({ S: 2, M: 2 });
 
-  assert.equal(await setSizesAs(OTHER, hoodie.id, seen, sized({ S: 50 })), false, "not their listing");
-  assert.equal(await setSizesAs(SELLER, hoodie.id, sized({ S: 9 }), sized({ S: 50 })), false, "stale view");
+  assert.equal(await setSizesAs(OTHER, hoodie.id, seen, sized({ S: 50 })), "stale", "not their listing");
+  assert.equal(await setSizesAs(SELLER, hoodie.id, sized({ S: 9 }), sized({ S: 50 })), "stale", "stale view");
   assert.deepEqual((await stockOf(hoodie.id)).sizes, { S: 2, M: 2 });
 
-  assert.equal(await setSizesAs(SELLER, hoodie.id, seen, sized({ S: 2, M: 4, L: 1 })), true);
+  assert.equal(await setSizesAs(SELLER, hoodie.id, seen, sized({ S: 2, M: 4, L: 1 })), "saved");
   assert.deepEqual(await stockOf(hoodie.id), { total: 7, sizes: { S: 2, M: 4, L: 1 } });
 
   // A sale between loading and saving makes the save fail, not undo the sale.
   const loaded = sized({ S: 2, M: 4, L: 1 });
-  await checkout({ listing: hoodie, size: "L" });
-  assert.equal(await setSizesAs(SELLER, hoodie.id, loaded, sized({ S: 2, M: 4, L: 3 })), false);
+  const hold = await checkout({ listing: hoodie, size: "L" });
+  assert.equal(await setSizesAs(SELLER, hoodie.id, loaded, sized({ S: 2, M: 4, L: 3 })), "stale");
   assert.deepEqual((await stockOf(hoodie.id)).sizes, { S: 2, M: 4, L: 0 });
 
+  // L is held by an unpaid checkout: renaming or removing it would lose that unit.
+  const now = sized({ S: 2, M: 4, L: 0 });
+  assert.equal(await setSizesAs(SELLER, hoodie.id, now, sized({ S: 2, M: 4, Large: 0 })), "held");
+  assert.equal(await setSizesAs(SELLER, hoodie.id, now, sized({ S: 2, M: 4 })), "held");
+  assert.equal(await setSizesAs(SELLER, hoodie.id, now, sized({ S: 2, M: 5, L: 0 })), "saved", "other changes are fine");
+  await apply({ action: "expired", type: "checkout.session.expired", order: hold.order_id });
+  assert.deepEqual((await stockOf(hoodie.id)).sizes, { S: 2, M: 5, L: 1 }, "the unit went back to L");
+
   // Turning sizes off keeps the total as the listing's own stock.
-  assert.equal(await setSizesAs(SELLER, hoodie.id, sized({ S: 2, M: 4, L: 0 }), null), true);
-  assert.deepEqual(await stockOf(hoodie.id), { total: 6, sizes: {} });
-  // And back on, from no sizes.
-  assert.equal(await setSizesAs(SELLER, hoodie.id, null, sized({ M: 1 })), true);
+  assert.equal(await setSizesAs(SELLER, hoodie.id, sized({ S: 2, M: 5, L: 1 }), null), "saved");
+  assert.deepEqual(await stockOf(hoodie.id), { total: 8, sizes: {} });
+  // Back on, but not while a checkout holds units of the listing itself.
+  const plainHold = await checkout({ listing: hoodie });
+  assert.equal(await setSizesAs(SELLER, hoodie.id, null, sized({ M: 1 })), "held");
+  await apply({ action: "expired", type: "checkout.session.expired", order: plainHold.order_id });
+  assert.equal(await setSizesAs(SELLER, hoodie.id, null, sized({ M: 1 })), "saved");
   assert.deepEqual(await stockOf(hoodie.id), { total: 1, sizes: { M: 1 } });
+
+  // The total is the listing's stock, so it has the same 100,000 limit.
+  await rejects(setSizesAs(SELLER, hoodie.id, sized({ M: 1 }), sized({ S: 60000, M: 50000 })), /check constraint/i);
 
   await rejects(setSizesAs(SELLER, hoodie.id, sized({ M: 1 }), sized({ M: 1, m: 1 })), /check constraint/i);
 
-  const anonymous = await as("anon", null, "select public.nexgigs_shop_item_set_sizes($1, null, null) as ok", [hoodie.id])
-    .then(() => "ran", (error) => String(error.message));
-  assert.match(anonymous, /permission denied/i, "signed-out visitors can't call it");
+  for (const fn of ["nexgigs_shop_item_set_sizes($1, null, null)", "nexgigs_shop_item_has_stranded_holds($1, null)"]) {
+    const anonymous = await as("anon", null, `select public.${fn} as ok`, [hoodie.id])
+      .then(() => "ran", (error) => String(error.message));
+    assert.match(anonymous, /permission denied/i, `signed-out visitors can't call ${fn}`);
+  }
+  assert.equal((await as("authenticated", OTHER, "select public.nexgigs_shop_item_has_stranded_holds($1, '[]'::jsonb) as h", [hoodie.id])).rows[0].h,
+    false, "another seller learns nothing about this listing's checkouts");
 });

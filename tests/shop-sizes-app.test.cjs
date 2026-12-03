@@ -38,6 +38,7 @@ test("typed sizes become stored sizes, with a clear sentence for each mistake", 
     ["a fraction", [["M", "1.5"]], /whole number for M/],
     ["a long name", [["Extra extra large", "1"]], /up to 12 characters/],
     ["13 sizes", Array.from({ length: 13 }, (_, i) => [`S${i}`, "1"]), /up to 12 sizes/],
+    ["over the listing limit", [["S", "60000"], ["M", "50000"]], /up to 100,000 in stock/],
   ]) {
     const result = sizes.toSizeOptions(rows(input), false);
     assert.equal(result.ok, false, why);
@@ -90,6 +91,7 @@ test("the listing page asks for a size before checkout and limits quantity to it
   assert.match(page, /<SizePicker sizes=\{sizes\}/);
   assert.match(page, /if \(sizes && !size\) \{\s*setBuyError\("Choose a size\."\)/);
   assert.match(page, /sizeStock\(sizes, size\)/);
+  assert.match(page, /s\.label === selectedSize && s\.stock !== 0/, "a size that sold out meanwhile isn't bought");
   assert.match(page, /\.\.\.\(size \? \{ size \} : \{\}\)/, "sent with the checkout");
   const picker = source("src/app/(app)/shop/[id]/size-picker.tsx");
   assert.match(picker, /disabled=\{soldOut\}/);
@@ -101,7 +103,9 @@ test("sellers set sizes when listing and on the listing's stock page", () => {
   assert.match(source("src/app/(app)/shop/sell/page.tsx"), /sizes: sizes\?\.ok \? sizes\.sizes : null/);
   assert.match(source("src/lib/actions/shop.ts"), /size_options: sizes\.data/);
   const form = source("src/app/(app)/shop/[id]/fulfillment/fulfillment-form.tsx");
-  assert.match(form, /updateListingSizes\(itemId, sizesBaseline, newSizes\)/);
+  assert.match(form, /updateListingSizes\(itemId, sizesBaseline, newSizes\)[\s\S]*updateListingFulfillment\(/, "sizes saved first");
+  assert.match(form, /Sizes come off when you save/, "no stock box whose number would be ignored");
+  assert.match(source("src/lib/actions/shop-fulfillment.ts"), /saved === "held"/);
   assert.match(source("src/app/(app)/shop/[id]/fulfillment/page.tsx"), /size_options/);
 });
 

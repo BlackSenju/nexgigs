@@ -298,8 +298,9 @@ function ShopItemPageInner() {
   const isBooking = item.listing_type === "service" || item.listing_type === "experience";
   const offers = offeredMethods(item, pickupSpotSaved);
   const sizes = isProduct ? parseSizeOptions(item.size_options) : null;
-  // A picked size limits the quantity to its own stock.
-  const size = sizes?.some((s) => s.label === selectedSize) ? selectedSize : null;
+  // A picked size limits the quantity to its own stock. One that has since
+  // sold out (or gone) counts as not picked, so checkout asks again.
+  const size = sizes?.some((s) => s.label === selectedSize && s.stock !== 0) ? selectedSize : null;
   const quantityLimit = size
     ? Math.min(MAX_PRODUCT_QUANTITY, sizeStock(sizes, size) ?? MAX_PRODUCT_QUANTITY)
     : maxQuantity(item);

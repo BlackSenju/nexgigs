@@ -28,6 +28,7 @@ declare
   v_size jsonb;
   v_labels text[] := '{}';
   v_tracked integer := 0;
+  v_total integer := 0;
 begin
   if p_sizes is null then
     return true;
@@ -51,11 +52,13 @@ begin
           return false;
         end if;
         v_tracked := v_tracked + 1;
+        v_total := v_total + (v_size ->> 'stock')::integer;
       else
         return false;
     end case;
   end loop;
-  return v_tracked in (0, jsonb_array_length(p_sizes));
+  -- The total becomes the listing's stock, which has the same limit.
+  return v_tracked in (0, jsonb_array_length(p_sizes)) and v_total <= 100000;
 end $$;
 
 -- Stock of one size; null when untracked or when the listing has no such size.
@@ -111,19 +114,53 @@ revoke execute on function public.nexgigs_shop_items_size_stock() from public, a
 
 -- p_expected is the list the seller's form loaded. Checkouts change size
 -- stock while the seller edits, so the save only lands if it is still that
--- list; otherwise false, and the form asks them to reload. Runs as the
--- seller, so the listing's update policy applies too. p_sizes null removes
--- sizes and keeps their total as the listing's own stock.
-create or replace function public.nexgigs_shop_item_set_sizes(p_item_id uuid, p_expected jsonb, p_sizes jsonb)
-returns boolean language plpgsql security invoker set search_path = '' as $$
+-- list. Runs as the seller, so the listing's update policy applies too.
+-- p_sizes null removes sizes and keeps their total as the listing's own stock.
+--
+-- Returns 'saved'; 'stale' when the listing isn't theirs or changed since the
+-- form loaded; or 'held' when a buyer's unpaid checkout holds units of a size
+-- the save would rename or remove (or holds units of the listing itself, when
+-- sizes are being added): those units could never be given back, so the
+-- seller is asked to wait until the checkout ends, at most about an hour.
+-- Whether an unpaid checkout holds units of p_item_id that p_sizes has no
+-- size for. Security definer because a seller can't read unpaid orders; it
+-- answers only for the caller's own listing.
+create or replace function public.nexgigs_shop_item_has_stranded_holds(p_item_id uuid, p_sizes jsonb)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.nexgigs_shop_order_lines l
+    join public.nexgigs_shop_orders o on o.id = l.order_id
+    join public.nexgigs_shop_items i on i.id = l.item_id
+    where l.item_id = p_item_id and i.seller_id = (select auth.uid())
+      and l.stock_taken > 0 and o.payment_status = 'awaiting_payment'
+      and (l.size_label is null or not exists (
+        select 1 from jsonb_array_elements(p_sizes) e where e ->> 'label' = l.size_label))
+  )
+$$;
+
+revoke execute on function public.nexgigs_shop_item_has_stranded_holds(uuid, jsonb) from public, anon;
+grant execute on function public.nexgigs_shop_item_has_stranded_holds(uuid, jsonb) to authenticated, service_role;
+
+drop function if exists public.nexgigs_shop_item_set_sizes(uuid, jsonb, jsonb);
+create function public.nexgigs_shop_item_set_sizes(p_item_id uuid, p_expected jsonb, p_sizes jsonb)
+returns text language plpgsql security invoker set search_path = '' as $$
+declare
+  v_current jsonb;
 begin
-  update public.nexgigs_shop_items
-  set size_options = p_sizes
-  where id = p_item_id
-    and seller_id = (select auth.uid())
-    and listing_type = 'product'
-    and size_options is not distinct from p_expected;
-  return found;
+  -- Locked like a checkout locks it, so no hold starts while this decides.
+  select size_options into v_current from public.nexgigs_shop_items
+  where id = p_item_id and seller_id = (select auth.uid()) and listing_type = 'product'
+  for update;
+  if not found or v_current is distinct from p_expected then
+    return 'stale';
+  end if;
+
+  if p_sizes is not null and public.nexgigs_shop_item_has_stranded_holds(p_item_id, p_sizes) then
+    return 'held';
+  end if;
+
+  update public.nexgigs_shop_items set size_options = p_sizes where id = p_item_id;
+  return 'saved';
 end $$;
 
 revoke execute on function public.nexgigs_shop_item_set_sizes(uuid, jsonb, jsonb) from public, anon;

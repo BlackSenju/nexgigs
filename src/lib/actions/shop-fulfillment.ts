@@ -101,7 +101,14 @@ export async function updateListingSizes(
     console.error("Listing sizes not saved", itemId, error.code);
     return { ok: false, error: "Could not save the sizes. Try again." };
   }
-  if (!saved) {
+  if (saved === "held") {
+    return {
+      ok: false,
+      error: "A buyer is paying for a size you renamed or removed. Try again once their checkout ends, within about an hour.",
+      field: "sizes",
+    };
+  }
+  if (saved !== "saved") {
     return {
       ok: false,
       error: "Someone bought this while you were editing, so stock changed. Reload to see it, then save again.",

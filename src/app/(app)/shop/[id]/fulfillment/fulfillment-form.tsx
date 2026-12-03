@@ -93,14 +93,8 @@ export function FulfillmentForm({ itemId, initial, initialSizes, spot, sellerCit
           return;
         }
       }
-      const result = await updateListingFulfillment(itemId, {
-        ...settings, deliveryFeeCents, shippingFeeCents, stockQuantity: sizedListing ? stockBaseline : stockQuantity,
-      }, stockBaseline);
-      if (!result.ok) {
-        setMessage({ tone: "error", text: result.error });
-        return;
-      }
-      if (!sizedListing) setStockBaseline(stockQuantity);
+      // Sizes first: a refused size change (a sale or a checkout meanwhile)
+      // then saves nothing, rather than half of the form.
       if (sizesChanged) {
         const sizesResult = await updateListingSizes(itemId, sizesBaseline, newSizes);
         if (!sizesResult.ok) {
@@ -117,6 +111,14 @@ export function FulfillmentForm({ itemId, initial, initialSizes, spot, sellerCit
           set({ stockQuantity: total });
         }
       }
+      const result = await updateListingFulfillment(itemId, {
+        ...settings, deliveryFeeCents, shippingFeeCents, stockQuantity: sizedListing ? stockBaseline : stockQuantity,
+      }, stockBaseline);
+      if (!result.ok) {
+        setMessage({ tone: "error", text: sizesChanged ? `Sizes saved. ${result.error}` : result.error });
+        return;
+      }
+      if (!sizedListing) setStockBaseline(stockQuantity);
       setMessage({ tone: "ok", text: "Saved." });
       router.refresh();
     } catch {
@@ -198,9 +200,14 @@ export function FulfillmentForm({ itemId, initial, initialSizes, spot, sellerCit
             <SizeEditor rows={sizeRows} onChange={setSizeRows} tracksStock={sizesTracked} />
           </div>
         )}
-        {!hasSizes && <Toggle checked={tracksStock} onChange={(v) => { set({ stockQuantity: v ? Number(stock) || 0 : null }); if (v && !stock) setStock("0"); }}
+        {!hasSizes && sizesBaseline !== null && (
+          <p className="text-xs text-zinc-400">
+            Sizes come off when you save, and their total becomes this listing&apos;s stock. You can change it after saving.
+          </p>
+        )}
+        {!hasSizes && sizesBaseline === null && <Toggle checked={tracksStock} onChange={(v) => { set({ stockQuantity: v ? Number(stock) || 0 : null }); if (v && !stock) setStock("0"); }}
           label="Track how many I have" hint="Checkout holds units while a buyer pays, and the listing shows sold out at zero. Leave off for made-to-order work." />}
-        {!hasSizes && tracksStock && (
+        {!hasSizes && sizesBaseline === null && tracksStock && (
           <label className="block pl-7 text-xs text-zinc-300">
             Available now
             <input inputMode="numeric" value={stock} onChange={(e) => { setStock(e.target.value); set({ stockQuantity: Number(e.target.value) || 0 }); }}

@@ -49,6 +49,11 @@ export const sizeOptionsSchema = z.array(sizeOption)
     const tracked = sizes.filter((size) => size.stock !== null).length;
     if (tracked !== 0 && tracked !== sizes.length) {
       ctx.addIssue({ code: "custom", message: "Enter stock for every size, or for none" });
+      return;
+    }
+    // The total becomes the listing's stock, which has the same limit.
+    if (sizes.reduce((sum, size) => sum + (size.stock ?? 0), 0) > MAX_SIZE_STOCK) {
+      ctx.addIssue({ code: "custom", message: `All sizes together can have up to ${MAX_SIZE_STOCK.toLocaleString("en-US")} in stock` });
     }
   });
 

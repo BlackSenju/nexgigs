@@ -3793,6 +3793,10 @@ export type Database = {
       }
       nexgigs_shop_item_set_sizes: {
         Args: { p_expected: Json | null; p_item_id: string; p_sizes: Json | null }
+        Returns: string
+      }
+      nexgigs_shop_item_has_stranded_holds: {
+        Args: { p_item_id: string; p_sizes: Json | null }
         Returns: boolean
       }
       record_ai_usage: {
