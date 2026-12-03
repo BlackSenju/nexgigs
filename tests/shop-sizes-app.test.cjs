@@ -88,7 +88,9 @@ test("checkout passes the size through and explains the size errors", () => {
 
 test("the listing page asks for a size before checkout and limits quantity to it", () => {
   const page = source("src/app/(app)/shop/[id]/page.tsx");
-  assert.match(page, /<SizePicker sizes=\{sizes\}/);
+  assert.match(page, /<SizePicker\s+sizes=\{sizes\}/);
+  assert.match(page, /onSelect=\{\(label\) => \{ setSelectedSize\(label\); setBuyError\(null\); \}\}/,
+    "picking a size clears \"Choose a size\"");
   assert.match(page, /if \(sizes && !size\) \{\s*setBuyError\("Choose a size\."\)/);
   assert.match(page, /sizeStock\(sizes, size\)/);
   assert.match(page, /s\.label === selectedSize && s\.stock !== 0/, "a size that sold out meanwhile isn't bought");

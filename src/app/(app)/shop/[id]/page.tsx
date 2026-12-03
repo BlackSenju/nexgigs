@@ -471,7 +471,12 @@ function ShopItemPageInner() {
           {!isOwner ? (
             <>
               {checkoutSupported && sizes && (
-                <SizePicker sizes={sizes} selected={size} onSelect={setSelectedSize} />
+                <SizePicker
+                  sizes={sizes}
+                  selected={size}
+                  // A new size answers "Choose a size" and any stock message about the last one.
+                  onSelect={(label) => { setSelectedSize(label); setBuyError(null); }}
+                />
               )}
               {checkoutSupported && isProduct && (
                 <FulfillmentPicker
