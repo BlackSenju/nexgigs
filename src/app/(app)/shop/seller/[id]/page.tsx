@@ -99,7 +99,8 @@ export default function SellerShopPage() {
           // Suspended, or waiting out the 30 days after asking to delete their account.
           supabase.rpc("nexgigs_is_suspended", { p_user_id: sellerId }),
         ]);
-        if (hiddenRes.data === true) {
+        // Fail closed: an error or empty answer hides the shop too.
+        if (hiddenRes.data !== false) {
           setSeller(null);
           return;
         }

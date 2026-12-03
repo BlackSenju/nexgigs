@@ -79,7 +79,11 @@ test("deletion emails keep the usual email-settings link, never a link to delete
 
 test("public profile and seller pages hide suspended and leaving members, and say when a shop is closed", () => {
   for (const page of ["src/app/(app)/profile/[id]/page.tsx", "src/app/(app)/shop/seller/[id]/page.tsx"]) {
-    assert.match(readFileSync(resolve(__dirname, "..", page), "utf8"), /rpc\("nexgigs_is_suspended"/, page);
+    const source = readFileSync(resolve(__dirname, "..", page), "utf8");
+    assert.match(source, /rpc\("nexgigs_is_suspended"/, page);
+    // Fail closed: only a clear "not hidden" shows the member.
+    assert.match(source, /(hidden|hiddenRes\.data) !== false/, page);
+    assert.doesNotMatch(source, /(hidden|hiddenRes\.data) === true/, page);
   }
   const seller = readFileSync(resolve(__dirname, "..", "src/app/(app)/shop/seller/[id]/page.tsx"), "utf8");
   assert.match(seller, /shop_closed_at/);

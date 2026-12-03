@@ -113,7 +113,9 @@ export default function PublicProfilePage() {
         supabase.rpc("nexgigs_is_suspended", { p_user_id: id as string }),
       ]);
 
-      if (hidden === true) {
+      // Fail closed: if the check errors or returns nothing, don't show the
+      // profile. Signed-out visitors can run this check too.
+      if (hidden !== false) {
         setProfile(null);
         setLoading(false);
         return;
