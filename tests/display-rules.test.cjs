@@ -109,7 +109,7 @@ const result = (overrides = {}) => ({
 });
 
 test("a card says how the buyer gets the listing, or nothing when that is unknown", () => {
-  assert.equal(card.fulfillmentLabel(result()), "Pickup, delivery or meetup");
+  assert.equal(card.fulfillmentLabel(result()), "Pickup or local delivery");
   assert.equal(card.fulfillmentLabel(result({ listing_type: "service" })), "In person");
   assert.equal(card.fulfillmentLabel(result({ reach: "ships", shippingPrice: 5 })), "Ships · +$5.00 shipping");
   assert.equal(card.fulfillmentLabel(result({ reach: "ships", shippingPrice: null })), "Ships");

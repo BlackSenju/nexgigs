@@ -82,7 +82,7 @@ const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD
 export function fulfillmentLabel(item: Pick<CardSource, "reach" | "listing_type" | "shippingPrice">): string | null {
   switch (item.reach) {
     case "local":
-      return item.listing_type === "product" ? "Pickup, delivery or meetup" : "In person";
+      return item.listing_type === "product" ? "Pickup or local delivery" : "In person";
     case "ships":
       return item.shippingPrice && item.shippingPrice > 0
         ? `Ships · +${money.format(item.shippingPrice)} shipping`

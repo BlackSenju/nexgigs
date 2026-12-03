@@ -32,7 +32,7 @@ export const LISTING_TYPES: ListingTypeConfig[] = [
     label: "Physical Product",
     desc: "Handmade items, custom goods, art, crafts, clothing",
     icon: Package,
-    hint: "Sell physical items with shipping or local meetup.",
+    hint: "Sell physical items for local pickup, delivery or shipping.",
     titlePlaceholder: "e.g. Custom Resin Art, Handmade Candles, Printed T-Shirt",
     descPlaceholder: "Describe the item: size, materials, colors available. Is it made to order or ready to ship? How long does it take to make?",
   },
@@ -104,11 +104,13 @@ export const BILLING_INTERVALS: Option[] = [
   { value: "monthly", label: "Monthly" },
 ];
 
+// No meetup choice until meetups at public places exist: the old one was
+// saved as pickup, so buyers got the seller's private pickup address.
+// Listings saved with the old meetup value still read as pickup.
 export const SHIPPING_TYPES: Option[] = [
   { value: "none", label: "Local pickup" },
   { value: "shipping", label: "Shipping" },
-  { value: "meetup", label: "Meetup" },
-  { value: "both", label: "Ship or meetup" },
+  { value: "both", label: "Ship or pickup" },
 ];
 
 export const MAX_PHOTOS = 5;
