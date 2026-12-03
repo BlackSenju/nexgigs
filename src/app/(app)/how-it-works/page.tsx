@@ -14,24 +14,24 @@ const FOR_GIGGERS = [
   { step: "2", title: "Browse Jobs Near You", desc: "Use the job feed to find gigs in your area. Filter by category, switch to map view, save jobs for later.", icon: Search },
   { step: "3", title: "Apply With a Bid", desc: "Found a job you want? Submit your bid amount. Your profile, portfolio, and ratings speak for you.", icon: PlusCircle },
   { step: "4", title: "Get Hired and Communicate", desc: "The poster reviews all applicants and picks you. Use in-app messaging to coordinate details.", icon: MessageSquare },
-  { step: "5", title: "Complete the Job and Get Paid", desc: "Do the work. When the poster confirms completion, Stripe captures the authorized payment and transfers your share to your connected account.", icon: CreditCard },
-  { step: "6", title: "Get Rated and Earn XP", desc: "Both parties rate each other. Earn XP for completed gigs, 5-star ratings, and milestones. Level up!", icon: Star },
+  { step: "5", title: "Complete the Job and Get Paid", desc: "The poster pays when they hire you. Do the work, then tap Mark done. Your share is paid out when they confirm, or 3 days after you mark it done if they don't answer.", icon: CreditCard },
+  { step: "6", title: "Get Rated and Earn XP", desc: "Both of you review each other. Reviews show once you have both left one, or 14 days after the job. Earn XP for completed gigs, 5-star ratings, and milestones. Level up!", icon: Star },
 ];
 
 const FOR_POSTERS = [
   { step: "1", title: "Post a Job", desc: "Describe what you need done, set your budget, choose a category, and add your location.", icon: PlusCircle },
   { step: "2", title: "Review Applicants", desc: "Giggers will apply with bids. Compare their profiles, ratings, portfolios, and XP levels.", icon: User },
-  { step: "3", title: "Hire the Best Fit", desc: "Choose who you want. Stripe authorizes the card payment at booking. The gigger is notified.", icon: CheckCircle },
+  { step: "3", title: "Hire the Best Fit", desc: "Choose who you want and pay the gig price plus your service fee through Stripe. It's paid out to the gigger when the job is done. Either of you can cancel before then for a full refund.", icon: CheckCircle },
   { step: "4", title: "Communicate and Track", desc: "Use in-app messaging. For in-person jobs, track the gigger on the map.", icon: MapPin },
-  { step: "5", title: "Confirm and Pay", desc: "When the job is done right, confirm completion. Stripe then charges the authorized card and pays the gigger.", icon: CreditCard },
-  { step: "6", title: "Rate Your Experience", desc: "Leave a rating and review. This helps the community know who to trust.", icon: Star },
+  { step: "5", title: "Confirm and Pay", desc: "When the gigger marks the job done, confirm it to pay them, or report a problem within 3 days. With no answer, it's confirmed and paid out.", icon: CreditCard },
+  { step: "6", title: "Rate Your Experience", desc: "Leave a rating and review. It shows once you have both reviewed each other, or 14 days after the job.", icon: Star },
 ];
 
 const FEATURES_EXPLAINED = [
   { icon: MapPin, name: "Job Map", desc: "See all available gigs near you on an interactive map. Tap pins to view job details." },
   { icon: Shield, name: "ID Verification", desc: "Users can verify their identity with a government ID and selfie. Verified users get a badge on their profile." },
   { icon: MessageSquare, name: "In-App Messaging", desc: "Communicate safely without sharing your phone number. All messages stay on the platform." },
-  { icon: CreditCard, name: "Stripe Payments", desc: "Stripe authorizes card payments at booking and captures them after the poster confirms completion, while the authorization is valid." },
+  { icon: CreditCard, name: "Stripe Payments", desc: "The poster pays through Stripe when hiring. It's paid out to the gigger when the job is done, and refunded in full if the gig is cancelled first." },
   { icon: Star, name: "Rating System", desc: "Both parties rate each other after every job. Quality, punctuality, and communication on a 5-star scale." },
   { icon: Zap, name: "XP and Levels", desc: "Earn XP for completing gigs, getting 5-star ratings, and hitting milestones. Level up from Task Starter to NexGigs Elite." },
   { icon: Award, name: "XP Rewards Store", desc: "Spend your XP on badges, profile highlights, and more. Cash rewards coming soon." },

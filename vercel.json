@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/founder-perks",
       "schedule": "30 9 * * *"
+    },
+    {
+      "path": "/api/cron/gig-payments",
+      "schedule": "0 16 * * *"
     }
   ]
 }

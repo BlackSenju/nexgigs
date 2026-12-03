@@ -6,6 +6,7 @@ import { logAuditEvent } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications";
 import { sendEmail, hiredEmail } from "@/lib/email";
 import { safeError } from "@/lib/safe-error";
+import { legacyGigStepClosed } from "@/lib/gig-payments";
 
 /**
  * Get all applications for a specific job (poster only).
@@ -68,6 +69,8 @@ export async function getJobApplications(jobId: string) {
  * Accept an application — poster hires the gigger.
  */
 export async function acceptApplication(applicationId: string, jobId: string) {
+  const closed = legacyGigStepClosed();
+  if (closed) return closed;
   const supabase = createClient();
   const {
     data: { user },

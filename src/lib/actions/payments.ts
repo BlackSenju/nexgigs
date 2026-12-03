@@ -14,6 +14,7 @@ import { awardXP, checkMilestones } from "@/lib/actions/xp";
 import { safeError } from "@/lib/safe-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SUSPENDED_MESSAGE } from "@/lib/safety";
+import { legacyGigStepClosed } from "@/lib/gig-payments";
 
 /**
  * Hire a gigger for a job — creates hired_job record and authorizes payment.
@@ -23,6 +24,8 @@ export async function hireGigger(input: {
   giggerId: string;
   agreedPrice: number;
 }) {
+  const closed = legacyGigStepClosed();
+  if (closed) return closed;
   const supabase = createClient();
   const {
     data: { user },
@@ -199,6 +202,8 @@ export async function hireGigger(input: {
  * Complete a job — poster confirms and releases payment to gigger.
  */
 export async function completeJob(hiredJobId: string) {
+  const closed = legacyGigStepClosed();
+  if (closed) return closed;
   const supabase = createClient();
   const {
     data: { user },
@@ -280,6 +285,8 @@ export async function completeJob(hiredJobId: string) {
  * Cancel a job — refund the held payment to poster.
  */
 export async function cancelJob(hiredJobId: string) {
+  const closed = legacyGigStepClosed();
+  if (closed) return closed;
   const supabase = createClient();
   const {
     data: { user },

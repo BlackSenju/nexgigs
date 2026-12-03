@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
-import { Briefcase, CheckCircle2, Clock, MessageSquare, Plus } from "lucide-react";
+import { Briefcase, CheckCircle2, Clock, Plus } from "lucide-react";
 import { gigPayLabel } from "@/components/jobs/gig-card";
 import { BackButton } from "@/components/ui/back-button";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -17,6 +17,11 @@ import { GigListSkeleton } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/client";
 import { cn, timeAgo } from "@/lib/utils";
 import { GIG_PUBLIC_COLUMNS } from "@/lib/gig-feed";
+import { LIVE_HIRE_STATUSES, gigStatusLabel } from "@/lib/gig-payments";
+
+const LIVE_HIRE = [...LIVE_HIRE_STATUSES];
+const FINISHED_HIRE = ["completed", "payment_released"];
+const HIRE_COLUMNS = `*, job:nexgigs_jobs(${GIG_PUBLIC_COLUMNS}), poster:nexgigs_profiles!poster_id(first_name, last_initial), gigger:nexgigs_profiles!gigger_id(first_name, last_initial)`;
 
 type Row = Record<string, unknown>;
 type Tab = "Active" | "Applied" | "Completed" | "Posted";
@@ -92,6 +97,7 @@ export default function MyGigsPage() {
   const [tab, setTab] = useState<Tab>("Active");
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
   const [data, setData] = useState<{
     active: Row[];
     applied: Row[];
@@ -104,14 +110,18 @@ export default function MyGigsPage() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); return; }
+      setUserId(user.id);
 
       const [active, applied, completed, posted] = await Promise.all([
-        supabase.from("nexgigs_hired_jobs").select(`*, job:nexgigs_jobs(${GIG_PUBLIC_COLUMNS}), poster:nexgigs_profiles!poster_id(first_name, last_initial)`)
-          .eq("gigger_id", user.id).eq("status", "active"),
+        // Both sides: the gigs you're doing and the ones you hired someone for.
+        supabase.from("nexgigs_hired_jobs").select(HIRE_COLUMNS)
+          .or(`gigger_id.eq.${user.id},poster_id.eq.${user.id}`).in("status", LIVE_HIRE)
+          .order("created_at", { ascending: false }),
         supabase.from("nexgigs_applications").select(`*, job:nexgigs_jobs(${GIG_PUBLIC_COLUMNS})`)
           .eq("gigger_id", user.id).eq("status", "pending"),
-        supabase.from("nexgigs_hired_jobs").select(`*, job:nexgigs_jobs(${GIG_PUBLIC_COLUMNS}), poster:nexgigs_profiles!poster_id(first_name, last_initial)`)
-          .eq("gigger_id", user.id).eq("status", "completed"),
+        supabase.from("nexgigs_hired_jobs").select(HIRE_COLUMNS)
+          .or(`gigger_id.eq.${user.id},poster_id.eq.${user.id}`).in("status", FINISHED_HIRE)
+          .order("created_at", { ascending: false }),
         supabase.from("nexgigs_jobs").select(GIG_PUBLIC_COLUMNS)
           .eq("poster_id", user.id).order("created_at", { ascending: false }),
       ]);
@@ -165,7 +175,7 @@ export default function MyGigsPage() {
               <EmptyState
                 icon={Briefcase}
                 title="No active gigs"
-                description="Gigs you've been hired for show up here while they're in progress."
+                description="Gigs you've been hired for, or hired someone for, show up here while they're in progress."
                 action={browse}
               />
             ) : (
@@ -173,18 +183,20 @@ export default function MyGigsPage() {
                 {data.active.map((gig) => {
                   const job = gig.job as Row | null;
                   const agreed = num(gig.agreed_price);
+                  const hiring = gig.poster_id === userId;
+                  const other = (hiring ? gig.gigger : gig.poster) as Row | null;
+                  const otherName = text(other?.first_name);
+                  const status = text(gig.status) ?? "active";
                   return (
                     <GigRow
                       key={gig.id as string}
-                      status={<Badge tone="success">In progress</Badge>}
+                      status={<Badge tone={status === "problem" ? "warning" : "success"}>{gigStatusLabel(status)}</Badge>}
+                      aside={otherName ? (hiring ? `You hired ${otherName}` : `Hired by ${otherName}`) : undefined}
                       title={text(job?.title)}
+                      href={`/gigs/hired/${gig.id as string}`}
                       meta={<DistanceBand miles={null} place={text(job?.city)} />}
                       amount={agreed !== null && <Price amount={agreed} />}
-                    >
-                      <ButtonLink href="/messages" variant="outline" size="sm" className="mt-4 w-full">
-                        <MessageSquare aria-hidden="true" className="h-4 w-4" /> Open messages
-                      </ButtonLink>
-                    </GigRow>
+                    />
                   );
                 })}
               </ul>
@@ -240,6 +252,8 @@ export default function MyGigsPage() {
                     <GigRow
                       key={gig.id as string}
                       status={<Badge tone="success"><CheckCircle2 aria-hidden="true" className="h-3 w-3" /> Completed</Badge>}
+                      aside={gig.poster_id === userId ? "You hired" : undefined}
+                      href={`/gigs/hired/${gig.id as string}`}
                       title={text(job?.title)}
                       meta={<DistanceBand miles={null} place={text(job?.city)} />}
                       amount={agreed !== null && <Price amount={agreed} />}

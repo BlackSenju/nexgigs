@@ -5,6 +5,7 @@ import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
 import { awardXP } from "@/lib/actions/xp";
 import { safeError } from "@/lib/safe-error";
+import { legacyGigStepClosed } from "@/lib/gig-payments";
 
 export async function submitRating(input: {
   hiredJobId: string;
@@ -15,6 +16,8 @@ export async function submitRating(input: {
   wouldHireAgain: boolean;
   reviewText?: string;
 }) {
+  const closed = legacyGigStepClosed();
+  if (closed) return closed;
   const supabase = createClient();
   const {
     data: { user },

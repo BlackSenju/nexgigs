@@ -12,6 +12,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sanitizeOrSearch, sanitizeIlike, clampLimit } from "@/lib/postgrest";
 import { safeError } from "@/lib/safe-error";
 import { GIG_PUBLIC_COLUMNS } from "@/lib/gig-feed";
+import { LIVE_HIRE_STATUSES } from "@/lib/gig-payments";
 
 export async function getJobs(filters?: {
   category?: string;
@@ -528,18 +529,19 @@ export async function deleteJob(jobId: string) {
     return { error: "Job is already deleted" };
   }
 
-  // Refuse if there's an active hire on this job
+  // Refuse while a hire is under way: paying, in progress, done or on hold.
   const { data: activeHire } = await supabase
     .from("nexgigs_hired_jobs")
     .select("id")
     .eq("job_id", jobId)
-    .eq("status", "active")
+    .in("status", [...LIVE_HIRE_STATUSES])
+    .limit(1)
     .maybeSingle();
 
   if (activeHire) {
     return {
       error:
-        "You can't delete a job someone has already been hired for. Use the dispute flow to cancel a hired gig.",
+        "You can't delete a gig someone is hired for. Cancel the hire from its page first, or report a problem if the job was marked done.",
     };
   }
 

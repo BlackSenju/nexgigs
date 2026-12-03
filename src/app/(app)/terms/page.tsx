@@ -36,7 +36,7 @@ export default function TermsPage() {
         </ul>
 
         <h2 className="text-lg font-bold text-white mt-6">6. Payments and Fees</h2>
-        <p><strong className="text-white">Job payments:</strong> Stripe authorizes the card payment at booking. When the Poster confirms completion, NexGigs requests capture of the payment. Card authorizations can expire before capture.</p>
+        <p><strong className="text-white">Job payments:</strong> The Poster pays the agreed price and their service fee through Stripe when hiring. It is paid out to the Gigger when the job is done: when the Poster confirms completion, or 3 days after the Gigger marks the job done if the Poster neither confirms nor reports a problem. If either party cancels before the job is marked done, the Poster is refunded in full. Problems reported after that are reviewed by NexGigs, which decides whether the Gigger is paid or the Poster refunded.</p>
         <p><strong className="text-white">Platform fees:</strong> NexGigs charges a commission on completed gigs (3% free tier, 2% pro, 0% elite) and a service fee to Posters (7% free, 5% premium, 3% enterprise).</p>
         <p><strong className="text-white">Shop sales:</strong> A 10% commission is charged on all shop transactions.</p>
         <p><strong className="text-white">Subscriptions:</strong> Paid subscriptions are billed monthly through Stripe. You may cancel at any time. No refunds for partial months.</p>

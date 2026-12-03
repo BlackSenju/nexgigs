@@ -875,6 +875,30 @@ export type Database = {
       }
       nexgigs_hired_jobs: {
         Row: {
+          application_id: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          charge_id: string | null
+          checkout_expires_at: string | null
+          checkout_session_id: string | null
+          confirm_by: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          done_at: string | null
+          gigger_commission_rate: number | null
+          gigger_payout_cents: number | null
+          hirer_total_cents: number | null
+          paid_at: string | null
+          payout_transfer_id: string | null
+          platform_fee_cents: number | null
+          poster_fee_rate: number | null
+          problem_note: string | null
+          problem_reported_at: string | null
+          refund_id: string | null
+          claimed_at: string | null
+          status_before: string | null
+          money_attempts: number
           agreed_price: number
           completed_at: string | null
           created_at: string | null
@@ -896,6 +920,30 @@ export type Database = {
           total_tracked_hours: number | null
         }
         Insert: {
+          application_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          charge_id?: string | null
+          checkout_expires_at?: string | null
+          checkout_session_id?: string | null
+          confirm_by?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          done_at?: string | null
+          gigger_commission_rate?: number | null
+          gigger_payout_cents?: number | null
+          hirer_total_cents?: number | null
+          paid_at?: string | null
+          payout_transfer_id?: string | null
+          platform_fee_cents?: number | null
+          poster_fee_rate?: number | null
+          problem_note?: string | null
+          problem_reported_at?: string | null
+          refund_id?: string | null
+          claimed_at?: string | null
+          status_before?: string | null
+          money_attempts?: number
           agreed_price: number
           completed_at?: string | null
           created_at?: string | null
@@ -917,6 +965,30 @@ export type Database = {
           total_tracked_hours?: number | null
         }
         Update: {
+          application_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          charge_id?: string | null
+          checkout_expires_at?: string | null
+          checkout_session_id?: string | null
+          confirm_by?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          done_at?: string | null
+          gigger_commission_rate?: number | null
+          gigger_payout_cents?: number | null
+          hirer_total_cents?: number | null
+          paid_at?: string | null
+          payout_transfer_id?: string | null
+          platform_fee_cents?: number | null
+          poster_fee_rate?: number | null
+          problem_note?: string | null
+          problem_reported_at?: string | null
+          refund_id?: string | null
+          claimed_at?: string | null
+          status_before?: string | null
+          money_attempts?: number
           agreed_price?: number
           completed_at?: string | null
           created_at?: string | null
@@ -938,6 +1010,13 @@ export type Database = {
           total_tracked_hours?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "nexgigs_hired_jobs_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "nexgigs_applications"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "nexgigs_hired_jobs_gigger_id_fkey"
             columns: ["gigger_id"]
@@ -1838,6 +1917,7 @@ export type Database = {
           rater_id: string | null
           rater_type: string
           review_text: string | null
+          visible_at: string | null
           would_hire_again: boolean | null
         }
         Insert: {
@@ -1852,6 +1932,7 @@ export type Database = {
           rater_id?: string | null
           rater_type: string
           review_text?: string | null
+          visible_at?: string | null
           would_hire_again?: boolean | null
         }
         Update: {
@@ -1866,6 +1947,7 @@ export type Database = {
           rater_id?: string | null
           rater_type?: string
           review_text?: string | null
+          visible_at?: string | null
           would_hire_again?: boolean | null
         }
         Relationships: [
@@ -3565,6 +3647,89 @@ export type Database = {
       }
       nexgigs_link_founders: {
         Args: { p_user_id?: string }
+        Returns: number
+      }
+      nexgigs_gig_start_hire: {
+        Args: {
+          p_poster_id: string
+          p_application_id: string
+          p_price_cents: number
+          p_hirer_total_cents: number
+          p_gigger_payout_cents: number
+          p_platform_fee_cents: number
+          p_poster_fee_rate: number
+          p_gigger_commission_rate: number
+          p_expires_at: string
+          p_supersede_session?: string | null
+        }
+        Returns: Json
+      }
+      nexgigs_gig_set_checkout_session: {
+        Args: { p_hired_job_id: string; p_session_id: string }
+        Returns: boolean
+      }
+      nexgigs_gig_cancel_unstarted: {
+        Args: { p_hired_job_id: string; p_reason: string }
+        Returns: undefined
+      }
+      nexgigs_gig_apply_stripe_event: {
+        Args: {
+          p_event_id: string
+          p_event_type: string
+          p_action: string
+          p_hired_job_id: string | null
+          p_session_id: string | null
+          p_payment_intent_id: string | null
+          p_charge_id: string | null
+          p_amount_cents: number | null
+        }
+        Returns: Json
+      }
+      nexgigs_gig_mark_done: {
+        Args: { p_hired_job_id: string }
+        Returns: Json
+      }
+      nexgigs_gig_report_problem: {
+        Args: { p_hired_job_id: string; p_note: string }
+        Returns: Json
+      }
+      nexgigs_gig_claim_release: {
+        Args: { p_hired_job_id: string; p_by: string; p_actor: string | null }
+        Returns: Json
+      }
+      nexgigs_gig_finish_release: {
+        Args: { p_hired_job_id: string; p_transfer_id: string; p_by: string }
+        Returns: undefined
+      }
+      nexgigs_gig_claim_cancel: {
+        Args: { p_hired_job_id: string; p_by: string; p_actor: string }
+        Returns: Json
+      }
+      nexgigs_gig_finish_cancel: {
+        Args: { p_hired_job_id: string; p_refund_id: string; p_actor: string; p_reason: string }
+        Returns: undefined
+      }
+      nexgigs_gig_unclaim: {
+        Args: { p_hired_job_id: string }
+        Returns: undefined
+      }
+      nexgigs_gig_submit_rating: {
+        Args: {
+          p_hired_job_id: string
+          p_quality: number
+          p_punctuality: number
+          p_communication: number
+          p_would_hire_again: boolean
+          p_review: string
+        }
+        Returns: Json
+      }
+      nexgigs_gig_close_stale_checkouts: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      nexgigs_gig_reveal_due_ratings: {
+        Args: Record<PropertyKey, never>
         Returns: number
       }
       nexgigs_admin_link_founder: {

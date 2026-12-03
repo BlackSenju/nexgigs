@@ -6,6 +6,7 @@ import { logAuditEvent } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications";
 import { applyShopStripeEvent, type ShopEventDeps } from "@/lib/shop-order-events";
 import { applyShopRefundFailure, type RefundFailureDeps } from "@/lib/shop-refund-events";
+import { applyGigStripeEvent, type GigEventDeps } from "@/lib/gig-hire-events";
 import type Stripe from "stripe";
 import { safeError } from "@/lib/safe-error";
 import { apiError } from "@/lib/api-response";
@@ -37,6 +38,33 @@ function refundFailureDeps(supabase: ReturnType<typeof createAdminClient>, shop:
     orderTitle: shop.orderTitle,
     notify: shop.notify,
     alert: shop.alert,
+  };
+}
+
+function gigEventDeps(supabase: ReturnType<typeof createAdminClient>, shop: ShopEventDeps): GigEventDeps {
+  return {
+    applyEvent: async (args) => supabase.rpc(
+      "nexgigs_gig_apply_stripe_event",
+      args as RpcArgs<"nexgigs_gig_apply_stripe_event">,
+    ),
+    retrievePaymentIntent: async (id) => {
+      const intent = await stripe.paymentIntents.retrieve(id);
+      const charge = intent.latest_charge;
+      return { metadata: intent.metadata ?? null, chargeId: typeof charge === "string" ? charge : charge?.id ?? null };
+    },
+    gigTitle: async (jobId) => {
+      const { data } = await supabase.from("nexgigs_jobs").select("title").eq("id", jobId).maybeSingle();
+      return data?.title ?? null;
+    },
+    notify: shop.notify,
+    alert: shop.alert,
+    refundPayment: async (paymentIntentId, idempotencyKey) => {
+      const refund = await stripe.refunds.create({
+        payment_intent: paymentIntentId,
+        metadata: { nexgigs_type: "gig_stray_refund" },
+      }, { idempotencyKey });
+      return refund.id;
+    },
   };
 }
 
@@ -77,6 +105,10 @@ export async function POST(request: NextRequest) {
       return apiError("unavailable", "Shop order payment not recorded yet");
     }
     if (shop === "handled") return NextResponse.json({ received: true });
+    // Gig hires next (20261216000000): paid, expired and disputed checkouts.
+    if (await applyGigStripeEvent(event, gigEventDeps(supabase, deps)) === "handled") {
+      return NextResponse.json({ received: true });
+    }
 
     switch (event.type) {
       // Connect account updates
@@ -103,6 +135,9 @@ export async function POST(request: NextRequest) {
       // Payment captured (job completed, funds released)
       case "payment_intent.succeeded": {
         const pi = event.data.object as Stripe.PaymentIntent;
+        // Gig hires (Checkout) are handled above and never set nexgigs_job_id;
+        // this is the old hold-and-capture flow only.
+        if (pi.metadata?.nexgigs_type === "gig_hire") break;
         const jobId = pi.metadata?.nexgigs_job_id;
         const giggerId = pi.metadata?.nexgigs_gigger_id;
         const posterId = pi.metadata?.nexgigs_poster_id;
@@ -115,7 +150,8 @@ export async function POST(request: NextRequest) {
               status: "payment_released",
               payment_released_at: new Date().toISOString(),
             })
-            .eq("job_id", jobId);
+            .eq("job_id", jobId)
+            .eq("escrow_payment_intent_id", pi.id);
 
           const amountDollars = (pi.amount ?? 0) / 100;
           const feeDollars = (pi.application_fee_amount ?? 0) / 100;
@@ -141,7 +177,7 @@ export async function POST(request: NextRequest) {
         const pi = event.data.object as Stripe.PaymentIntent;
         const posterId = pi.metadata?.nexgigs_poster_id;
         // A declined shop card just leaves its checkout open; not a job alert.
-        if (pi.metadata?.nexgigs_type === "shop_purchase") break;
+        if (pi.metadata?.nexgigs_type === "shop_purchase" || pi.metadata?.nexgigs_type === "gig_hire") break;
 
         await notifyDiscord("security_alert", {
           message: `Payment failed for job ${pi.metadata?.nexgigs_job_id ?? "unknown"}`,

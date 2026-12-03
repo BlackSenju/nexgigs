@@ -3,7 +3,10 @@
 import { useEffect, useState, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { acceptApplication, rejectApplication } from "@/lib/actions/applications";
+import { rejectApplication } from "@/lib/actions/applications";
+import { previewGigHire, startGigHire, type GigHirePreview } from "@/lib/actions/gig-hire";
+import { formatCents, formatRate } from "@/lib/gig-payments";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
@@ -90,6 +93,8 @@ function ApplicantManagementPageInner() {
   const [filter, setFilter] = useState<FilterStatus>("all");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [filteredJobTitle, setFilteredJobTitle] = useState<string | null>(null);
+  const [hiring, setHiring] = useState<{ applicationId: string; preview: GigHirePreview } | null>(null);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -166,25 +171,31 @@ function ApplicantManagementPageInner() {
     loadData();
   }, [loadData, jobIdFilter]);
 
-  async function handleAccept(applicationId: string, jobId: string) {
+  // Hiring is paying: the hirer sees the total, then pays in Stripe Checkout.
+  // The application turns "accepted" once the payment goes through.
+  async function handleHire(applicationId: string) {
     setActionLoading(applicationId);
     setNotice(null);
-    const result = await acceptApplication(applicationId, jobId);
-    if (result.error) {
-      setNotice(`This applicant wasn't accepted. ${result.error}`);
-      setActionLoading(null);
+    const result = await previewGigHire(applicationId);
+    setActionLoading(null);
+    if (!result.ok) {
+      setNotice(result.error);
       return;
     }
-    // Immutable update: accepted app becomes "accepted", other pending apps for same job become "rejected"
-    setApplications((prev) =>
-      prev.map((app) => {
-        if (app.id === applicationId) return { ...app, status: "accepted" };
-        if (app.job_id === jobId && app.status === "pending")
-          return { ...app, status: "rejected" };
-        return app;
-      })
-    );
-    setActionLoading(null);
+    setHiring({ applicationId, preview: result.preview });
+  }
+
+  async function goToCheckout() {
+    if (!hiring) return;
+    setCheckoutBusy(true);
+    const result = await startGigHire(hiring.applicationId);
+    if (!result.ok) {
+      setCheckoutBusy(false);
+      setHiring(null);
+      setNotice(result.error);
+      return;
+    }
+    window.location.assign(result.url);
   }
 
   async function handleReject(applicationId: string) {
@@ -373,14 +384,14 @@ function ApplicantManagementPageInner() {
                     size="sm"
                     variant="primary"
                     disabled={actionLoading === app.id}
-                    onClick={() => handleAccept(app.id, app.job_id)}
+                    onClick={() => handleHire(app.id)}
                   >
                     {actionLoading === app.id ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
                       <>
                         <CheckCircle className="w-4 h-4 mr-1" />
-                        Accept
+                        Hire
                       </>
                     )}
                   </Button>
@@ -399,6 +410,29 @@ function ApplicantManagementPageInner() {
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={hiring !== null}
+        title="Hire and pay"
+        description={hiring && (
+          <>
+            <span className="block">Gig price: {formatCents(hiring.preview.priceCents)}</span>
+            <span className="block">
+              Service fee ({formatRate(hiring.preview.posterFeeRate)}): {formatCents(hiring.preview.posterFeeCents)}
+            </span>
+            <span className="mt-1 block font-semibold text-foreground">
+              You pay {formatCents(hiring.preview.hirerTotalCents)} now
+            </span>
+            <span className="mt-2 block">
+              It&apos;s paid out to the gigger when the job is done. If either of you cancels before then, you get it all back.
+            </span>
+          </>
+        )}
+        confirmLabel="Continue to payment"
+        busy={checkoutBusy}
+        onConfirm={goToCheckout}
+        onCancel={() => setHiring(null)}
+      />
     </div>
   );
 }
