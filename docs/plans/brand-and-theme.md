@@ -30,7 +30,7 @@ Contrast rules (checked Dec 2): ink, secondary, hint, #C23C00 and dark text on o
 
 ## Where the theme work lives
 
-Found on branch `feat/nexgigs-2-offwhite-theme`, draft PR #31, based on `fix/nexgigs-signup-state-error`. Not merged.
+Found on branch `feat/nexgigs-2-offwhite-theme`, draft PR #31, based on `fix/nexgigs-signup-state-error`. Decided (owner, Dec 2, 2026): it ships with 2.0. It's merged into the 2.0 top branch `fix/nexgigs-2-messages` (#37) as `1a6fc27`, and the Founding 100 and admin screens built after it were converted to its colours.
 
 - `src/app/globals.css`: light tokens in `:root`, dark tokens in `[data-theme=dark]`. The zinc and red, green, blue, yellow, amber, emerald and orange scales are CSS variables that flip.
 - `src/lib/theme.ts`, `src/components/theme/theme-script.tsx`, `theme-toggle.tsx`, `use-theme.ts`: boot script and toggle. The choice is saved per device in localStorage under `nexgigs-theme`, default light.

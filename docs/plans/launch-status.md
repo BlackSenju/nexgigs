@@ -2,6 +2,18 @@
 
 Everything under "Found" was seen by a Claude session on Dec 2, 2026 and may have changed. Recheck before acting on it. Updated late on Dec 2 after #29, #30 and #32 went live.
 
+Later on Dec 2 (owner's choices):
+- #36 (live chat updates, with its live database change) and #38 (install card) went live.
+- The whole 2.0 release now sits on the top branch `fix/nexgigs-2-messages` (#37), including #11, #31 and these docs.
+- Staging is on again and used for testing.
+- A release plan and rehearsal are done:
+  - The live database has no drift.
+  - Its data passes the new rules.
+  - The 2.0 migrations, run in order on a copy of its schema, ended exactly like staging.
+- Item 3 below is out of date: #35 (on 2.0) charges the hirer at hire and pays the gigger out when the job is confirmed done.
+- Item 5 is built and tested on staging. It goes live with 2.0.
+- Item 4 is still true on 2.0: sign-up sends people to `/dashboard`, and so does the Android start URL.
+
 ## Owner's goal
 
 Decided (owner, Dec 2, 2026): "we need to be able to have a waiting list, the sign up list for the Founding 100, and making sure that has some type of connection to the Google Play so that they can become testers for the app." They want to know how far out launch is.
