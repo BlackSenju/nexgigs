@@ -410,7 +410,7 @@ export default function MessagesPage() {
                 ? `${activeConvo.otherUser.first_name} ${activeConvo.otherUser.last_initial}.`
                 : "Unknown"}
             </span>
-            <FounderBadge userId={activeConvo?.otherUser?.id} />
+            <FounderBadge userId={activeConvo?.otherUser?.id} className="shrink-0" />
           </div>
           {activeConvo?.jobTitle && (
             <div className="text-xs text-zinc-500 truncate">{activeConvo.jobTitle}</div>

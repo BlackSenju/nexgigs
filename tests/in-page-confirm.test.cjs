@@ -50,3 +50,14 @@ test("the chat header name truncates instead of wrapping on phones", () => {
   assert.match(header, /text-xs text-zinc-500 truncate/, "the gig title truncates too");
   assert.match(header, /className="ml-auto shrink-0"/, "the safety menu keeps its size");
 });
+
+// Found on the preview at 320px: Report and Block took 179px of the row, so
+// the name got 17px and the Founder badge slid over the Report button.
+test("in the chat header, Report and Block are icons on phones and the badge keeps its size", () => {
+  const header = source("src/app/(app)/messages/page.tsx").split("{/* Thread header */}")[1].split("{/* Messages */}")[0];
+  assert.match(header, /<FounderBadge userId=\{activeConvo\?\.otherUser\?\.id\} className="shrink-0" \/>/);
+  const safety = source("src/components/safety/safety-actions.tsx");
+  assert.match(safety, /compact \? <span className="sr-only sm:not-sr-only">\{text\}<\/span> : text/, "compact labels hide on phones only");
+  assert.match(safety, /title=\{compact \? "Report" : undefined\}/, "the icon still says what it does");
+  assert.doesNotMatch(safety, /> Report\s*</, "Report goes through the label helper");
+});

@@ -45,21 +45,25 @@ export function SafetyActions({ target, member, compact = false, className }: Sa
     setBlocked(!blocked);
   }
 
+  // In compact mode (the chat header) phones get the icons alone, so the name
+  // next to them has room. Screen readers still hear the word, and a tooltip shows it.
+  const label = (text: string) => (compact ? <span className="sr-only sm:not-sr-only">{text}</span> : text);
+
   const blockButton = member && blocked === false && (
-    <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(true)} className="text-fg-muted">
-      <Ban className="h-3.5 w-3.5" aria-hidden="true" /> {compact ? "Block" : `Block ${member.name}`}
+    <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(true)} className="text-fg-muted" title={compact ? "Block" : undefined}>
+      <Ban className="h-3.5 w-3.5" aria-hidden="true" /> {compact ? label("Block") : `Block ${member.name}`}
     </Button>
   );
 
   return (
     <div className={cn("flex flex-wrap items-center gap-1", className)}>
-      <Button type="button" size="sm" variant="ghost" onClick={() => setReporting(true)} className="text-fg-muted">
-        <Flag className="h-3.5 w-3.5" aria-hidden="true" /> Report
+      <Button type="button" size="sm" variant="ghost" onClick={() => setReporting(true)} className="text-fg-muted" title={compact ? "Report" : undefined}>
+        <Flag className="h-3.5 w-3.5" aria-hidden="true" /> {label("Report")}
       </Button>
       {member && blocked !== null && (
         blocked ? (
-          <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(true)} className="text-fg-muted">
-            <Ban className="h-3.5 w-3.5" aria-hidden="true" /> Unblock
+          <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(true)} className="text-fg-muted" title={compact ? "Unblock" : undefined}>
+            <Ban className="h-3.5 w-3.5" aria-hidden="true" /> {label("Unblock")}
           </Button>
         ) : blockButton
       )}
