@@ -6,7 +6,7 @@ export default function TermsPage() {
       <BackButton fallbackHref="/" />
       <h1 className="text-2xl font-bold text-foreground mb-6">Terms of Service</h1>
       <div className="space-y-4 text-zinc-300 text-sm leading-relaxed">
-        <p className="text-zinc-400">Last updated: April 8, 2026</p>
+        <p className="text-zinc-400">Last updated: December 3, 2026</p>
 
         <h2 className="text-lg font-bold text-foreground mt-6">1. Agreement to Terms</h2>
         <p>By accessing or using NexGigs (&quot;the Platform&quot;), you agree to be bound by these Terms of Service. If you do not agree to these terms, do not use the Platform.</p>
@@ -59,7 +59,7 @@ export default function TermsPage() {
           <li>Any disputes between users</li>
           <li>Lost, stolen, or damaged property during service delivery</li>
         </ul>
-        <p>Users hire service providers at their own risk. We strongly recommend hiring ID-verified and background-checked Giggers for in-person services.</p>
+        <p>Users hire service providers at their own risk. NexGigs does not currently run background checks on Giggers. We strongly recommend hiring ID-verified Giggers for in-person services.</p>
 
         <h2 className="text-lg font-bold text-foreground mt-6">11. Intellectual Property</h2>
         <p>Users retain ownership of content they create and upload (portfolio items, job descriptions, shop products). By posting content on NexGigs, you grant us a non-exclusive license to display that content on the Platform.</p>
