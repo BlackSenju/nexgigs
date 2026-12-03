@@ -37,6 +37,23 @@ Phase 1 goes in before launch, next to the blockers in launch-status.md. Phase 2
 
 - Regulars: one-tap rebook, recurring jobs, payment held.
 - A quarterly quality badge, like Airbnb Superhost. Skip streaks and discounts.
-- Flat-price car-sized errands (Marketplace pickups, returns, donations), about $15 to $25, around a 12% customer fee, giggers keep 100%. Skip prescriptions and alcohol.
+- Flat-price car-sized errands (Marketplace pickups, returns, donations), about $15 to $25, around a 12% customer fee (now superseded by the 10% fee with a $3 minimum in fees.md), giggers keep 100%. Skip prescriptions and alcohol.
 
 Items 1, 11 and 13 lay the groundwork for all three. Ask the owner before building any of them.
+
+## Added Dec 3, 2026: ideas taken from Detour Social
+
+Decided to plan (owner, Dec 3, 2026): "Add these to the plan". Like the 16 above, the order, steps and details are Claude's proposals. Nothing here is built yet.
+
+Before launch:
+
+- Verified check-in. When the gigger arrives, they tap "I'm here", a quick location check confirms they're at the job, and the customer gets a ping. An "I'm done" tap closes the visit. This is the first, honest piece of the safety page's location promise (item 3), and it's the same idea as item 3's later check-in twist, brought forward. Use a coarse distance check at the moment of the tap, never live tracking. Done when: a customer gets an "arrived" ping that only fires when the gigger is near the job address.
+
+After launch:
+
+- Regulars tiers. A customer's status with a gigger grows each time they rebook that same gigger, shown on both sides. It sits next to one-tap rebook and the quarterly Superhost-style badge (see "Still waiting on a decision" above, which those still need a yes on), and shares Instant Book's engine (item 11). Tier names and any perks are still to be picked. Keep perks off the fee itself, since the fee is set in fees.md.
+- Bring a Friend. Someone who invites a new customer or gigger gets a fee credit once that person finishes their first paid job. The Founding 100 referral codes (`src/lib/emails/founders.ts`) are a starting point. The credit amount is still the owner's call.
+- Off-peak boosts. A paid way for a gigger to show up first on slow days or hours. Fits the boosts idea in the fee research, and never charges anyone to see or bid on jobs.
+
+Skipped for now (proposed by Claude, the owner agreed with the list): a points wallet, because points would complicate the 10% fee, and neighborhood leaderboards, which feel more like a game than a professional tool.
+
