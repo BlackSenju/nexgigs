@@ -137,6 +137,8 @@ const LATER = [
   "20261208000000_shop_order_messages_reviews.sql",
 ];
 const SAFETY = "20261209000000_safety_reports_blocks_suspension.sql";
+// A finished gig ends as "completed" since the gig payment loop; it only holds a block open for 14 days.
+const OPEN_WORK_FIX = "20261218000000_finished_gigs_close_open_work.sql";
 const migration = (name) => readFileSync(resolve(__dirname, "../supabase/migrations", name), "utf8");
 
 let db;
@@ -240,6 +242,8 @@ before(async () => {
   await db.exec(migration(SAFETY));
   // Safe to run twice.
   await db.exec(migration(SAFETY));
+  await db.exec(migration(OPEN_WORK_FIX));
+  await db.exec(migration(OPEN_WORK_FIX));
 });
 
 // ── Account guard ──────────────────────────────────────────────────────
@@ -439,6 +443,28 @@ test("a suspended member can still finish work under way, and the gigger can sti
 
   await restore(seller);
   assert.equal(await canSeeJob(null, gig.id), true);
+});
+
+test("a finished gig keeps the chat open past a block for 14 days only", async () => {
+  const poster = await member("Pia");
+  const gigger = await member("Gil");
+  const { rows: [gig] } = await service(
+    "insert into public.nexgigs_jobs (poster_id, title) values ($1, 'Paint fence') returning id", [poster]);
+  const { rows: [hire] } = await service(
+    "insert into public.nexgigs_hired_jobs (job_id, poster_id, gigger_id) values ($1, $2, $3) returning id", [gig.id, poster, gigger]);
+  const chat = await openWith(poster, gigger);
+  await block(gigger, poster);
+  await send(poster, chat, "Still on for Saturday?");
+
+  // The gig payment loop ends every paid gig as "completed".
+  await service("update public.nexgigs_hired_jobs set status = 'completed', completed_at = now() - interval '3 days' where id = $1", [hire.id]);
+  await send(poster, chat, "Thanks, all paid");
+  await service("update public.nexgigs_hired_jobs set completed_at = now() - interval '15 days' where id = $1", [hire.id]);
+  await rejects(send(poster, chat), CANT_MESSAGE);
+  for (const status of ["cancelled", "payment_released"]) {
+    await service("update public.nexgigs_hired_jobs set status = $2 where id = $1", [hire.id, status]);
+    await rejects(send(poster, chat), CANT_MESSAGE);
+  }
 });
 
 // ── Reports ────────────────────────────────────────────────────────────
