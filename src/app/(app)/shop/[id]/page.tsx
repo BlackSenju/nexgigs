@@ -483,7 +483,7 @@ function ShopItemPageInner() {
               )}
               {checkoutSupported && (
                 <p className="text-xs leading-5 text-fg-subtle">
-                  You pay on Stripe&apos;s secure checkout. The total above is what you&apos;re charged; nothing is added later.
+                  The total above is what you&apos;re charged; nothing is added later.
                 </p>
               )}
               {item.seller && (
@@ -567,6 +567,13 @@ function ShopItemPageInner() {
           </section>
 
           <ShopReviews itemId={item.id} />
+
+          {/* Platform note (main #32): said once, for buyers and sellers alike. */}
+          {checkoutSupported && (
+            <p className="text-center text-xs text-fg-subtle">
+              Payments are processed by Stripe&apos;s secure checkout.
+            </p>
+          )}
         </div>
       </div>
     </div>

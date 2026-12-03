@@ -243,7 +243,7 @@ function GigFeed() {
         <EmptyState
           icon={BriefcaseBusiness}
           title={`Post the first gig in ${HOME_CITY}`}
-          description="No open gigs right now. Say what you need done and what you'll pay, and people nearby can apply."
+          description={`No gigs yet. NexGigs is opening in ${HOME_CITY} first, so check back soon or post the first job.`}
           action={<ButtonLink href="/jobs/post"><Plus aria-hidden="true" className="h-4 w-4" /> Post a gig</ButtonLink>}
         />
       )}

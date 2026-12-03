@@ -264,8 +264,8 @@ function ShopBrowser() {
       ) : (
         <EmptyState
           icon={ShoppingBag}
-          title={`Be the first to sell in ${HOME_CITY}`}
-          description="Nobody has listed anything yet. Add a product or service and it shows up here for shoppers nearby."
+          title="No listings yet"
+          description={`The shop opens with our ${HOME_CITY} founders. Be one of the first to sell here.`}
           action={<ButtonLink href="/shop/sell"><Plus aria-hidden="true" className="h-4 w-4" /> Create a listing</ButtonLink>}
         />
       )}

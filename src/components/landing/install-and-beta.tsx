@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Smartphone, Download, Share, Plus } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { HOME_CITY } from "@/lib/constants";
 
 export function InstallAndBeta() {
   const [isIOS, setIsIOS] = useState(false);
@@ -45,6 +46,9 @@ export function InstallAndBeta() {
     <section id="install" className="border-t border-line px-4 py-12 sm:px-8 sm:py-14">
       <div className="mx-auto max-w-page">
         <div className="mb-5">
+          <span className="mb-2 inline-block rounded-full bg-brand-orange/10 px-3 py-1 text-xs font-semibold text-accent-ink">
+            Launching in {HOME_CITY}
+          </span>
           <h2 className="section-title">NexGigs on your phone</h2>
         </div>
 
