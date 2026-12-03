@@ -26,17 +26,18 @@ const pay = load("src/lib/gig-payments.ts");
 const events = load("src/lib/gig-hire-events.ts");
 
 // ── Fees ────────────────────────────────────────────────────────────────────
-test("fees come from the best matching plan, defaulting to 7% for hirers and 5% for giggers", () => {
+test("hirer fees come from the best matching plan, defaulting to 7%; giggers pay nothing", () => {
   assert.equal(pay.posterFeeRate([]), 0.07);
-  assert.equal(pay.giggerCommissionRate([]), 0.05);
-  assert.equal(pay.giggerCommissionRate([{ tier: "pro" }]), 0.03);
-  assert.equal(pay.giggerCommissionRate([{ tier: "elite" }, { tier: "pro" }]), 0.01);
+  assert.equal(pay.giggerCommissionRate(), 0, "giggers keep 100% (docs/plans/fees.md)");
+  assert.equal(pay.GIGGER_COMMISSION, 0);
   assert.equal(pay.posterFeeRate([{ tier: "business_growth" }]), 0.05);
   assert.equal(pay.posterFeeRate([{ tier: "enterprise" }]), 0.03);
   // A gigger plan says nothing about hiring fees, and the reverse.
   assert.equal(pay.posterFeeRate([{ tier: "elite" }]), 0.07);
-  assert.equal(pay.giggerCommissionRate([{ tier: "enterprise" }]), 0.05);
-  assert.equal(pay.giggerCommissionRate([{ tier: "made_up" }, { tier: null }]), 0.05);
+  assert.equal(pay.posterFeeRate([{ tier: "made_up" }, { tier: null }]), 0.07);
+  // With no commission, the gigger gets the whole price and NexGigs only the hirer's fee.
+  const q = pay.quoteGigHire(6000, 0.07, pay.giggerCommissionRate());
+  assert.deepEqual([q.giggerPayoutCents, q.commissionCents, q.platformFeeCents, q.hirerTotalCents], [6000, 0, 420, 6420]);
 });
 
 test("a quote adds the hirer's fee on top and takes the commission out of the gigger's share", () => {
@@ -64,9 +65,9 @@ test("earnings use what the gigger was actually paid, else the rate recorded whe
   // No payout recorded: the rate saved on the hire.
   assert.deepEqual(pay.giggerEarnings({ agreed_price: 100, gigger_commission_rate: 0.01, gigger_payout_cents: null }),
     { gross: 100, fee: 1, net: 99 });
-  // Older hires saved neither: the free plan's 5%.
+  // Older hires saved neither: no money went through NexGigs, so no fee.
   assert.deepEqual(pay.giggerEarnings({ agreed_price: 20, gigger_commission_rate: null, gigger_payout_cents: null }),
-    { gross: 20, fee: 1, net: 19 });
+    { gross: 20, fee: 0, net: 20 });
   assert.deepEqual(pay.giggerEarnings({ agreed_price: null, gigger_commission_rate: null, gigger_payout_cents: null }),
     { gross: 0, fee: 0, net: 0 });
 });

@@ -142,8 +142,8 @@ export async function startGigHire(applicationId: string): Promise<Result<{ url:
       return { ok: false, error: "This gigger hasn't finished setting up payouts yet, so they can't be hired through NexGigs. Ask them to finish it in Settings." };
     }
 
-    const [posterTiers, giggerTiers] = await Promise.all([activeTiers(admin, user.id), activeTiers(admin, giggerId)]);
-    const quote = quoteGigHire(priceCents, posterFeeRate(posterTiers), giggerCommissionRate(giggerTiers));
+    const posterTiers = await activeTiers(admin, user.id);
+    const quote = quoteGigHire(priceCents, posterFeeRate(posterTiers), giggerCommissionRate());
     const expiresAt = new Date(Date.now() + CHECKOUT_MINUTES * 60_000);
 
     const start = async (supersede: string | null) => {

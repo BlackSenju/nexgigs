@@ -55,9 +55,10 @@ export const LEVELS = [
 
 export const PRICING_TIERS = {
   gigger: {
-    free: { name: "Free Gigger", price: 0, commission: 0.05 },
-    pro: { name: "Pro Gigger", price: 7.99, commission: 0.03 },
-    elite: { name: "Elite Gigger", price: 14.99, commission: 0.01 },
+    // Giggers pay no commission on any plan (docs/plans/fees.md).
+    free: { name: "Free Gigger", price: 0, commission: 0 },
+    pro: { name: "Pro Gigger", price: 7.99, commission: 0 },
+    elite: { name: "Elite Gigger", price: 14.99, commission: 0 },
   },
   poster: {
     free: { name: "Free", fee: 0.07 },
