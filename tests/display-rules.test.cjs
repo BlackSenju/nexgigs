@@ -172,6 +172,20 @@ test("guests on phones get Sign in instead of tabs that need an account", () => 
   assert.deepEqual(hrefs(true), ["/", "/shop", "/jobs", "/messages", "/profile/me"]);
 });
 
+test("signed-out visitors are sent to the Founding 100 from the top bar and the sidebar", () => {
+  const nav = loadWith("src/components/layout/nav-items.ts", (name) => (name === "lucide-react" ? new Proxy({}, { get: (_t, key) => String(key) }) : require(name)));
+  assert.equal(nav.FOUNDERS_CTA.href, "/founders");
+  assert.equal(nav.FOUNDERS_CTA.topBarLabel, "Get Started");
+  assert.equal(nav.FOUNDERS_CTA.sidebarLabel, "Join the Founding 100");
+
+  const read = (file) => readFileSync(resolve(__dirname, "..", file), "utf8");
+  const navbar = read("src/components/layout/navbar.tsx");
+  assert.ok(navbar.includes("FOUNDERS_CTA.href"), "top bar button points at the Founding 100");
+  assert.ok(!navbar.includes('href="/signup"'), "top bar no longer sends guests straight to sign-up");
+  const sidebar = read("src/components/layout/desktop-sidebar.tsx");
+  assert.ok(sidebar.includes("FOUNDERS_CTA.href") && sidebar.includes("!viewer.signedIn"), "sidebar card is for guests only");
+});
+
 test("a card links to the seller's other listings and shows real sales only", () => {
   const withSeller = card.toListingCard(result({ seller: { id: "s1", first_name: "Dana", last_initial: "K", city: "Oak Creek" }, total_sold: 3 }));
   assert.equal(withSeller.sellerHref, "/shop/seller/s1");

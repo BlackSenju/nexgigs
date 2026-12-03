@@ -34,6 +34,17 @@ const SUPPORT: NavEntry = { href: "/support", label: "Support", icon: CircleHelp
 const HOW_IT_WORKS: NavEntry = { href: "/how-it-works", label: "How it works", icon: CircleHelp };
 const ADMIN: NavEntry = { href: "/admin", label: "Admin", icon: Shield };
 
+/**
+ * Before launch, the one call to action for signed-out visitors is the
+ * Founding 100 (decided with #32). The top bar and the desktop sidebar both
+ * use it, so they can't drift apart again.
+ */
+export const FOUNDERS_CTA = {
+  href: "/founders",
+  topBarLabel: "Get Started",
+  sidebarLabel: "Join the Founding 100",
+} as const;
+
 export type Viewer = { signedIn: boolean; poster: boolean; admin: boolean };
 
 /** The sidebar for this visitor. Guests only see what they can use. */

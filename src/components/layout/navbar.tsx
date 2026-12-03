@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Bell, LogOut, Plus } from "lucide-react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { BrandLink } from "@/components/layout/brand-link";
+import { FOUNDERS_CTA } from "@/components/layout/nav-items";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -93,7 +94,7 @@ export function Navbar() {
           ) : (
             <>
               <Link href="/login" className="rounded px-3 py-2 text-sm font-semibold text-foreground hover:text-fg-muted">Sign in</Link>
-              <ButtonLink href="/signup" size="sm">Join NexGigs</ButtonLink>
+              <ButtonLink href={FOUNDERS_CTA.href} size="sm">{FOUNDERS_CTA.topBarLabel}</ButtonLink>
             </>
           )}
         </div>
