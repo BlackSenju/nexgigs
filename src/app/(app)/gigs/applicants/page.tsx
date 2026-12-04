@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { rejectApplication } from "@/lib/actions/applications";
 import { previewGigHire, startGigHire, type GigHirePreview } from "@/lib/actions/gig-hire";
 import { formatCents, serviceFeeLabel } from "@/lib/gig-payments";
+import { giggerPlanLabel, giggerPlanPoints, sortApplicants, type ApplicantSort } from "@/lib/applicant-order";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
   MapPin,
   DollarSign,
   Loader2,
+  Star,
 } from "lucide-react";
 import { Notice } from "@/components/ui/notice";
 
@@ -43,6 +45,11 @@ interface Application {
   created_at: string;
   gigger: GiggerProfile;
   job_title: string;
+  /** The gigger's active plan, for placement and the badge. */
+  plan: string | null;
+  averageRating: number;
+  totalRatings: number;
+  createdAt: string;
 }
 
 interface JobRow {
@@ -91,6 +98,7 @@ function ApplicantManagementPageInner() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterStatus>("all");
+  const [sort, setSort] = useState<ApplicantSort>("recommended");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [filteredJobTitle, setFilteredJobTitle] = useState<string | null>(null);
   const [hiring, setHiring] = useState<{ applicationId: string; preview: GigHirePreview } | null>(null);
@@ -152,6 +160,25 @@ function ApplicantManagementPageInner() {
       .in("job_id", jobIds)
       .order("created_at", { ascending: false });
 
+    // Plans and public ratings, for ordering. Active plans are public, and so
+    // are rating totals; a failed read only loses the ordering, not the list.
+    const giggerIds = Array.from(new Set((apps ?? []).map((app) => app.gigger_id).filter((id): id is string => Boolean(id))));
+    const [{ data: plans, error: plansError }, { data: ratings, error: ratingsError }] = giggerIds.length > 0
+      ? await Promise.all([
+        supabase.from("nexgigs_subscriptions").select("user_id, tier").in("user_id", giggerIds).eq("status", "active"),
+        supabase.from("nexgigs_user_ratings").select("user_id, average_rating, total_ratings").in("user_id", giggerIds),
+      ])
+      : [{ data: [], error: null }, { data: [], error: null }];
+    if (plansError) console.error("Applicant plans failed to load", plansError.code);
+    if (ratingsError) console.error("Applicant ratings failed to load", ratingsError.code);
+    // A member on two plans gets the better placement.
+    const planOf = new Map<string, string>();
+    for (const row of plans ?? []) {
+      const id = String(row.user_id);
+      if (giggerPlanPoints(row.tier) > giggerPlanPoints(planOf.get(id))) planOf.set(id, String(row.tier));
+    }
+    const ratingOf = new Map((ratings ?? []).map((row) => [String(row.user_id), row]));
+
     const enriched: Application[] = (apps ?? []).map((app: Record<string, unknown>) => ({
       id: app.id as string,
       job_id: app.job_id as string,
@@ -161,6 +188,10 @@ function ApplicantManagementPageInner() {
       created_at: app.created_at as string,
       gigger: app.gigger as GiggerProfile,
       job_title: jobMap.get(app.job_id as string) ?? "Unknown Job",
+      plan: planOf.get(app.gigger_id as string) ?? null,
+      averageRating: Number(ratingOf.get(app.gigger_id as string)?.average_rating ?? 0),
+      totalRatings: Number(ratingOf.get(app.gigger_id as string)?.total_ratings ?? 0),
+      createdAt: app.created_at as string,
     }));
 
     setApplications(enriched);
@@ -216,10 +247,10 @@ function ApplicantManagementPageInner() {
     setActionLoading(null);
   }
 
-  const filtered =
-    filter === "all"
-      ? applications
-      : applications.filter((a) => a.status === filter);
+  const filtered = sortApplicants(
+    filter === "all" ? applications : applications.filter((a) => a.status === filter),
+    sort,
+  );
 
   const stats = {
     total: applications.length,
@@ -312,8 +343,32 @@ function ApplicantManagementPageInner() {
         ))}
       </div>
 
+      {/* Order: plans first by default, or by reviews */}
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-zinc-400">Sort:</span>
+        {([["recommended", "Recommended"], ["best_rated", "Best rated"]] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={sort === value}
+            onClick={() => setSort(value)}
+            className={cn(
+              "px-3 py-1 rounded-lg border text-sm font-medium transition-colors",
+              sort === value ? "border-foreground text-foreground" : "border-line text-zinc-400 hover:text-foreground",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-zinc-400">
+        {sort === "recommended"
+          ? "Pro and Elite giggers are listed first, then the newest. Choose Best rated to sort by reviews."
+          : "Highest rated first. Giggers with no reviews yet come last."}
+      </p>
+
       {/* Applications List */}
-      <div className="mt-6 space-y-3">
+      <div className="mt-4 space-y-3">
         {filtered.length === 0 && (
           <div className="text-center py-16">
             <Briefcase className="w-10 h-10 text-zinc-600 mx-auto mb-3" />
@@ -345,7 +400,24 @@ function ApplicantManagementPageInner() {
                   <span className="text-foreground font-bold text-sm">
                     {app.gigger?.first_name} {app.gigger?.last_initial}.
                   </span>
+                  {giggerPlanLabel(app.plan) && (
+                    <span className="px-2 py-0.5 text-xs font-semibold rounded-full border border-line text-foreground">
+                      {giggerPlanLabel(app.plan)}
+                    </span>
+                  )}
                   <StatusBadge status={app.status} />
+                </div>
+                <div className="mt-1 flex items-center gap-1 text-xs text-zinc-400">
+                  {app.totalRatings > 0 ? (
+                    <>
+                      <Star aria-hidden="true" className="w-3 h-3 fill-current" />
+                      <span>
+                        {app.averageRating.toFixed(1)} ({app.totalRatings} {app.totalRatings === 1 ? "review" : "reviews"})
+                      </span>
+                    </>
+                  ) : (
+                    <span>No reviews yet</span>
+                  )}
                 </div>
 
                 {/* Job they applied to */}
