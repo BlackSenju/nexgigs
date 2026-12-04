@@ -10,10 +10,9 @@ export const SUBSCRIPTION_TIERS = {
     stripePriceId: "price_1TJncrHhY6fMamO1v36LOYKm",
     stripeProductId: "prod_UIOPUs8xvxjtEo",
     features: [
-      "Priority placement in search",
+      "Listed ahead of free giggers when you apply",
       "Instant job alerts",
       "Unlimited portfolio",
-      "1 boost per month",
     ],
   },
   elite: {
@@ -22,9 +21,8 @@ export const SUBSCRIPTION_TIERS = {
     stripePriceId: "price_1TJncrHhY6fMamO1EpK47RBC",
     stripeProductId: "prod_UIOPq82kZM3aiX",
     features: [
-      "Top placement in all searches",
+      "Listed first when you apply",
       "Elite badge on profile",
-      "3 boosts per month",
       "Shop Pro features free",
       "Priority customer support",
     ],

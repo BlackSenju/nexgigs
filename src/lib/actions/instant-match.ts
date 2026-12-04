@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { giggerPlanLabel, giggerPlanPoints } from "@/lib/applicant-order";
 import { distanceBand, distanceBandIndex } from "@/lib/distance-band";
 import { milesBetween } from "@/lib/gig-feed";
 import { gigAreas, memberAreas } from "@/lib/private-location";
@@ -104,7 +105,7 @@ export async function findInstantMatches(
   // Fetch full profiles, XP, and ratings for all candidates
   const candidateIds = filteredIds.slice(0, 50);
 
-  const [{ data: profiles }, { data: xpData }, { data: ratingData }] =
+  const [{ data: profiles }, { data: xpData }, { data: ratingData }, { data: planData, error: planError }] =
     await Promise.all([
       supabase
         .from("nexgigs_profiles")
@@ -120,7 +121,19 @@ export async function findInstantMatches(
         .from("nexgigs_user_ratings")
         .select("user_id, average_rating, total_ratings")
         .in("user_id", candidateIds),
+      // Pro and Elite giggers get a small, labelled lift (owner, Dec 4).
+      supabase
+        .from("nexgigs_subscriptions")
+        .select("user_id, tier")
+        .in("user_id", candidateIds)
+        .eq("status", "active"),
     ]);
+  if (planError) console.error("Instant Match plans failed to load", planError.code);
+  const planOf = new Map<string, string>();
+  for (const row of planData ?? []) {
+    const id = String(row.user_id);
+    if (giggerPlanPoints(row.tier) > giggerPlanPoints(planOf.get(id))) planOf.set(id, String(row.tier));
+  }
 
   // Where the gig and each candidate are, as approximate areas only. A poster
   // could otherwise post gigs in several places and work out where a
@@ -197,6 +210,10 @@ export async function findInstantMatches(
     const isNew = daysSinceJoin <= 30;
     if (isNew) score += 5;
 
+    // Plan lift (10 Elite, 5 Pro)
+    const plan = planOf.get(profile.id) ?? null;
+    score += giggerPlanPoints(plan);
+
     // Determine match type
     let matchType: "best" | "rising_star" | "new_nearby" = "best";
     if (gigsCompleted === 0 || isNew) matchType = "new_nearby";
@@ -215,6 +232,8 @@ export async function findInstantMatches(
     if (gigsCompleted > 0)
       reasons.push(`${gigsCompleted} gigs completed`);
     if (isNew) reasons.push("new to NexGigs");
+    const planLabel = giggerPlanLabel(plan);
+    if (planLabel) reasons.push(`${planLabel} gigger`);
 
     return {
       id: profile.id,
