@@ -15,7 +15,10 @@ Example: a $60 job. The customer pays $66, the gigger gets $60, NexGigs gets $6 
 
 ## Still open
 
-- Proposed (not decided): paid plans can no longer sell a lower gigger commission. The research suggests selling tools instead (boosts, Open Today posts, free instant payouts, scheduling, tax export) Business Starter now charges 7% against the free 10% (2.0). Ask the owner before changing any plan.
+- Decided (owner: "Yes, go with it", Dec 4): gigger plans sell tools, not a lower commission. Pro ($7.99) is about getting found, Elite ($14.99) about getting booked more.
+  - Built in 2.0 (commit 076f505): Pro and Elite applicants are listed first on the hirer's applicant list (Elite, then Pro), with a plan badge and each gigger's rating; a "Best rated" sort ignores plans. Instant Match adds 10 points for Elite and 5 for Pro, and the match reason names the plan. The plan page now says "Listed ahead of free giggers when you apply" / "Listed first when you apply" in place of the old search-placement lines, which only lifted gigs a member posted.
+  - Listed as Soon on the plan page, to build after 2.0: Open Today posts (1 a day on Pro, unlimited on Elite), 3 slow-day boosts a month (Elite), free instant payouts where NexGigs pays Stripe's instant payout fee (Elite), and a yearly tax summary (Elite).
+  - Business Starter now charges 7% against the free 10% (2.0). Ask the owner before changing any plan.
 - Shop sales use their own fee (`SHOP_MARKETPLACE_FEE_BPS`, default 1000 = 10%, in `src/lib/fees.ts`). This decision is about gigs, not the shop.
 
 ## Where the code sets gig fees today (change later, not done yet)
