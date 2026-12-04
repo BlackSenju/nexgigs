@@ -204,7 +204,7 @@ function SubscriptionPageInner() {
       <h1 className="text-xl font-bold text-foreground mb-1">Upgrade Your Plan</h1>
       <p className="text-sm text-zinc-400 mb-4">
         {tab === "gigger"
-          ? "Earn more, get seen first, and keep more of what you make."
+          ? "Get seen first, get booked more, and keep 100% of what you earn on every plan."
           : "Hire local talent at scale with powerful business tools."}
       </p>
 

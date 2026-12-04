@@ -79,4 +79,6 @@ test("the plan page promises only what's built, and marks the rest Soon", () => 
     assert.match(page, new RegExp(`text: "${soon}", built: false`));
   }
   assert.doesNotMatch(source("src/lib/subscription-config.ts"), /placement in|boosts? per month/);
+  // Giggers keep 100% on every plan, so no plan can promise to keep more.
+  assert.doesNotMatch(page, /keep more of what you make/);
 });
