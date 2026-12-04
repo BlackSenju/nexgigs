@@ -73,8 +73,8 @@ export async function sendPush(
   const data = JSON.stringify({
     title: payload.title,
     body: payload.body,
-    icon: payload.icon || "/icons/icon-192.png",
-    badge: payload.badge || "/icons/icon-192.png",
+    icon: payload.icon || "/icons/connected-n-192.png",
+    badge: payload.badge || "/icons/connected-n-192.png",
     link: payload.link || "/dashboard",
     tag: payload.tag || "nexgigs-notification",
   });

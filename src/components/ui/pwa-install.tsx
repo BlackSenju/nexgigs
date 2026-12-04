@@ -74,7 +74,7 @@ export function PWAInstallPrompt() {
         <div className="flex items-start gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/icons/icon-192.png"
+            src="/icons/connected-n-192.png"
             alt="NexGigs"
             className="w-12 h-12 rounded-xl flex-shrink-0"
           />
