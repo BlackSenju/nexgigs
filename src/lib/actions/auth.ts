@@ -7,8 +7,10 @@ import { redirect } from "next/navigation";
 import {
   signupSchema,
   loginSchema,
+  forgotPasswordSchema,
   type SignupInput,
   type LoginInput,
+  type ForgotPasswordInput,
 } from "@/lib/validations/auth";
 import { notifyDiscord } from "@/lib/discord";
 import { notifyAdmin } from "@/lib/admin-notify";
@@ -16,7 +18,7 @@ import { sendEmail, welcomeEmail } from "@/lib/email";
 import { markWelcomePending } from "@/lib/welcome-on-confirm";
 import { logAuditEvent } from "@/lib/audit";
 import { LOGIN_FAILURE_MESSAGES, loginFailureReason, signupFailureMessage } from "@/lib/login-errors";
-import { AFTER_SIGN_IN, authCallbackUrl, safeNextPath } from "@/lib/route-access";
+import { AFTER_SIGN_IN, authCallbackUrl, passwordResetUrl, safeNextPath } from "@/lib/route-access";
 import { headers } from "next/headers";
 import { clientAddress, withinLimits } from "@/lib/request-limits";
 import { describeError, safeError } from "@/lib/safe-error";
@@ -356,4 +358,41 @@ export async function logout() {
 
   await supabase.auth.signOut();
   redirect("/");
+}
+
+/**
+ * Emails a password reset link. The answer is the same whether or not the
+ * email has an account, so this page can't be used to find out who's a
+ * member; only a limit hit or a bad email address is reported.
+ */
+export async function requestPasswordReset(
+  input: ForgotPasswordInput,
+): Promise<{ sent: true } | { error: string }> {
+  const parsed = forgotPasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
+  }
+  const email = parsed.data.email.trim().toLowerCase();
+
+  const requestHeaders = headers();
+  const allowed = await withinLimits([
+    ["passwordResetPerEmail", email],
+    ["passwordResetPerIp", clientAddress(requestHeaders)],
+  ]);
+  if (!allowed) {
+    return { error: "Too many reset requests. Please wait a few minutes and try again." };
+  }
+
+  const supabase = createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: passwordResetUrl(
+      requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"),
+      requestHeaders.get("x-forwarded-proto"),
+    ),
+  });
+  if (error) {
+    // Logged for us; the person still sees the usual "check your email".
+    console.error(`[auth.passwordReset] ${describeError(error)}`);
+  }
+  return { sent: true };
 }
