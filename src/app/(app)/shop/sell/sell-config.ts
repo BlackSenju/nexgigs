@@ -66,6 +66,13 @@ export const LISTING_TYPES: ListingTypeConfig[] = [
   },
 ];
 
+/**
+ * Shop categories: the gig categories (services sell here too) plus kinds of
+ * goods that have no gig category. Shop categories are free text in the
+ * database, so adding one needs no migration.
+ */
+export const SHOP_GOODS_CATEGORIES = ["Clothing & Apparel"] as const;
+
 export const REFUND_OPTIONS: Option[] = [
   { value: "no_refunds", label: "No refunds" },
   { value: "24_hours", label: "24-hour refund window" },

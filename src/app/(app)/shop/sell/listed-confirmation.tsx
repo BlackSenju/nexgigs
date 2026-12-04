@@ -8,7 +8,7 @@ import { Notice } from "@/components/ui/notice";
 interface ListedConfirmationProps {
   userId: string | null;
   createdItemId: string | null;
-  /** Products still need a pickup spot, delivery and stock, so that becomes the main next step. */
+  /** Products still need a pickup spot, delivery, sizes and stock, so that becomes the main next step. */
   isProduct: boolean;
   shareCopied: boolean;
   shareFailed: boolean;
@@ -37,7 +37,7 @@ export function ListedConfirmation({
       <div className="mt-6 flex flex-col gap-3">
         {needsFulfillment && (
           <ButtonLink href={`/shop/${createdItemId}/fulfillment`} className="w-full">
-            Set pickup spot, delivery & stock
+            Set pickup, delivery, sizes & stock
           </ButtonLink>
         )}
         <ButtonLink href="/shop" variant={needsFulfillment ? "outline" : "primary"} className="w-full">

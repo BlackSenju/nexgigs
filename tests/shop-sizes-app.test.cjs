@@ -118,3 +118,17 @@ test("orders and order notices say which size was bought", () => {
   assert.match(source("src/app/api/stripe/webhook/route.ts"), /\.select\("title, size_label"\)/);
   assert.match(source("src/lib/actions/shop-orders.ts"), /\.select\("title, size_label"\)/);
 });
+
+test("sellers can file clothing under its own category, in the shop only", () => {
+  const config = source("src/app/(app)/shop/sell/sell-config.ts");
+  assert.match(config, /SHOP_GOODS_CATEGORIES = \["Clothing & Apparel"\]/);
+  assert.match(source("src/app/(app)/shop/sell/details-step.tsx"), /\[\.\.\.SHOP_GOODS_CATEGORIES, \.\.\.SERVICE_CATEGORIES/);
+  // Gigs keep their own list: clothing isn't a kind of gig.
+  assert.doesNotMatch(source("src/lib/constants.ts"), /Clothing/);
+});
+
+test("the buttons to the listing settings page name sizes, like its title", () => {
+  assert.match(source("src/app/(app)/shop/sell/listed-confirmation.tsx"), /Set pickup, delivery, sizes & stock/);
+  assert.match(source("src/app/(app)/shop/[id]/page.tsx"), /\/> Pickup, delivery, sizes & stock/);
+  assert.match(source("src/app/(app)/shop/[id]/fulfillment/page.tsx"), />Pickup, delivery, sizes & stock</);
+});

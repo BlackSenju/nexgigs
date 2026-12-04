@@ -532,7 +532,7 @@ function ShopItemPageInner() {
               {deleteError && <Notice tone="danger">{deleteError}</Notice>}
               {isProduct && (
                 <ButtonLink href={`/shop/${item.id}/fulfillment`} variant="outline" className="w-full">
-                  <Settings2 aria-hidden="true" className="h-4 w-4" /> Pickup, delivery and stock
+                  <Settings2 aria-hidden="true" className="h-4 w-4" /> Pickup, delivery, sizes & stock
                 </ButtonLink>
               )}
               <Button variant="ghost" className="w-full text-danger hover:text-danger" onClick={() => setConfirmingDelete(true)}>

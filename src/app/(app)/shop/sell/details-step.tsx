@@ -11,12 +11,13 @@ import { FormSection, StepActions } from "./form-parts";
 import { PhotoPicker } from "./photo-picker";
 import { ProductFields } from "./product-fields";
 import {
-  isSessionType,
+  isSessionType, SHOP_GOODS_CATEGORIES,
   type ListingTypeConfig, type SelectedImage, type SellForm, type UpdateForm,
 } from "./sell-config";
 import { SessionFields } from "./session-fields";
 
-const CATEGORY_OPTIONS = SERVICE_CATEGORIES.map((category) => ({ value: category.name, label: category.name }));
+const CATEGORY_OPTIONS = [...SHOP_GOODS_CATEGORIES, ...SERVICE_CATEGORIES.map((category) => category.name)]
+  .map((name) => ({ value: name, label: name }));
 
 interface DetailsStepProps {
   form: SellForm;
