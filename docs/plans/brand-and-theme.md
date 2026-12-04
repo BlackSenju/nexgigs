@@ -2,8 +2,10 @@
 
 ## Logo
 
-- Decided: the new logo is the orange "Connected N", an N drawn as 4 connected dots. It replaces the old fist mark (the repo and live site still use the fist).
-- The PNG lives in the owner's NexGigs project files (`NexGigs_Connected_N_logo.png`). It is not in this repo yet. Ask the owner for the file (PNG or SVG) before swapping it in.
+- Decided: the new logo is the orange "Connected N", an N drawn as 4 connected dots. It replaces the old fist mark.
+- Done in 2.0 (owner, Dec 3: "the upgraded logo is the N and then NexGigs"): the site header shows the Connected N, then the NexGigs wordmark in the main text colour, as in the owner's lockup `NexGigs-logo-light-surface.png` in Drive. The mark is drawn inline (`src/components/layout/connected-n.tsx`) from `public/icons/connected-n.svg` (the owner's `Connected-N.svg` from Drive).
+- The tab icon (favicon), the home-screen and install icons, the iPhone icon and notification icons use the Connected N too (`public/icons/connected-n-*.png`). The old fist files stay in `public/icons` but nothing on the site uses them.
+- Not changed yet: the Android app's icon. `android-app/twa-manifest.json` still points at `icons/icon-512.png` (the fist), and changing it needs a new signed app build for Google Play.
 - Type: Inter.
 
 ## Site and app colors
