@@ -86,7 +86,7 @@ function fakeSupabase(profile) {
   };
 }
 
-function loadSubscribe({ env = {}, createSession, overLimit = false }) {
+function loadSubscribe({ env = {}, createSession, overLimit = false, savedCustomerExists = true }) {
   return load("src/app/api/stripe/subscribe/route.ts", {
     "next/server": fakeResponse,
     "@/lib/api-response": load("src/lib/api-response.ts", { "next/server": fakeResponse }),
@@ -98,6 +98,7 @@ function loadSubscribe({ env = {}, createSession, overLimit = false }) {
     "@/lib/stripe": {
       stripe: { checkout: { sessions: { create: createSession } } },
       createCustomer: async () => "cus_new",
+      customerExists: async () => savedCustomerExists,
     },
     "@/lib/subscription-config": config,
     "@/lib/subscription-prices": {
@@ -134,6 +135,17 @@ test("subscription checkout keeps the production price when no variable is set",
   await route.POST(subscribeRequest("elite", "https://nexgigs.com/api/stripe/subscribe"));
   assert.equal(sent.line_items[0].price, config.SUBSCRIPTION_TIERS.elite.stripePriceId);
   assert.equal(sent.success_url, "https://nexgigs.com/subscription?success=true&tier=elite");
+});
+
+test("a customer saved under the old Stripe account is replaced with a new one", async () => {
+  let sent;
+  const route = loadSubscribe({
+    savedCustomerExists: false,
+    createSession: async (params) => { sent = params; return { url: "https://checkout.stripe.com/c/3" }; },
+  });
+  const res = await route.POST(subscribeRequest("pro"));
+  assert.equal(res.status, 200);
+  assert.equal(sent.customer, "cus_new");
 });
 
 test("prototype names are not accepted as tiers", async () => {
