@@ -277,6 +277,12 @@ test("no plan sells a gigger commission, since giggers pay none", () => {
   assert.doesNotMatch(terms, /5% free, 3% pro, 1% elite/);
 });
 
+test("the order page doesn't end a sentence twice after a name like Gil G.", () => {
+  const page = readFileSync(resolve(__dirname, "..", "src/app/(app)/orders/[id]/page.tsx"), "utf8");
+  assert.doesNotMatch(page, /Message \{otherParty\}<\/>\}\./);
+  assert.match(page, /\{otherParty\.endsWith\("\."\) \? "" : "\."\}/);
+});
+
 test("hirer fee copy says 10% with a $3 minimum, and plan savings are against 10%", () => {
   const read = (path) => readFileSync(resolve(__dirname, "..", path), "utf8");
   const terms = read("src/app/(app)/terms/page.tsx");
