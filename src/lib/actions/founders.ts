@@ -9,7 +9,7 @@ import { sendEmail } from "@/lib/email";
 import { notifyDiscord } from "@/lib/discord";
 import { founderWelcomeEmail } from "@/lib/emails/founders";
 import {
-  FOUNDER_LIMIT, founderSignupSchema, founderStanding, isLaunchAreaZip, isReferralCode, makeReferralCode,
+  FOUNDER_LIMIT, founderSignupSchema, founderStanding, isLaunchAreaZip, isReferralCode, makeReferralCode, normalizeSignupSource,
   type FounderDevice, type FounderSignupInput,
 } from "@/lib/founders";
 
@@ -89,6 +89,7 @@ export async function joinFounders(input: FounderSignupInput & { website?: strin
     device: data.device,
     play_email: data.device === "android" ? (data.playEmail ?? data.email) : null,
     referred_by: referredBy,
+    signup_source: normalizeSignupSource(data.source),
     consented_at: new Date().toISOString(),
   };
 
@@ -116,7 +117,8 @@ export async function joinFounders(input: FounderSignupInput & { website?: strin
     sendEmail(data.email, subject, html),
     notifyDiscord("new_signup", {
       name: `${data.firstName} (founders page)`,
-      accountType: `${standing === "founder" ? `Founder #${position}` : "Waitlist"} · ${data.offers} · ${data.device}`,
+      accountType: `${standing === "founder" ? `Founder #${position}` : "Waitlist"} · ${data.offers} · ${data.device}`
+        + (row.signup_source ? ` · from ${row.signup_source}` : referredBy ? " · invited" : ""),
       city: data.zipCode,
       state: inLaunchArea ? "launch area" : "outside",
     }).catch(() => {}),

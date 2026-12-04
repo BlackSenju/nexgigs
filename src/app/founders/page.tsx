@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BadgeCheck, CalendarDays, Smartphone, Users } from "lucide-react";
 import { getFounderSpotsLeft } from "@/lib/actions/founders";
-import { FOUNDER_LIMIT, FOUNDER_PERKS, LAUNCH_AREA_NAME, isReferralCode } from "@/lib/founders";
+import { FOUNDER_LIMIT, FOUNDER_PERKS, LAUNCH_AREA_NAME, isReferralCode, normalizeSignupSource } from "@/lib/founders";
 import { FoundersForm } from "./founders-form";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +20,15 @@ export const metadata: Metadata = {
 
 const PERK_ICONS = [BadgeCheck, CalendarDays, Users, Smartphone];
 
-export default async function FoundersPage({ searchParams }: { searchParams: { ref?: string | string[] } }) {
-  const rawRef = Array.isArray(searchParams.ref) ? searchParams.ref[0] : searchParams.ref;
-  const ref = rawRef?.trim().toUpperCase();
+type Param = string | string[] | undefined;
+const first = (value: Param) => (Array.isArray(value) ? value[0] : value);
+
+export default async function FoundersPage({ searchParams }: {
+  searchParams: { ref?: Param; src?: Param; utm_source?: Param };
+}) {
+  const ref = first(searchParams.ref)?.trim().toUpperCase();
+  // ?src= on our own links (posts, bios, flyers); utm_source on ads and scheduled posts.
+  const source = normalizeSignupSource(first(searchParams.src) ?? first(searchParams.utm_source)) ?? undefined;
   const spotsLeft = await getFounderSpotsLeft();
 
   return (
@@ -76,7 +82,7 @@ export default async function FoundersPage({ searchParams }: { searchParams: { r
         </div>
 
         <div className="p-6 rounded-2xl bg-card border border-zinc-800 h-fit">
-          <FoundersForm referralCode={isReferralCode(ref) ? ref : undefined} />
+          <FoundersForm referralCode={isReferralCode(ref) ? ref : undefined} source={source} />
         </div>
       </div>
     </div>

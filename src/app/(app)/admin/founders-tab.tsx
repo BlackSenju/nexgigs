@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { adminMarkAddedToPlay, getAdminFounders, type AdminFounder } from "@/lib/actions/admin-founders";
 import { FounderLinkPanel } from "./founder-link-panel";
+import { FounderSourcesPanel } from "./founder-sources-panel";
 import { FOUNDER_LIMIT, OFFER_LABELS, PLAY_MARK_LIMIT, PLAY_TESTERS_NEEDED } from "@/lib/founders";
 
 const OFFER_SHORT = { sell: "Sells", services: "Services", both: "Both" } as const;
@@ -148,6 +149,8 @@ export function FoundersTab() {
         {notice && <p className="text-xs text-zinc-300" role="status">{notice}</p>}
       </section>
 
+      <FounderSourcesPanel founders={founders} />
+
       <FounderLinkPanel founders={founders} onChanged={load} />
 
       <section className="space-y-2">
@@ -165,7 +168,7 @@ export function FoundersTab() {
               <thead className="bg-card text-zinc-500 text-left">
                 <tr>
                   <th className="px-3 py-2">#</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Email</th><th className="px-3 py-2">Zip</th>
-                  <th className="px-3 py-2">Does</th><th className="px-3 py-2">Phone</th><th className="px-3 py-2">Invited</th><th className="px-3 py-2">Joined</th>
+                  <th className="px-3 py-2">Does</th><th className="px-3 py-2">Phone</th><th className="px-3 py-2">From</th><th className="px-3 py-2">Invited</th><th className="px-3 py-2">Joined</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800">
@@ -183,6 +186,7 @@ export function FoundersTab() {
                     <td className={cn("px-3 py-2", f.inLaunchArea ? "text-zinc-300" : "text-zinc-500")}>{f.zipCode}</td>
                     <td className="px-3 py-2 text-zinc-300" title={OFFER_LABELS[f.offers]}>{OFFER_SHORT[f.offers]}</td>
                     <td className="px-3 py-2 text-zinc-300">{f.device}{f.playAddedAt ? " · on Play" : ""}</td>
+                    <td className="px-3 py-2 text-zinc-300">{f.source ?? "–"}</td>
                     <td className="px-3 py-2 text-zinc-300">{f.referrals}</td>
                     <td className="px-3 py-2 text-zinc-500">{new Date(f.createdAt).toLocaleDateString()}</td>
                   </tr>

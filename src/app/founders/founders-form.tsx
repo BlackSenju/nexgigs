@@ -39,7 +39,7 @@ function Choice<T extends string>({ name, options, labels, value, onChange }: {
   );
 }
 
-export function FoundersForm({ referralCode }: { referralCode?: string }) {
+export function FoundersForm({ referralCode, source }: { referralCode?: string; source?: string }) {
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [zipCode, setZipCode] = useState("");
@@ -64,7 +64,7 @@ export function FoundersForm({ referralCode }: { referralCode?: string }) {
       const result = await joinFounders({
         firstName, email, zipCode, offers: offers as FounderOffer, businessName, instagram,
         device: device as FounderDevice, playEmail: device === "android" ? playEmail : "",
-        consent: consent as true, ref: referralCode, website,
+        consent: consent as true, ref: referralCode, source, website,
       });
       if (result.ok) setJoined(result);
       else setError(result.error);
