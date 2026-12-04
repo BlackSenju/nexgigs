@@ -20,6 +20,13 @@ Example: a $60 job. The customer pays $66, the gigger gets $60, NexGigs gets $6 
   - Listed as Soon on the plan page, to build after 2.0: Open Today posts (1 a day on Pro, unlimited on Elite), 3 slow-day boosts a month (Elite), free instant payouts where NexGigs pays Stripe's instant payout fee (Elite), and a yearly tax summary (Elite).
   - Business Starter now charges 7% against the free 10% (2.0). Ask the owner before changing any plan.
 - Shop sales use their own fee (`SHOP_MARKETPLACE_FEE_BPS`, default 1000 = 10%, in `src/lib/fees.ts`). This decision is about gigs, not the shop.
+- Shop money rules for local handoffs, decided by the owner on Dec 3 (seller audit Q1-Q25; none built yet, all after 2.0):
+  - Meetups are built before partner pickup spots. For both, NexGigs holds the seller's money until the handoff code is entered; shipping and delivery orders keep paying at checkout.
+  - Buyer no-show at a meetup, or an item not collected from a partner in time: the buyer is refunded minus a no-show fee that goes to the seller. Fee = 10% of the order, $5 minimum, $25 maximum.
+  - Meetup place not agreed within 48 hours of paying: the buyer can cancel for a full refund.
+  - Partner pickup pilot: NexGigs pays the partner $1 a pickup from its 10% shop fee; NexGigs refunds an item lost at a partner up to $150, which is also the partner order cap.
+  - Options can add a price (2XL +$3). Custom-order deposits up to 50%, refundable until the seller marks the work started. Classes: no refund within 24 hours of class.
+  - Full list: the seller-readiness audit's owner answers.
 
 ## Where the code sets gig fees today (change later, not done yet)
 
