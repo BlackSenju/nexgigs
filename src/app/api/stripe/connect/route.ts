@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   createConnectAccount,
   createOnboardingLink,
-  checkAccountStatus,
+  knownAccountStatus,
 } from "@/lib/stripe";
 import { logAuditEvent } from "@/lib/audit";
 import { stripeReturnOrigin } from "@/lib/stripe-return-origin";
@@ -39,12 +39,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    // If user already has a Connect account, check status or generate new link
-    if (profile.stripe_connect_account_id) {
-      const status = await checkAccountStatus(
-        profile.stripe_connect_account_id
-      );
-
+    // If user already has a Connect account, check status or generate new link.
+    // A saved account from the old Stripe account comes back null: make a new one.
+    const status = profile.stripe_connect_account_id
+      ? await knownAccountStatus(profile.stripe_connect_account_id)
+      : null;
+    if (status && profile.stripe_connect_account_id) {
       if (status.ready) {
         return NextResponse.json({
           status: "active",
@@ -109,9 +109,10 @@ export async function GET() {
   }
 
   try {
-    const status = await checkAccountStatus(
+    const status = await knownAccountStatus(
       profile.stripe_connect_account_id
     );
+    if (!status) return NextResponse.json({ status: "not_connected" });
     return NextResponse.json({
       status: status.ready ? "active" : "incomplete",
       detailsSubmitted: status.detailsSubmitted,

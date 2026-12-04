@@ -100,6 +100,42 @@ export async function checkAccountStatus(
 }
 
 /**
+ * True when Stripe says a saved id isn't there for this key. That is what a
+ * payout account or customer made under the old (NexPaths) Stripe account
+ * looks like once NexGigs runs on its own account.
+ */
+export function isMissingStripeObject(error: unknown): boolean {
+  const e = error as { type?: unknown; code?: unknown; message?: unknown } | null;
+  if (!e || typeof e.type !== "string" || !e.type.startsWith("Stripe")) return false;
+  if (e.code === "resource_missing" || e.code === "account_invalid") return true;
+  return typeof e.message === "string"
+    && /No such (account|customer)|does not have access to account/.test(e.message);
+}
+
+/** Like checkAccountStatus, but null when the saved account isn't on this Stripe account. */
+export async function knownAccountStatus(
+  accountId: string
+): Promise<Awaited<ReturnType<typeof checkAccountStatus>> | null> {
+  try {
+    return await checkAccountStatus(accountId);
+  } catch (error) {
+    if (isMissingStripeObject(error)) return null;
+    throw error;
+  }
+}
+
+/** False when the saved customer isn't on this Stripe account (or was deleted). */
+export async function customerExists(customerId: string): Promise<boolean> {
+  try {
+    const customer = await stripe.customers.retrieve(customerId);
+    return !("deleted" in customer && customer.deleted);
+  } catch (error) {
+    if (isMissingStripeObject(error)) return false;
+    throw error;
+  }
+}
+
+/**
  * Create a Connect login link so giggers can access their Stripe dashboard.
  */
 export async function createDashboardLink(

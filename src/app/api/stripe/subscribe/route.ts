@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
 import { SUBSCRIPTION_TIERS, type SubscriptionTier } from "@/lib/subscription-config";
-import { createCustomer } from "@/lib/stripe";
+import { createCustomer, customerExists } from "@/lib/stripe";
 import { stripePriceIdFor } from "@/lib/subscription-prices";
 import { stripeReturnOrigin } from "@/lib/stripe-return-origin";
 import { apiError, rateLimited } from "@/lib/api-response";
@@ -37,6 +37,16 @@ export async function POST(request: NextRequest) {
   const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   let customerId = profile?.stripe_customer_id;
+
+  // A customer saved under the old Stripe account isn't there for this key: start fresh.
+  if (customerId) {
+    try {
+      if (!(await customerExists(customerId))) customerId = null;
+    } catch (error) {
+      console.error("Subscription customer check failed", error);
+      return apiError("server_error", "Failed to set up billing");
+    }
+  }
 
   if (!customerId) {
     try {
