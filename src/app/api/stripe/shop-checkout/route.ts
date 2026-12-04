@@ -22,6 +22,8 @@ const checkoutInput = z.object({
   // Products only: how the buyer gets it, how many, and where it goes.
   fulfillmentMethod: z.enum(PHYSICAL_METHODS).nullish(),
   quantity: z.number().int().min(1).max(MAX_PRODUCT_QUANTITY).nullish(),
+  // Products listed in sizes: the label the buyer picked.
+  size: z.string().trim().min(1).max(40).nullish(),
   address: addressSchema.nullish(),
   // The total the buyer was shown. A new order at a different total (the
   // seller changed a price or fee meanwhile) is cancelled, not charged.
@@ -57,7 +59,7 @@ type StoredOrder = { error: string; superseded_session_ids?: string[] } | {
   total_cents: number;
   platform_fee_cents: number;
   matches: boolean;
-  lines: { title: string; tier: PackageTier | null; unit_price_cents: number; quantity: number }[];
+  lines: { title: string; tier: PackageTier | null; unit_price_cents: number; quantity: number; size: string | null }[];
   address: StoredAddress | null;
 };
 
@@ -127,7 +129,7 @@ export async function POST(request: NextRequest) {
   if (feeBps === null) return unavailable();
 
   const {
-    itemId, tier = null, fulfillmentMethod = null, quantity = null, address = null,
+    itemId, tier = null, fulfillmentMethod = null, quantity = null, size = null, address = null,
     expectedTotalCents = null, requestId = randomUUID(),
   } = result.data;
 
@@ -161,7 +163,7 @@ export async function POST(request: NextRequest) {
     return apiError("invalid_request", "You can't purchase your own listing");
   }
 
-  const quote = quoteListing({ ...item, listing_type: listingType }, tier, { fulfillmentMethod, quantity: quantity ?? undefined });
+  const quote = quoteListing({ ...item, listing_type: listingType }, tier, { fulfillmentMethod, quantity: quantity ?? undefined, size });
   if (!quote.ok) {
     return apiError(quote.status === 409 ? "conflict" : "invalid_request", quote.error);
   }

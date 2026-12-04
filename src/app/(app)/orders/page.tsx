@@ -30,7 +30,7 @@ interface ListRow {
   total_cents: number;
   refunded_cents: number;
   created_at: string;
-  lines: { title: string; quantity: number }[];
+  lines: { title: string; size_label: string | null; quantity: number }[];
   buyer: Person | null;
   seller: Person | null;
 }
@@ -44,7 +44,8 @@ function displayName(person: Person | null, fallback: string) {
 
 function summary(lines: ListRow["lines"]) {
   if (lines.length === 0) return "Order";
-  const first = lines[0].quantity > 1 ? `${lines[0].title} × ${lines[0].quantity}` : lines[0].title;
+  const title = lines[0].size_label ? `${lines[0].title} (${lines[0].size_label})` : lines[0].title;
+  const first = lines[0].quantity > 1 ? `${title} × ${lines[0].quantity}` : title;
   return lines.length > 1 ? `${first} and ${lines.length - 1} more` : first;
 }
 
@@ -69,7 +70,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: { vie
     .select(`
       id, buyer_id, payment_status, fulfillment_status, dispute_status, needs_review, checkout_expires_at,
       fulfillment_method, total_cents, refunded_cents, created_at,
-      lines:nexgigs_shop_order_lines(title, quantity),
+      lines:nexgigs_shop_order_lines(title, size_label, quantity),
       buyer:nexgigs_profiles!buyer_id(first_name, last_initial),
       seller:nexgigs_profiles!seller_id(first_name, last_initial)
     `)

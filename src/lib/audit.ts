@@ -35,6 +35,7 @@ type AuditAction =
   | "shop.item_listed"
   | "shop.item_deleted"
   | "shop.fulfillment_updated"
+  | "shop.sizes_updated"
   | "shop.pickup_spot_saved"
   | "shop.order_placed"
   | "shop.reward_redeemed"

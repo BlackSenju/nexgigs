@@ -2146,6 +2146,7 @@ export type Database = {
           shipping_fee_cents: number
           shipping_price: number | null
           shipping_type: string | null
+          size_options: Json | null
           standard_description: string | null
           stock_count: number | null
           stock_quantity: number | null
@@ -2200,6 +2201,7 @@ export type Database = {
           shipping_fee_cents?: number
           shipping_price?: number | null
           shipping_type?: string | null
+          size_options?: Json | null
           standard_description?: string | null
           stock_count?: number | null
           stock_quantity?: number | null
@@ -2254,6 +2256,7 @@ export type Database = {
           shipping_fee_cents?: number
           shipping_price?: number | null
           shipping_type?: string | null
+          size_options?: Json | null
           standard_description?: string | null
           stock_count?: number | null
           stock_quantity?: number | null
@@ -2372,6 +2375,7 @@ export type Database = {
           listing_type: string
           order_id: string
           quantity: number
+          size_label: string | null
           stock_taken: number
           stock_tracked: boolean
           tier: string | null
@@ -2385,6 +2389,7 @@ export type Database = {
           listing_type: string
           order_id: string
           quantity: number
+          size_label: string | null
           stock_taken?: number
           stock_tracked?: boolean
           tier?: string | null
@@ -2398,6 +2403,7 @@ export type Database = {
           listing_type?: string
           order_id?: string
           quantity?: number
+          size_label?: string | null
           stock_taken?: number
           stock_tracked?: boolean
           tier?: string | null
@@ -3784,6 +3790,14 @@ export type Database = {
       nexgigs_shop_release_stale_holds: {
         Args: { p_item_id: string }
         Returns: number
+      }
+      nexgigs_shop_item_set_sizes: {
+        Args: { p_expected: Json | null; p_item_id: string; p_sizes: Json | null }
+        Returns: string
+      }
+      nexgigs_shop_item_has_stranded_holds: {
+        Args: { p_item_id: string; p_sizes: Json | null }
+        Returns: boolean
       }
       record_ai_usage: {
         Args: { p_feature: string; p_user_id: string }

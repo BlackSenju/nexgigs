@@ -8,6 +8,7 @@ import { sanitizeOrSearch, clampLimit } from "@/lib/postgrest";
 import { dollarsToCents } from "@/lib/shop-quote";
 import { fulfillmentSettingsSchema, toListingColumns } from "@/lib/shop-fulfillment";
 import { parseFeeBps } from "@/lib/fees";
+import { sizeOptionsSchema, type SizeOption } from "@/lib/shop-sizes";
 import { safeError } from "@/lib/safe-error";
 
 export type ListingType = "product" | "digital" | "service" | "experience" | "subscription";
@@ -44,8 +45,10 @@ export async function createShopListing(input: {
   deliveryRadiusMiles?: number;
   /** Dollars, as typed. */
   deliveryFee?: string;
-  /** Null: stock isn't tracked. */
+  /** Null: stock isn't tracked. Ignored when the product has sizes. */
   stockQuantity?: number | null;
+  /** Products only: sizes, each with its own stock. Null or absent: no sizes. */
+  sizes?: SizeOption[] | null;
   // Service fields
   sessionDuration?: number;
   sessionFormat?: string;
@@ -119,6 +122,12 @@ export async function createShopListing(input: {
       return { error: "Check the delivery, shipping and quantity details: fees up to $500, delivery up to 50 miles." };
     }
     fulfillment = toListingColumns(settings.data);
+    if (input.sizes) {
+      const sizes = sizeOptionsSchema.safeParse(input.sizes);
+      if (!sizes.success) return { error: sizes.error.issues[0]?.message ?? "Check the sizes" };
+      // The database sets the listing's stock to the sizes' total.
+      fulfillment = { ...fulfillment, size_options: sizes.data };
+    }
   }
 
   const { data: item, error } = await supabase

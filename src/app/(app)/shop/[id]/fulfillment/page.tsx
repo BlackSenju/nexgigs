@@ -3,6 +3,7 @@ import { BackButton } from "@/components/ui/back-button";
 import { createClient } from "@/lib/supabase/server";
 import { FulfillmentForm } from "./fulfillment-form";
 import type { PickupSpot } from "@/lib/shop-fulfillment";
+import { parseSizeOptions } from "@/lib/shop-sizes";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export default async function ListingFulfillmentPage({ params }: { params: { id:
   const [{ data: item, error }, { data: spot }, { data: profile }] = await Promise.all([
     supabase
       .from("nexgigs_shop_items")
-      .select("id, title, seller_id, listing_type, pickup_enabled, local_delivery_enabled, delivery_radius_miles, delivery_fee_cents, shipping_enabled, shipping_fee_cents, stock_quantity")
+      .select("id, title, seller_id, listing_type, pickup_enabled, local_delivery_enabled, delivery_radius_miles, delivery_fee_cents, shipping_enabled, shipping_fee_cents, stock_quantity, size_options")
       .eq("id", params.id)
       .eq("seller_id", user.id)
       .maybeSingle(),
@@ -37,7 +38,7 @@ export default async function ListingFulfillmentPage({ params }: { params: { id:
       <BackButton fallbackHref={`/shop/${item.id}`} />
       <header>
         <p className="text-sm text-zinc-400">{item.title}</p>
-        <h1 className="page-title mt-1">Pickup, delivery & stock</h1>
+        <h1 className="page-title mt-1">Pickup, delivery, sizes & stock</h1>
       </header>
       <FulfillmentForm
         itemId={item.id}
@@ -50,6 +51,7 @@ export default async function ListingFulfillmentPage({ params }: { params: { id:
           shippingFeeCents: item.shipping_fee_cents,
           stockQuantity: item.stock_quantity,
         }}
+        initialSizes={parseSizeOptions(item.size_options)}
         spot={spot ? {
           // The database only stores valid US state codes for a pickup spot.
           line1: spot.line1, line2: spot.line2, city: spot.city, state: spot.state as PickupSpot["state"],

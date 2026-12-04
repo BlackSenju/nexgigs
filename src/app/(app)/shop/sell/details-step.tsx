@@ -6,16 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { Input, Textarea } from "@/components/ui/input";
 import { SERVICE_CATEGORIES } from "@/lib/constants";
+import { toSizeOptions } from "@/lib/shop-sizes";
 import { FormSection, StepActions } from "./form-parts";
 import { PhotoPicker } from "./photo-picker";
 import { ProductFields } from "./product-fields";
 import {
-  isSessionType,
+  isSessionType, SHOP_GOODS_CATEGORIES,
   type ListingTypeConfig, type SelectedImage, type SellForm, type UpdateForm,
 } from "./sell-config";
 import { SessionFields } from "./session-fields";
 
-const CATEGORY_OPTIONS = SERVICE_CATEGORIES.map((category) => ({ value: category.name, label: category.name }));
+const CATEGORY_OPTIONS = [...SHOP_GOODS_CATEGORIES, ...SERVICE_CATEGORIES.map((category) => category.name)]
+  .map((name) => ({ value: name, label: name }));
 
 interface DetailsStepProps {
   form: SellForm;
@@ -33,7 +35,10 @@ interface DetailsStepProps {
 export function DetailsStep({
   form, updateForm, typeConfig, images, photoError, onAddImage, onRemoveImage, onBack, onContinue,
 }: DetailsStepProps) {
-  const canContinue = Boolean(form.title && form.category);
+  // Sizes are checked here, so a mistake shows next to them, not at publishing.
+  const sizes = form.listingType === "product" && form.hasSizes ? toSizeOptions(form.sizes, form.madeToOrder) : null;
+  const sizeError = sizes && !sizes.ok ? sizes.error : null;
+  const canContinue = Boolean(form.title && form.category) && !sizeError;
 
   return (
     <div className="space-y-8">
@@ -78,7 +83,7 @@ export function DetailsStep({
         onApplySuggestion={(text) => updateForm({ description: text })}
       />
 
-      <StepActions note={canContinue ? undefined : "Add a category and a title to continue."}>
+      <StepActions note={canContinue ? undefined : sizeError && form.title && form.category ? sizeError : "Add a category and a title to continue."}>
         <Button variant="outline" onClick={onBack}>
           <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Change listing type
         </Button>

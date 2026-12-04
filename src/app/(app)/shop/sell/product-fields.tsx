@@ -1,11 +1,12 @@
 "use client";
 
 import { Input, Select } from "@/components/ui/input";
+import { SizeEditor } from "@/components/shop/size-editor";
 import { DELIVERY_RADIUS_CHOICES } from "@/lib/shop-fulfillment";
 import { CheckboxField, ChoiceGroup, FormSection } from "./form-parts";
 import { CONDITIONS, SHIPPING_TYPES, type SellForm, type UpdateForm } from "./sell-config";
 
-/** Condition, stock and how the buyer gets a physical product. */
+/** Condition, sizes, stock and how the buyer gets a physical product. */
 export function ProductFields({ form, updateForm }: {
   form: SellForm;
   updateForm: UpdateForm;
@@ -21,14 +22,21 @@ export function ProductFields({ form, updateForm }: {
           value={form.condition}
           onChange={(value) => updateForm({ condition: value })}
         />
-        <Input
-          label="Quantity available"
-          type="number"
-          inputMode="numeric"
-          value={form.quantityAvailable}
-          onChange={(e) => updateForm({ quantityAvailable: e.target.value })}
-          placeholder="e.g. 10"
-        />
+        <CheckboxField checked={form.hasSizes} onChange={(checked) => updateForm({ hasSizes: checked })}>
+          This comes in sizes
+        </CheckboxField>
+        {form.hasSizes ? (
+          <SizeEditor rows={form.sizes} onChange={(sizes) => updateForm({ sizes })} tracksStock={!form.madeToOrder} />
+        ) : (
+          <Input
+            label="Quantity available"
+            type="number"
+            inputMode="numeric"
+            value={form.quantityAvailable}
+            onChange={(e) => updateForm({ quantityAvailable: e.target.value })}
+            placeholder="e.g. 10"
+          />
+        )}
         <CheckboxField checked={form.madeToOrder} onChange={(checked) => updateForm({ madeToOrder: checked })}>
           Made to order
         </CheckboxField>

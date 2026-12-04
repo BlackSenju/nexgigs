@@ -1,5 +1,6 @@
 // Options, copy and the form shape for the create-a-listing wizard.
 import { BookOpen, Calendar, FileText, Package, Repeat, type LucideIcon } from "lucide-react";
+import type { SizeRow } from "@/lib/shop-sizes";
 
 export interface Option {
   value: string;
@@ -64,6 +65,13 @@ export const LISTING_TYPES: ListingTypeConfig[] = [
     descPlaceholder: "What does the client get each billing cycle? How often do you deliver? What's included vs. extra? Can they pause or cancel anytime?",
   },
 ];
+
+/**
+ * Shop categories: the gig categories (services sell here too) plus kinds of
+ * goods that have no gig category. Shop categories are free text in the
+ * database, so adding one needs no migration.
+ */
+export const SHOP_GOODS_CATEGORIES = ["Clothing & Apparel"] as const;
 
 export const REFUND_OPTIONS: Option[] = [
   { value: "no_refunds", label: "No refunds" },
@@ -146,6 +154,9 @@ export const INITIAL_FORM = {
   // Physical product stock
   quantityAvailable: "",
   madeToOrder: false,
+  // Products in sizes, each with its own stock
+  hasSizes: false,
+  sizes: [] as SizeRow[],
 };
 
 export type SellForm = typeof INITIAL_FORM;
