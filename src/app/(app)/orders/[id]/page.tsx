@@ -315,7 +315,9 @@ export default async function OrderPage({ params, searchParams }: {
           <>Questions about this order, or need a refund?{" "}
             {order.paid_at ? (
               <Link href={`/messages?order=${order.id}`} className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">Message {otherParty}</Link>
-            ) : <>Message {otherParty}</>}.
+            ) : <>Message {otherParty}</>}
+            {/* "Gil G." already ends the sentence. */}
+            {otherParty.endsWith(".") ? "" : "."}
             {" "}If you can&apos;t sort it out together,{" "}
             <Link href="/support" className="font-medium text-foreground underline underline-offset-2 hover:text-fg-muted">contact NexGigs support</Link>.
             {order.seller?.id && (
