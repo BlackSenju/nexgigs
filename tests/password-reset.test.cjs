@@ -30,9 +30,12 @@ test("a reset link opens the reset page on the site it was asked from", () => {
   assert.equal(passwordResetUrl("nexgigs.com", "https"), "https://nexgigs.com/reset-password");
   assert.equal(passwordResetUrl("nexgigs-git-x-team.vercel.app", null), "https://nexgigs-git-x-team.vercel.app/reset-password");
   assert.equal(passwordResetUrl("localhost:3000", "http"), "http://localhost:3000/reset-password");
-  for (const bad of [null, undefined, "", "evil.example/path", "a@evil.example", "x.com?y"]) {
+  for (const bad of [null, undefined, "", "evil.example", "evil.example/path", "a@evil.example", "x.com?y", "nexgigs.com.evil.example", "evil.vercel.app", "nexgigs-x.vercel.app.evil.example"]) {
     assert.equal(passwordResetUrl(bad, "https"), undefined, String(bad));
+    assert.equal(authCallbackUrl(bad, "https"), undefined, String(bad));
   }
+  assert.equal(passwordResetUrl("www.nexgigs.com", null), "https://www.nexgigs.com/reset-password");
+  assert.equal(passwordResetUrl("nexgigs.vercel.app", null), "https://nexgigs.vercel.app/reset-password");
   // The shared host check didn't change the sign-up link.
   assert.equal(authCallbackUrl("nexgigs.com", "https"), "https://nexgigs.com/auth/callback");
 });
@@ -89,6 +92,9 @@ test("the reset page only works from a link, and signs out other devices after",
   assert.match(page, /updateUser\(\{ password: data\.password \}\)/);
   assert.match(page, /signOut\(\{ scope: "others" \}\)/);
   assert.match(page, /window\.history\.replaceState\(null, "", window\.location\.pathname\)/);
+  // The form names the account the link signed in to.
+  assert.match(page, /email = data\.user\?\.email;[\s\S]*email = data\.user\?\.email;/);
+  assert.match(page, /For the account <span[^>]*>\{accountEmail\}<\/span>/);
 });
 
 test("refused new passwords get a plain reason", () => {

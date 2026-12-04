@@ -62,9 +62,9 @@ export function afterAuthCallback(hadCode: boolean, signedIn: boolean): string {
 /**
  * Where an email confirmation link should bring someone back to: the auth
  * callback on the same site they signed up on (nexgigs.com, or a preview).
- * Without it, Supabase uses the project's default address. Only a plain host
- * name passes; anything else returns undefined, and Supabase also refuses
- * addresses missing from its Redirect URLs list.
+ * Without it, Supabase uses the project's default address. Only NexGigs' own
+ * hosts pass (OWN_HOST); anything else returns undefined, and Supabase also
+ * refuses addresses missing from its Redirect URLs list.
  */
 export function authCallbackUrl(host: string | null | undefined, proto: string | null | undefined): string | undefined {
   const origin = siteOrigin(host, proto);
@@ -86,9 +86,16 @@ export function passwordResetUrl(host: string | null | undefined, proto: string 
   return origin && `${origin}${RESET_PASSWORD_PATH}`;
 }
 
-/** `https://host` for a plain host name (http only for a local run), otherwise undefined. */
+/**
+ * NexGigs' own addresses: the live site, its previews on Vercel, and a local
+ * run. A link in an email is only ever built for one of these, so a forged
+ * Host header can't point a reset or confirmation link at another site.
+ */
+const OWN_HOST = /^((www\.)?nexgigs\.com|nexgigs(-[a-z0-9-]+)?\.vercel\.app|(localhost|127\.0\.0\.1)(:\d{1,5})?)$/i;
+
+/** `https://host` for one of NexGigs' own hosts (http only for a local run), otherwise undefined. */
 function siteOrigin(host: string | null | undefined, proto: string | null | undefined): string | undefined {
-  if (typeof host !== "string" || !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i.test(host)) return undefined;
+  if (typeof host !== "string" || !OWN_HOST.test(host)) return undefined;
   const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
   const scheme = local && proto === "http" ? "http" : "https";
   return `${scheme}://${host.toLowerCase()}`;
