@@ -73,6 +73,56 @@ export function normalizeInstagram(value: string): string {
     .replace(/[/?#].*$/, "");
 }
 
+/**
+ * Codes to put on /founders links in posts, bios and flyers, e.g.
+ * nexgigs.com/founders?src=instagram. Any other code that passes
+ * normalizeSignupSource is kept too (say ?src=flyer-barbershop).
+ */
+export const SIGNUP_SOURCES = ["instagram", "facebook", "tiktok", "youtube", "flyer", "email"] as const;
+
+/** Most characters kept from a ?src= code; the database allows the same. */
+export const SIGNUP_SOURCE_MAX = 32;
+
+/** Labels the admin tab uses itself; a link can't claim them. */
+const RESERVED_SIGNUP_SOURCES = new Set(["invite", "unknown"]);
+
+/**
+ * " Instagram " → "instagram", "Flyer Barbershop" → "flyer-barbershop".
+ * Anything else odd (other symbols, too long, not text, or a label the admin
+ * tab uses itself) gives null, so a mangled link never stops someone signing up.
+ */
+export function normalizeSignupSource(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const code = value.trim().toLowerCase().replace(/\s+/g, "-");
+  if (RESERVED_SIGNUP_SOURCES.has(code)) return null;
+  return /^[a-z0-9_-]+$/.test(code) && code.length <= SIGNUP_SOURCE_MAX ? code : null;
+}
+
+export interface SignupSourceCount {
+  /** The ?src= code, "invite", or "unknown". */
+  source: string;
+  total: number;
+  /** Of those, how many are in the launch area (they can become founders). */
+  inLaunchArea: number;
+}
+
+/** Sign-ups per source, most first; ties by name. For the admin Founders tab. */
+export function countSignupSources(
+  rows: readonly { source: string | null; inLaunchArea: boolean }[],
+): SignupSourceCount[] {
+  const counts = new Map<string, SignupSourceCount>();
+  for (const row of rows) {
+    const source = row.source ?? "unknown";
+    const entry = counts.get(source) ?? { source, total: 0, inLaunchArea: 0 };
+    counts.set(source, {
+      ...entry,
+      total: entry.total + 1,
+      inLaunchArea: entry.inLaunchArea + (row.inLaunchArea ? 1 : 0),
+    });
+  }
+  return Array.from(counts.values()).sort((a, b) => b.total - a.total || a.source.localeCompare(b.source));
+}
+
 const optional = <T extends z.ZodType<string | undefined>>(schema: T) =>
   z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), schema.optional());
 
@@ -92,6 +142,8 @@ export const founderSignupSchema = z.object({
   playEmail: optional(z.string().trim().toLowerCase().email("Enter the Google account email you use on Google Play").max(320)),
   consent: z.literal(true, { error: "Tick the box so we can email you about the launch" }),
   ref: optional(z.string().trim().toUpperCase()),
+  // Where they came from (?src=). Cleaned in the action; a bad one is dropped, not an error.
+  source: z.unknown().optional(),
 });
 
 export type FounderSignupInput = z.input<typeof founderSignupSchema>;

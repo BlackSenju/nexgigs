@@ -632,6 +632,7 @@ export type Database = {
           play_email: string | null
           referral_code: string
           referred_by: string | null
+          signup_source: string | null
           unsubscribed_at: string | null
           user_id: string | null
           zip_code: string
@@ -656,6 +657,7 @@ export type Database = {
           play_email?: string | null
           referral_code: string
           referred_by?: string | null
+          signup_source?: string | null
           unsubscribed_at?: string | null
           user_id?: string | null
           zip_code: string
@@ -680,6 +682,7 @@ export type Database = {
           play_email?: string | null
           referral_code?: string
           referred_by?: string | null
+          signup_source?: string | null
           unsubscribed_at?: string | null
           user_id?: string | null
           zip_code?: string

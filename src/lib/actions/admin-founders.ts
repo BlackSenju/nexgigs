@@ -26,6 +26,8 @@ export interface AdminFounder {
   playEmail: string | null;
   referralCode: string;
   referrals: number;
+  /** Where they came from: a ?src= code, "invite" for an invite link, or null if we can't tell. */
+  source: string | null;
   unsubscribed: boolean;
   playAddedAt: string | null;
   createdAt: string;
@@ -48,7 +50,7 @@ export async function getAdminFounders(): Promise<{ ok: true; founders: AdminFou
   const [{ data, error }, numbers] = await Promise.all([
     admin
       .from("nexgigs_founders")
-      .select("id, email, first_name, zip_code, in_launch_area, offers, business_name, instagram, device, play_email, referral_code, referred_by, unsubscribed_at, play_added_at, created_at, user_id, perk_plan")
+      .select("id, email, first_name, zip_code, in_launch_area, offers, business_name, instagram, device, play_email, referral_code, referred_by, signup_source, unsubscribed_at, play_added_at, created_at, user_id, perk_plan")
       .order("created_at", { ascending: true })
       .limit(LIST_LIMIT),
     admin.rpc("nexgigs_founder_numbers"),
@@ -79,6 +81,7 @@ export async function getAdminFounders(): Promise<{ ok: true; founders: AdminFou
       playEmail: row.play_email,
       referralCode: row.referral_code,
       referrals: referrals.get(row.id) ?? 0,
+      source: row.signup_source ?? (row.referred_by ? "invite" : null),
       unsubscribed: row.unsubscribed_at !== null,
       playAddedAt: row.play_added_at,
       createdAt: row.created_at,
