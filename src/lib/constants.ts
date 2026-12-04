@@ -61,11 +61,14 @@ export const PRICING_TIERS = {
     elite: { name: "Elite Gigger", price: 14.99, commission: 0 },
   },
   poster: {
-    free: { name: "Free", fee: 0.07 },
+    // 10% with a $3 minimum on free (src/lib/gig-payments.ts has the live rule).
+    free: { name: "Free", fee: 0.10 },
     premium: { name: "Premium", fee: 0.05 },
     enterprise: { name: "Enterprise", fee: 0.03 },
   },
 } as const;
+
+const MIN_POSTER_FEE_DOLLARS = 3;
 
 export function calculateFees(
   amount: number,
@@ -74,9 +77,10 @@ export function calculateFees(
 ) {
   const giggerCommission = PRICING_TIERS.gigger[giggerTier].commission;
   const posterServiceFee = PRICING_TIERS.poster[posterTier].fee;
-  const posterPays = amount * (1 + posterServiceFee);
+  const serviceFee = Math.max(amount * posterServiceFee, MIN_POSTER_FEE_DOLLARS);
+  const posterPays = amount + serviceFee;
   const giggerReceives = amount * (1 - giggerCommission);
-  const platformEarns = amount * posterServiceFee + amount * giggerCommission;
+  const platformEarns = serviceFee + amount * giggerCommission;
   return { posterPays, giggerReceives, platformEarns };
 }
 

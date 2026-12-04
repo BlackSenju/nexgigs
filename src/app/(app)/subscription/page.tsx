@@ -85,7 +85,7 @@ const BUSINESS_TIERS = [
       { text: "Company profile page", built: true },
       { text: "Unlimited job posting", built: true },
       { text: "Full messaging with giggers", built: true },
-      { text: "7% service fee on hires", built: true },
+      { text: "7% service fee on hires (save 30%)", built: true },
       { text: "AI-powered job descriptions", built: true },
       { text: "Business badge on listings", built: true },
       { text: "Applicant management dashboard", built: true },
@@ -100,7 +100,7 @@ const BUSINESS_TIERS = [
     popular: true,
     features: [
       { text: "Everything in Starter", built: true },
-      { text: "5% service fee (save 29%)", built: true },
+      { text: "5% service fee (save 50%)", built: true },
       { text: "Unlimited AI features", built: true },
       { text: "Talent pool (save giggers)", built: true },
       { text: "Analytics dashboard", built: true },
@@ -115,7 +115,7 @@ const BUSINESS_TIERS = [
     icon: Gem,
     features: [
       { text: "Everything in Growth", built: true },
-      { text: "3% service fee (save 57%)", built: true },
+      { text: "3% service fee (save 70%)", built: true },
       { text: "Dedicated account manager", built: false },
       { text: "Bulk hiring tools", built: true },
       { text: "Custom branding", built: false },

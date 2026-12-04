@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { SafetyActions } from "@/components/safety/safety-actions";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
-import { formatCents, formatRate, gigActionsFor, gigStatusCopy, type GigRole } from "@/lib/gig-payments";
+import { formatCents, formatRate, gigActionsFor, gigStatusCopy, serviceFeeLabel, type GigRole } from "@/lib/gig-payments";
 import { StatusRefresh } from "@/app/(app)/orders/[id]/status-refresh";
 import { GigActions } from "./gig-actions";
 import { GigReviewForm } from "./gig-review-form";
@@ -54,7 +54,8 @@ function moneyLines(hire: HireRow, role: GigRole): [string, string][] {
   const lines: [string, string][] = [["Gig price", formatCents(priceCents)]];
   if (role === "hirer" && hire.hirer_total_cents !== null) {
     if (hire.poster_fee_rate !== null) {
-      lines.push([`Service fee (${formatRate(Number(hire.poster_fee_rate))})`, formatCents(hire.hirer_total_cents - priceCents)]);
+      const feeCents = hire.hirer_total_cents - priceCents;
+      lines.push([serviceFeeLabel(priceCents, Number(hire.poster_fee_rate), feeCents), formatCents(feeCents)]);
     }
     lines.push(["You paid", formatCents(hire.hirer_total_cents)]);
   }
