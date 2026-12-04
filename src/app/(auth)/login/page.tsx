@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 import { login } from "@/lib/actions/auth";
-import { safeNextPath } from "@/lib/route-access";
+import { FORGOT_PASSWORD_PATH, safeNextPath } from "@/lib/route-access";
 import { challengeMFA, verifyMFA } from "@/lib/actions/mfa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -179,6 +179,9 @@ export default function LoginPage() {
           error={errors.password?.message}
           {...register("password")}
         />
+        <p className="-mt-2 text-right">
+          <Link href={FORGOT_PASSWORD_PATH} className={TEXT_LINK}>Forgot password?</Link>
+        </p>
 
         <Button type="submit" size="lg" className="w-full" loading={loading}>
           {loading ? "Signing in…" : "Sign in"}

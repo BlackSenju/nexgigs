@@ -62,3 +62,25 @@ export function signupFailureMessage(error: { code?: string; status?: number; me
   }
   return "We couldn't create your account right now. Please try again.";
 }
+
+/**
+ * What to tell someone whose new password was refused on the reset page.
+ * The reset link already signed them in, so naming the reason reveals nothing.
+ */
+export function passwordUpdateFailureMessage(error: { code?: string; status?: number; message?: string }): string {
+  const code = error.code ?? "";
+  const message = error.message ?? "";
+  if (code === "same_password" || /different from the old password/i.test(message)) {
+    return "That's your current password. Choose a new one.";
+  }
+  if (code === "weak_password" || /password should be/i.test(message)) {
+    return "Choose a stronger password: at least 8 characters, and not one that's easy to guess.";
+  }
+  if (code === "session_not_found" || code === "session_expired" || error.status === 401 || /auth session missing/i.test(message)) {
+    return "This reset link has expired. Ask for a new one below.";
+  }
+  if (error.status === 429 || /rate.?limit/i.test(code) || /rate.?limit/i.test(message)) {
+    return "Too many tries. Please wait a few minutes and try again.";
+  }
+  return "We couldn't change your password right now. Please try again.";
+}

@@ -67,10 +67,31 @@ export function afterAuthCallback(hadCode: boolean, signedIn: boolean): string {
  * addresses missing from its Redirect URLs list.
  */
 export function authCallbackUrl(host: string | null | undefined, proto: string | null | undefined): string | undefined {
+  const origin = siteOrigin(host, proto);
+  return origin && `${origin}/auth/callback`;
+}
+
+/** The page where someone asks for a password reset link. */
+export const FORGOT_PASSWORD_PATH = "/forgot-password";
+/** The page a reset link opens, where they choose a new password. */
+export const RESET_PASSWORD_PATH = "/reset-password";
+
+/**
+ * Where a password reset link should open: the reset page on the same site
+ * the reset was asked from. Same host rules as authCallbackUrl; Supabase
+ * also needs the address in its Redirect URLs list.
+ */
+export function passwordResetUrl(host: string | null | undefined, proto: string | null | undefined): string | undefined {
+  const origin = siteOrigin(host, proto);
+  return origin && `${origin}${RESET_PASSWORD_PATH}`;
+}
+
+/** `https://host` for a plain host name (http only for a local run), otherwise undefined. */
+function siteOrigin(host: string | null | undefined, proto: string | null | undefined): string | undefined {
   if (typeof host !== "string" || !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i.test(host)) return undefined;
   const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
   const scheme = local && proto === "http" ? "http" : "https";
-  return `${scheme}://${host.toLowerCase()}/auth/callback`;
+  return `${scheme}://${host.toLowerCase()}`;
 }
 
 /**

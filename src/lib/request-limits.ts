@@ -39,6 +39,10 @@ export const LIMITS = {
   loginPerEmail: { max: 30, windowSeconds: 15 * 60 },
   /** Sign-in attempts from one network address, across all emails. */
   loginPerIp: { max: 30, windowSeconds: 15 * 60 },
+  /** Password reset emails for one address. Low, so nobody can flood someone's inbox. */
+  passwordResetPerEmail: { max: 3, windowSeconds: 15 * 60 },
+  /** Password reset requests from one network address, across all emails. */
+  passwordResetPerIp: { max: 10, windowSeconds: 60 * 60 },
   /**
    * Founding 100 sign-ups from one network address. Higher than sign-in on
    * purpose: at a market or a meetup, many people share one Wi-Fi.
