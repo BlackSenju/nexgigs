@@ -1,37 +1,33 @@
 export interface PhotosSectionProps {
   photos: string[] | null;
+  /** Used in each photo's alt text. */
+  businessName?: string;
 }
 
-export function PhotosSection({ photos }: PhotosSectionProps) {
+export function PhotosSection({ photos, businessName }: PhotosSectionProps) {
   if (!photos || photos.length === 0) return null;
 
   return (
-    <section className="py-12" aria-label="Photo gallery">
-      <div className="px-6 sm:px-10">
-        <h2 className="text-2xl sm:text-3xl font-black text-white mb-2">
-          The proof
-        </h2>
-        <p className="text-zinc-400 text-sm mb-6">
-          Real work, real results.
-        </p>
+    <section aria-labelledby="store-photos-heading">
+      <h2 id="store-photos-heading" className="section-title">Photos</h2>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {photos.map((url, i) => (
-            <div
-              key={url}
-              className="aspect-square rounded-xl overflow-hidden ring-1 ring-zinc-800 bg-zinc-900"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={url}
-                alt={`Photo ${i + 1}`}
-                loading="lazy"
-                className="w-full h-full object-cover hover:scale-105 transition-transform"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        {photos.map((url, i) => (
+          <li
+            key={url}
+            className="aspect-square overflow-hidden rounded-card border border-line bg-surface-raised"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={url}
+              alt={businessName ? `Photo ${i + 1} from ${businessName}` : `Photo ${i + 1}`}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

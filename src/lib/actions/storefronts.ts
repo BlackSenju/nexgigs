@@ -8,6 +8,7 @@ import {
   validateSlug,
   suggestAvailableSlug,
 } from "@/lib/storefront-slug";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Storefront record shape (mirrors nexgigs_storefronts schema).
@@ -107,49 +108,76 @@ export async function getMyStorefront(): Promise<{
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (error) return { storefront: null, error: error.message };
+  if (error) return { storefront: null, error: safeError("storefronts.getMyStorefront", error, "We couldn't load that. Please try again.") };
   return { storefront: (data as Storefront | null) ?? null };
 }
 
 /**
- * Public read of a storefront by slug. RLS only returns rows where
- * status='published', so callers don't need to filter.
+ * Public read of a storefront by slug. Filters to `status = 'published'`
+ * explicitly: RLS also lets an owner read their own draft, and the public URL
+ * must look the same to the owner as to everyone else (owners preview drafts
+ * at /storefront-preview instead).
+ *
+ * When the slug isn't current but was used before, returns `redirectTo` with
+ * the store's current slug so old shared links keep working.
  */
 export async function getStorefrontBySlug(slug: string): Promise<{
   storefront: Storefront | null;
+  redirectTo?: string;
   error?: string;
 }> {
   const validation = validateSlug(slug);
-  if (validation) return { storefront: null, error: validation.message };
+  if (validation) return { storefront: null, error: safeError("storefronts.getStorefrontBySlug", validation, "We couldn't load that. Please try again.") };
 
   const supabase = createClient();
   const { data, error } = await supabase
     .from("nexgigs_storefronts")
     .select("*")
     .eq("slug", slug)
+    .eq("status", "published")
     .maybeSingle();
 
-  if (error) return { storefront: null, error: error.message };
-  return { storefront: (data as Storefront | null) ?? null };
+  if (error) return { storefront: null, error: safeError("storefronts.getStorefrontBySlug", error, "We couldn't load that. Please try again.") };
+  if (data) return { storefront: data as Storefront };
+
+  // Old URL? The database function only answers for published stores, so a
+  // renamed draft never reveals its new slug.
+  const { data: current, error: resolveError } = await supabase
+    .rpc("nexgigs_resolve_storefront_slug", { p_slug: slug });
+  if (resolveError) {
+    // Degrade to "not found" rather than failing the page.
+    console.error("Storefront slug lookup failed", resolveError.code);
+    return { storefront: null };
+  }
+  if (typeof current === "string" && current && current !== slug) {
+    return { storefront: null, redirectTo: current };
+  }
+  return { storefront: null };
 }
 
 export interface StorefrontPublicView {
   storefront: Storefront;
   businessName: string;
+  /** The owner closed their shop for now: no orders, listings hidden. */
+  shopClosed: boolean;
   packages: Array<{
     id: string;
     title: string;
     description: string | null;
+    image_url: string | null;
     price: number;
     listing_type: string | null;
     recurring_interval: string | null;
   }>;
 }
 
+/** How many active listings a storefront catalog shows. */
+const CATALOG_LIMIT = 48;
+
 /**
  * Bundles everything the public `/store/<slug>` page needs in one round-trip:
  * the storefront row, the owner's `business_name` (or fallback display name),
- * and their active shop listings to render in the Packages section.
+ * and their active shop listings for the catalog.
  *
  * All reads go through the user-scoped client and rely on existing RLS
  * (storefronts: published-public; profiles + shop_items: public read). No
@@ -157,27 +185,47 @@ export interface StorefrontPublicView {
  */
 export async function getStorefrontPublicView(slug: string): Promise<{
   view: StorefrontPublicView | null;
+  redirectTo?: string;
   error?: string;
 }> {
-  const { storefront, error } = await getStorefrontBySlug(slug);
+  const { storefront, redirectTo, error } = await getStorefrontBySlug(slug);
+  if (error) return { view: null, error };
+  if (redirectTo) return { view: null, redirectTo };
+  if (!storefront) return { view: null };
+  return { view: await buildStorefrontView(storefront) };
+}
+
+/**
+ * The owner's own storefront in any status, rendered exactly like the public
+ * page. Backs /storefront-preview so drafts never need to be
+ * reachable at the public URL.
+ */
+export async function getMyStorefrontPreview(): Promise<{
+  view: StorefrontPublicView | null;
+  error?: string;
+}> {
+  const { storefront, error } = await getMyStorefront();
   if (error) return { view: null, error };
   if (!storefront) return { view: null };
+  return { view: await buildStorefrontView(storefront) };
+}
 
+async function buildStorefrontView(storefront: Storefront): Promise<StorefrontPublicView> {
   const supabase = createClient();
 
   const [{ data: profile }, { data: items }] = await Promise.all([
     supabase
       .from("nexgigs_profiles")
-      .select("first_name, last_initial, business_name")
+      .select("first_name, last_initial, business_name, shop_closed_at")
       .eq("id", storefront.user_id)
       .maybeSingle(),
     supabase
       .from("nexgigs_shop_items")
-      .select("id, title, description, price, listing_type, recurring_interval")
+      .select("id, title, description, image_url, price, listing_type, recurring_interval")
       .eq("seller_id", storefront.user_id)
       .eq("is_active", true)
-      .order("price", { ascending: true })
-      .limit(12),
+      .order("created_at", { ascending: false })
+      .limit(CATALOG_LIMIT),
   ]);
 
   const businessName =
@@ -186,18 +234,18 @@ export async function getStorefrontPublicView(slug: string): Promise<{
     "Local Business";
 
   return {
-    view: {
-      storefront,
-      businessName,
-      packages: (items ?? []).map((row) => ({
-        id: String(row.id),
-        title: String(row.title),
-        description: row.description as string | null,
-        price: Number(row.price),
-        listing_type: row.listing_type as string | null,
-        recurring_interval: row.recurring_interval as string | null,
-      })),
-    },
+    storefront,
+    businessName,
+    shopClosed: Boolean(profile?.shop_closed_at),
+    packages: (items ?? []).map((row) => ({
+      id: String(row.id),
+      title: String(row.title),
+      description: row.description as string | null,
+      image_url: row.image_url as string | null,
+      price: Number(row.price),
+      listing_type: row.listing_type as string | null,
+      recurring_interval: row.recurring_interval as string | null,
+    })),
   };
 }
 
@@ -210,7 +258,7 @@ export async function checkSlugAvailable(slug: string): Promise<{
   reason?: string;
 }> {
   const validation = validateSlug(slug);
-  if (validation) return { available: false, reason: validation.message };
+  if (validation) return { available: false, reason: safeError("storefronts.checkSlugAvailable", validation, "We couldn't check that address right now. Please try again.") };
 
   // Use admin client for the existence check — the user might not yet have a
   // storefront, and RLS would otherwise hide other users' draft rows from us.
@@ -222,8 +270,23 @@ export async function checkSlugAvailable(slug: string): Promise<{
     .eq("slug", slug)
     .maybeSingle();
 
-  if (error) return { available: false, reason: error.message };
+  if (error) return { available: false, reason: safeError("storefronts.checkSlugAvailable", error, "We couldn't check that address right now. Please try again.") };
   if (data) return { available: false, reason: "That URL is already taken" };
+
+  // A store's previous URLs redirect to it, so they stay reserved for that
+  // store, which may switch back to one of them.
+  const { data: previous, error: historyError } = await admin
+    .from("nexgigs_storefront_slug_history")
+    .select("storefront_id")
+    .eq("old_slug", slug)
+    .maybeSingle();
+  if (historyError) return { available: false, reason: safeError("storefronts.checkSlugAvailable", historyError, "We couldn't check that address right now. Please try again.") };
+  if (previous) {
+    const { storefront: mine } = await getMyStorefront();
+    if (mine?.id !== previous.storefront_id) {
+      return { available: false, reason: "That URL is already taken" };
+    }
+  }
   return { available: true };
 }
 
@@ -267,7 +330,7 @@ export async function createStorefrontDraft(input: {
     .select("*")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("storefronts.createStorefrontDraft", error, "We couldn't save that. Please try again.") };
 
   await logAuditEvent(user.id, "storefront.draft_created", "storefront", data.id, {
     slug,
@@ -305,7 +368,7 @@ export async function updateStorefront(input: {
 
   if (input.slug !== undefined) {
     const validation = validateSlug(input.slug);
-    if (validation) return { error: validation.message };
+    if (validation) return { error: safeError("storefronts.updateStorefront", validation, "We couldn't save that. Please try again.") };
     const avail = await checkSlugAvailable(input.slug);
     // Allow keeping the same slug we already own — re-fetch our row to compare.
     if (!avail.available) {
@@ -423,51 +486,34 @@ export async function updateStorefront(input: {
     .select("*")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("storefronts.updateStorefront", error, "We couldn't save that. Please try again.") };
   return { storefront: data as Storefront };
 }
 
 /**
  * Publish — flip status to 'published' and set published_at.
  *
- * Tier gate: free users can save drafts but cannot publish. Paid tiers
- * (any of pro/elite/premium/business_starter/business_growth/enterprise)
- * can publish. The tier check matches the existing pattern used by
- * createShopListing in src/lib/actions/shop.ts.
+ * Basic storefronts are free to publish (NexGigs 2.0): any seller can go
+ * live once the page has the minimum content. Paid plans gate extra tools,
+ * never the ability to have a public store. Suspension is also enforced by a
+ * database trigger, so an owner can't bypass it with a direct API call.
  */
 export async function publishStorefront(): Promise<{
   storefront?: Storefront;
   error?: string;
-  upgradeRequired?: boolean;
 }> {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
-  // Existing tier-check pattern from shop.ts
-  const { data: sub } = await supabase
-    .from("nexgigs_subscriptions")
-    .select("tier")
-    .eq("user_id", user.id)
-    .eq("status", "active")
-    .limit(1)
-    .maybeSingle();
-  const tier = sub?.tier ?? "free";
-  const PAID_TIERS = [
-    "pro", "elite", "premium",
-    "business_starter", "business_growth", "enterprise",
-  ];
-  if (!PAID_TIERS.includes(tier)) {
-    return {
-      error: "Publishing your storefront requires a paid plan. Free drafts work — upgrade to go live.",
-      upgradeRequired: true,
-    };
-  }
-
   const me = await getMyStorefront();
   if (!me.storefront) return { error: "No storefront to publish" };
-  if (!me.storefront.tagline || !me.storefront.about_html) {
-    return { error: "Add a tagline and about section before publishing" };
+  if (me.storefront.status === "suspended") {
+    return { error: SUSPENDED_MESSAGE };
+  }
+  const missing = missingPublishRequirements(me.storefront);
+  if (missing.length > 0) {
+    return { error: `Add ${missing.join(" and ")} before publishing` };
   }
 
   const { data, error } = await supabase
@@ -480,7 +526,7 @@ export async function publishStorefront(): Promise<{
     .select("*")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("storefronts.publishStorefront", error, "We couldn't save that. Please try again.") };
 
   await Promise.all([
     notifyDiscord("storefront_published", {
@@ -507,6 +553,11 @@ export async function unpublishStorefront(): Promise<{
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
+  const me = await getMyStorefront();
+  if (me.storefront?.status === "suspended") {
+    return { error: SUSPENDED_MESSAGE };
+  }
+
   const { data, error } = await supabase
     .from("nexgigs_storefronts")
     .update({ status: "draft" })
@@ -514,7 +565,7 @@ export async function unpublishStorefront(): Promise<{
     .select("*")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("storefronts.unpublishStorefront", error, "We couldn't save that. Please try again.") };
 
   await logAuditEvent(user.id, "storefront.unpublished", "storefront", data.id).catch(
     () => null,
@@ -523,6 +574,20 @@ export async function unpublishStorefront(): Promise<{
 }
 
 // ---------- helpers ----------
+
+const SUSPENDED_MESSAGE =
+  "This storefront is under review. Contact support to restore it.";
+
+/**
+ * What a storefront needs before it can go public, as readable phrases so the
+ * editor can say exactly what's missing.
+ */
+function missingPublishRequirements(storefront: Storefront): string[] {
+  const missing: string[] = [];
+  if (!storefront.tagline?.trim()) missing.push("a tagline");
+  if (!storefront.about_html?.trim()) missing.push("an about section");
+  return missing;
+}
 
 function stripScripts(html: string): string {
   // Lightweight defense — strip <script> tags and on-* attributes. The

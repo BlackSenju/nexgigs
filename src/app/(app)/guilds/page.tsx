@@ -11,11 +11,11 @@ export default function GuildsPage() {
       <BackButton fallbackHref="/dashboard" />
 
       <div className="flex flex-col items-center text-center py-16">
-        <div className="w-16 h-16 rounded-2xl bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center mb-6">
-          <Users className="w-8 h-8 text-brand-orange" />
+        <div className="w-16 h-16 rounded-card bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center mb-6">
+          <Users className="w-8 h-8 text-accent-ink" />
         </div>
 
-        <h1 className="text-2xl font-black text-white mb-2">
+        <h1 className="text-2xl font-bold text-foreground mb-2">
           Guilds — Coming Soon
         </h1>
 

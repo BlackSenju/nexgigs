@@ -10,11 +10,18 @@ import { Input } from "@/components/ui/input";
 import { StateSelect } from "@/components/ui/state-select";
 import { CityInput } from "@/components/ui/city-input";
 import { GoogleButton } from "@/components/ui/google-button";
+import { Notice } from "@/components/ui/notice";
 import Link from "next/link";
+
+const TEXT_LINK =
+  "rounded font-semibold text-foreground underline underline-offset-4 transition-colors hover:text-fg-muted";
+const LEGAL_LINK = "rounded text-foreground underline underline-offset-2 hover:text-fg-muted";
 
 export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Set when the account exists but the email still needs confirming.
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const {
     register,
@@ -33,129 +40,129 @@ export default function SignupPage() {
     setError(null);
     // All new members get both gigger + poster access
     const result = await signup({ ...data, accountType: "gigger" });
+    if (result && "checkEmail" in result) {
+      setSentTo(data.email);
+      setLoading(false);
+      return;
+    }
     if (result?.error) {
       setError(result.error);
       setLoading(false);
     }
   }
 
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <Link href="/" className="text-2xl font-black text-brand-orange">
-            NexGigs
-          </Link>
-          <h1 className="mt-4 text-2xl font-black text-white">Join NexGigs</h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            Earn money, hire local help, sell and shop — all in one place
-          </p>
-        </div>
-
-        {error && (
-          <div className="p-3 rounded-lg bg-brand-red/10 border border-brand-red/30 text-brand-red text-sm">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              id="firstName"
-              label="First Name"
-              placeholder="First name"
-              error={errors.firstName?.message}
-              {...register("firstName")}
-            />
-            <Input
-              id="lastInitial"
-              label="Last Initial"
-              placeholder="C"
-              maxLength={1}
-              error={errors.lastInitial?.message}
-              {...register("lastInitial")}
-            />
-          </div>
-
-          <Input
-            id="email"
-            label="Email"
-            type="email"
-            placeholder="you@email.com"
-            error={errors.email?.message}
-            {...register("email")}
-          />
-
-          <Input
-            id="password"
-            label="Password"
-            type="password"
-            placeholder="8+ characters, 1 uppercase, 1 number"
-            error={errors.password?.message}
-            {...register("password")}
-          />
-
-          <CityInput
-            id="city"
-            label="City"
-            value={watch("city") ?? ""}
-            onChange={(val) => setValue("city", val, { shouldValidate: true })}
-            onSelect={(result) => {
-              if (result.state) setValue("state", result.state, { shouldValidate: true });
-              if (result.zipCode) setValue("zipCode", result.zipCode, { shouldValidate: true });
-            }}
-            state={watch("state")}
-            error={errors.city?.message}
-            placeholder="Start typing your city..."
-          />
-
-          <div className="grid grid-cols-2 gap-3">
-            <StateSelect
-              id="state"
-              label="State"
-              value={watch("state") ?? ""}
-              onChange={(val) => setValue("state", val, { shouldValidate: true })}
-              error={errors.state?.message}
-            />
-            <Input
-              id="zipCode"
-              label="Zip Code"
-              placeholder="53202"
-              maxLength={5}
-              error={errors.zipCode?.message}
-              {...register("zipCode")}
-            />
-          </div>
-
-          <p className="text-[11px] text-zinc-500 leading-relaxed">
-            By creating an account, you agree to NexGigs&apos; Terms of Service and Privacy Policy.
-            You acknowledge that NexGigs is a marketplace and does not employ or endorse any user.
-            Representing a business? You can set up your company profile after signing up.
-          </p>
-
-          <Button type="submit" size="lg" className="w-full" disabled={loading}>
-            {loading ? "Creating Account..." : "Create Account"}
-          </Button>
-
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-zinc-800" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-background px-2 text-zinc-500">or</span>
-            </div>
-          </div>
-
-          <GoogleButton accountType="gigger" label="Sign up with Google" />
-        </form>
-
-        <p className="text-center text-sm text-zinc-500">
-          Already have an account?{" "}
-          <Link href="/login" className="text-brand-orange hover:underline">
-            Log in
-          </Link>
+  if (sentTo) {
+    return (
+      <div className="space-y-6">
+        <h1 className="auth-title">Check your email</h1>
+        <Notice tone="success" title="One more step">
+          We sent a link to {sentTo}. Open it to confirm your email and finish signing up.
+        </Notice>
+        <p className="text-sm leading-6 text-fg-muted">
+          Nothing there? Check your spam folder. Already confirmed?{" "}
+          <Link href="/login" className={TEXT_LINK}>Sign in</Link>
         </p>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="auth-title">Create an account</h1>
+        <p className="mt-2 text-sm leading-6 text-fg-muted">
+          Already have an account?{" "}
+          <Link href="/login" className={TEXT_LINK}>Sign in</Link>
+        </p>
+      </div>
+
+      {error && <Notice tone="danger">{error}</Notice>}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <Input
+            id="firstName"
+            label="First name"
+            autoComplete="given-name"
+            error={errors.firstName?.message}
+            {...register("firstName")}
+          />
+          <Input
+            id="lastInitial"
+            label="Last initial"
+            maxLength={1}
+            error={errors.lastInitial?.message}
+            {...register("lastInitial")}
+          />
+        </div>
+
+        <Input
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register("email")}
+        />
+
+        <Input
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          hint="Use at least 8 characters, including an uppercase letter and a number."
+          error={errors.password?.message}
+          {...register("password")}
+        />
+
+        <CityInput
+          id="city"
+          label="City"
+          value={watch("city") ?? ""}
+          onChange={(val) => setValue("city", val, { shouldValidate: true })}
+          onSelect={(result) => {
+            if (result.state) setValue("state", result.state, { shouldValidate: true });
+            if (result.zipCode) setValue("zipCode", result.zipCode, { shouldValidate: true });
+          }}
+          state={watch("state")}
+          error={errors.city?.message}
+          placeholder="Start typing your city..."
+        />
+
+        <div className="grid grid-cols-2 gap-4">
+          <StateSelect
+            id="state"
+            label="State"
+            value={watch("state") ?? ""}
+            onChange={(val) => setValue("state", val, { shouldValidate: true })}
+            error={errors.state?.message}
+          />
+          <Input
+            id="zipCode"
+            label="ZIP code"
+            inputMode="numeric"
+            autoComplete="postal-code"
+            maxLength={5}
+            error={errors.zipCode?.message}
+            {...register("zipCode")}
+          />
+        </div>
+
+        <Button type="submit" size="lg" className="w-full" loading={loading}>
+          {loading ? "Creating account…" : "Create account"}
+        </Button>
+      </form>
+
+      <div className="auth-divider">or</div>
+      <GoogleButton accountType="gigger" />
+
+      <p className="text-xs leading-5 text-fg-muted">
+        By creating an account, you agree to the{" "}
+        <Link href="/terms" className={LEGAL_LINK}>Terms of Service</Link>
+        {" "}and{" "}
+        <Link href="/privacy" className={LEGAL_LINK}>Privacy Policy</Link>.
+        NexGigs is a marketplace and does not employ or endorse its users.
+      </p>
     </div>
   );
 }

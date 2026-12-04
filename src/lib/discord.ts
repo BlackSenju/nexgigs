@@ -1,3 +1,5 @@
+import { adminAlertsMuted } from "@/lib/admin-alerts";
+
 type DiscordEmbedColor = number;
 
 const COLORS = {
@@ -251,6 +253,10 @@ export async function notifyDiscord(
   data: Record<string, string | number | boolean>
 ): Promise<void> {
   const channel = EVENT_CHANNEL_MAP[event] || "security";
+  if (adminAlertsMuted()) {
+    console.info(`[discord] ADMIN_ALERTS=off, not posting "${event}" to #${channel}`);
+    return;
+  }
   const webhookUrl = getWebhookUrl(channel);
   if (!webhookUrl) {
     throw new Error(

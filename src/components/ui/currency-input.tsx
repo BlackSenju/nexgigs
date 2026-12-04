@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 import { DollarSign } from "lucide-react";
 
@@ -23,8 +23,10 @@ export function CurrencyInput({
   placeholder = "0.00",
   min = 10,
   max = 10000,
-  id,
+  id: givenId,
 }: CurrencyInputProps) {
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
   const [focused, setFocused] = useState(false);
 
   function handleChange(raw: string) {
@@ -39,17 +41,22 @@ export function CurrencyInput({
   const numValue = Number(value);
   const belowMin = value && numValue < min && numValue > 0;
   const aboveMax = value && numValue > max;
+  const invalid = Boolean(error || belowMin || aboveMax);
+  const messageId = invalid ? `${id}-error` : undefined;
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium text-zinc-300">
+        <label htmlFor={id} className="field-label">
           {label}
         </label>
       )}
       <div className="relative">
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center">
-          <DollarSign className={cn("w-4 h-4", focused ? "text-brand-orange" : "text-zinc-500")} />
+        <div className="pointer-events-none absolute left-3 top-1/2 flex -translate-y-1/2 items-center">
+          <DollarSign
+            aria-hidden="true"
+            className={cn("h-4 w-4", focused ? "text-foreground" : "text-fg-subtle")}
+          />
         </div>
         <input
           id={id}
@@ -60,25 +67,17 @@ export function CurrencyInput({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder={placeholder}
-          className={cn(
-            "w-full pl-9 pr-4 rounded-lg border bg-card py-2.5 text-lg font-bold text-white placeholder:text-zinc-600 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-orange/50",
-            error || belowMin || aboveMax
-              ? "border-brand-red"
-              : "border-zinc-700 focus:border-brand-orange"
-          )}
+          aria-invalid={invalid || undefined}
+          aria-describedby={messageId}
+          className={cn("field pl-9 tabular-nums", invalid && "border-danger")}
         />
       </div>
-      {belowMin && (
-        <p className="text-xs text-brand-red">Minimum bid is ${min}</p>
-      )}
-      {aboveMax && (
-        <p className="text-xs text-brand-red">Maximum bid is ${max.toLocaleString()}</p>
-      )}
-      {error && <p className="text-xs text-brand-red">{error}</p>}
-      {!error && !belowMin && !aboveMax && value && (
-        <p className="text-xs text-zinc-500">
-          You will receive ~${(numValue * 0.97).toFixed(2)} after 3% platform fee
-        </p>
+      {invalid && (
+        <div id={messageId} className="space-y-1 text-sm text-danger">
+          {belowMin && <p>The minimum is ${min}</p>}
+          {aboveMax && <p>The maximum is ${max.toLocaleString()}</p>}
+          {error && <p>{error}</p>}
+        </div>
       )}
     </div>
   );

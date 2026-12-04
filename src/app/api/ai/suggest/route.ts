@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { buildProfile, improveJobDescription, professionalRewrite, suggestPricing, suggestReply } from "@/lib/ai";
 import { moderateContent } from "@/lib/moderation";
 import { checkAIUsage, recordAIUsage } from "@/lib/actions/ai-usage";
+import { apiError } from "@/lib/api-response";
 
 /**
  * POST /api/ai/suggest
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    return apiError("not_authenticated", "Not authenticated");
   }
 
   const body = await request.json();
@@ -104,7 +105,7 @@ export async function POST(request: NextRequest) {
           warnings: modResult.warnings,
         });
       } catch {
-        return NextResponse.json({ error: "AI rewrite unavailable. Try again later." }, { status: 500 });
+        return apiError("server_error", "AI rewrite unavailable. Try again later.");
       }
     }
 
@@ -157,7 +158,7 @@ export async function POST(request: NextRequest) {
         await recordAIUsage("tips");
         return NextResponse.json(result);
       } catch {
-        return NextResponse.json({ error: "Pricing AI unavailable. Try again later." }, { status: 500 });
+        return apiError("server_error", "Pricing AI unavailable. Try again later.");
       }
     }
 
@@ -174,7 +175,7 @@ export async function POST(request: NextRequest) {
         await recordAIUsage("tips");
         return NextResponse.json(result);
       } catch {
-        return NextResponse.json({ error: "Profile builder unavailable" }, { status: 500 });
+        return apiError("server_error", "Profile builder unavailable");
       }
     }
 
@@ -187,8 +188,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({ error: "Invalid type" }, { status: 400 });
+    return apiError("invalid_request", "Invalid type");
   } catch {
-    return NextResponse.json({ error: "AI service unavailable" }, { status: 500 });
+    return apiError("server_error", "AI service unavailable");
   }
 }

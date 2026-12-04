@@ -6,10 +6,13 @@ import { aiModerateContent } from "@/lib/ai";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
 import { geocodeAddress } from "@/lib/geocode";
-import { sendNotification } from "@/lib/actions/notifications";
+import { sendNotification } from "@/lib/notifications";
 import { sendEmail, newApplicationEmail, jobPostedEmail } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sanitizeOrSearch, sanitizeIlike, clampLimit } from "@/lib/postgrest";
+import { safeError } from "@/lib/safe-error";
+import { GIG_PUBLIC_COLUMNS } from "@/lib/gig-feed";
+import { LIVE_HIRE_STATUSES } from "@/lib/gig-payments";
 
 export async function getJobs(filters?: {
   category?: string;
@@ -22,7 +25,7 @@ export async function getJobs(filters?: {
   let query = supabase
     .from("nexgigs_jobs")
     .select(`
-      *,
+      ${GIG_PUBLIC_COLUMNS},
       poster:nexgigs_profiles!poster_id(
         first_name,
         last_initial,
@@ -53,17 +56,17 @@ export async function getJobs(filters?: {
   query = query.limit(clampLimit(filters?.limit));
 
   const { data, error } = await query;
-  if (error) return { jobs: [], error: error.message };
+  if (error) return { jobs: [], error: safeError("jobs.getJobs", error, "We couldn't load that. Please try again.") };
   return { jobs: data ?? [] };
 }
 
 export async function getJobById(jobId: string) {
   const supabase = createClient();
 
-  const { data: job, error } = await supabase
+  const { data: row, error } = await supabase
     .from("nexgigs_jobs")
     .select(`
-      *,
+      ${GIG_PUBLIC_COLUMNS},
       poster:nexgigs_profiles!poster_id(
         id,
         first_name,
@@ -80,10 +83,15 @@ export async function getJobById(jobId: string) {
     .eq("id", jobId)
     .single();
 
-  if (error) return { job: null, error: error.message };
+  if (error) return { job: null, error: safeError("jobs.getJobById", error, "We couldn't load that. Please try again.") };
+  // The column list is built at run time, so the row type is stated here.
+  const job = row as unknown as Record<string, unknown> & { poster_id: string | null };
 
   // View tracking is now handled by trackJobView() in analytics.ts
   // Called from the client-side job detail page component
+
+  // A gig whose poster's account is gone has no rating or level to show.
+  if (!job.poster_id) return { job: { ...job, poster_rating: null, poster_xp: null } };
 
   // Get poster rating
   const { data: posterRating } = await supabase
@@ -201,10 +209,11 @@ export async function createJob(input: {
       is_team_job: (input.teamSizeNeeded ?? 1) > 1,
       start_date: input.startDate,
     })
-    .select()
+    // Only the id: the row's location columns can't be read back by a session.
+    .select("id")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("jobs.createJob", error, "We couldn't save that. Please try again.") };
 
   const displayPrice =
     input.price ?? input.priceMin ?? input.hourlyRate ?? "open";
@@ -247,10 +256,13 @@ export async function createJob(input: {
       const { data: matchingGiggers } = await supabase
         .from("nexgigs_skills")
         .select("user_id")
-        .eq("skill_category", input.category);
+        // The column is `category` (it was queried as `skill_category`, which doesn't exist).
+        .eq("category", input.category);
 
       if (matchingGiggers && matchingGiggers.length > 0) {
-        const userIds = Array.from(new Set(matchingGiggers.map((s) => s.user_id)));
+        const userIds = Array.from(new Set(
+          matchingGiggers.map((s) => s.user_id).filter((id): id is string => Boolean(id)),
+        ));
         const { data: proUsers } = await supabase
           .from("nexgigs_subscriptions")
           .select("user_id")
@@ -260,11 +272,11 @@ export async function createJob(input: {
 
         const toNotify = (proUsers ?? []).slice(0, 20);
         for (const proUser of toNotify) {
-          if (proUser.user_id !== user.id) {
+          if (proUser.user_id && proUser.user_id !== user.id) {
             sendNotification({
               userId: proUser.user_id,
-              type: "application",
-              title: "New job matches your skills!",
+              type: "job_match",
+              title: "A new gig was posted",
               body: `"${input.title}" in ${input.category} was just posted in ${input.city}`,
               link: `/jobs/${job.id}`,
             }).catch(() => {});
@@ -312,7 +324,7 @@ export async function applyToJob(
 
   if (error) {
     if (error.code === "23505") return { error: "You already applied to this job" };
-    return { error: error.message };
+    return { error: safeError("jobs.applyToJob", error, "We couldn't save that. Please try again.") };
   }
 
   // Increment application count (atomic, no race condition)
@@ -444,7 +456,7 @@ export async function getMyGigs() {
     .from("nexgigs_hired_jobs")
     .select(`
       *,
-      job:nexgigs_jobs(*),
+      job:nexgigs_jobs(${GIG_PUBLIC_COLUMNS}),
       poster:nexgigs_profiles!poster_id(first_name, last_initial)
     `)
     .eq("gigger_id", user.id)
@@ -455,7 +467,7 @@ export async function getMyGigs() {
     .from("nexgigs_applications")
     .select(`
       *,
-      job:nexgigs_jobs(*)
+      job:nexgigs_jobs(${GIG_PUBLIC_COLUMNS})
     `)
     .eq("gigger_id", user.id)
     .eq("status", "pending");
@@ -465,7 +477,7 @@ export async function getMyGigs() {
     .from("nexgigs_hired_jobs")
     .select(`
       *,
-      job:nexgigs_jobs(*),
+      job:nexgigs_jobs(${GIG_PUBLIC_COLUMNS}),
       poster:nexgigs_profiles!poster_id(first_name, last_initial)
     `)
     .eq("gigger_id", user.id)
@@ -474,7 +486,7 @@ export async function getMyGigs() {
   // Jobs I posted (exclude soft-deleted)
   const { data: posted } = await supabase
     .from("nexgigs_jobs")
-    .select("*, applications:nexgigs_applications(count)")
+    .select(`${GIG_PUBLIC_COLUMNS}, applications:nexgigs_applications(count)`)
     .eq("poster_id", user.id)
     .neq("status", "cancelled")
     .order("created_at", { ascending: false });
@@ -517,18 +529,19 @@ export async function deleteJob(jobId: string) {
     return { error: "Job is already deleted" };
   }
 
-  // Refuse if there's an active hire on this job
+  // Refuse while a hire is under way: paying, in progress, done or on hold.
   const { data: activeHire } = await supabase
     .from("nexgigs_hired_jobs")
     .select("id")
     .eq("job_id", jobId)
-    .eq("status", "active")
+    .in("status", [...LIVE_HIRE_STATUSES])
+    .limit(1)
     .maybeSingle();
 
   if (activeHire) {
     return {
       error:
-        "You can't delete a job someone has already been hired for. Use the dispute flow to cancel a hired gig.",
+        "You can't delete a gig someone is hired for. Cancel the hire from its page first, or report a problem if the job was marked done.",
     };
   }
 
@@ -538,7 +551,7 @@ export async function deleteJob(jobId: string) {
     .update({ status: "cancelled" })
     .eq("id", jobId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("jobs.deleteJob", error, "We couldn't complete that. Please try again.") };
 
   // Reject any still-pending applications so giggers see the job is gone
   await supabase

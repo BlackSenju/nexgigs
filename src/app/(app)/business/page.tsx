@@ -56,7 +56,7 @@ const PRICING_TIERS = [
       "Unlimited job posting",
       "AI-powered job descriptions",
       "Full gigger messaging",
-      "7% service fee",
+      "7% service fee (save 30%)",
     ],
   },
   {
@@ -66,7 +66,7 @@ const PRICING_TIERS = [
     popular: true,
     features: [
       "Everything in Starter",
-      "5% service fee (save 29%)",
+      "5% service fee (save 50%)",
       "Unlimited AI features",
       "Talent pool (coming soon)",
       "Analytics dashboard (coming soon)",
@@ -78,7 +78,7 @@ const PRICING_TIERS = [
     tier: "enterprise",
     features: [
       "Everything in Growth",
-      "3% service fee (save 57%)",
+      "3% service fee (save 70%)",
       "Dedicated support (coming soon)",
       "ATS integration (coming soon)",
       "Custom branding (coming soon)",
@@ -89,15 +89,15 @@ const PRICING_TIERS = [
 
 export default function BusinessPage() {
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 pb-24">
+    <div className="mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-8 sm:pt-10">
       <BackButton fallbackHref="/dashboard" />
 
       {/* Hero Section */}
       <div className="text-center mb-8">
-        <div className="w-14 h-14 rounded-2xl bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center mx-auto mb-4">
-          <Building2 className="w-7 h-7 text-brand-orange" />
+        <div className="w-14 h-14 rounded-card bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center mx-auto mb-4">
+          <Building2 className="w-7 h-7 text-accent-ink" />
         </div>
-        <h1 className="text-2xl font-black text-white mb-2">
+        <h1 className="page-title mb-2">
           Hire Local Talent for Your Business
         </h1>
         <p className="text-sm text-zinc-400 max-w-md mx-auto">
@@ -118,41 +118,43 @@ export default function BusinessPage() {
         </div>
       </div>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-3 gap-3 mb-8">
+      {/* Business tools */}
+      <nav aria-label="Business tools" className="mb-8 grid gap-3 sm:grid-cols-2">
         {[
-          { label: "Active Giggers", value: "10K+" },
-          { label: "Avg. Hire Time", value: "< 24h" },
-          { label: "Satisfaction", value: "4.9/5" },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="p-3 rounded-xl bg-card border border-zinc-800 text-center"
-          >
-            <p className="text-lg font-black text-brand-orange">{stat.value}</p>
-            <p className="text-[11px] text-zinc-500">{stat.label}</p>
-          </div>
+          { href: "/business/talent-pool", icon: Users, label: "Talent pool", desc: "People you've saved to hire again" },
+          { href: "/business/bulk-hiring", icon: ClipboardList, label: "Bulk hiring", desc: "Fill several spots on one gig" },
+          { href: "/business/analytics", icon: BarChart3, label: "Analytics", desc: "How your posted gigs are doing" },
+          { href: "/business/invoices", icon: FileText, label: "Invoices", desc: "Records of what you've paid" },
+        ].map(({ href, icon: Icon, label, desc }) => (
+          <Link key={href} href={href} className="flex items-center gap-3 rounded-card border border-line bg-card p-4 shadow-card transition-colors hover:border-line-strong">
+            <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-fg-muted" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-foreground">{label}</span>
+              <span className="block text-xs text-fg-muted">{desc}</span>
+            </span>
+            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-subtle" />
+          </Link>
         ))}
-      </div>
+      </nav>
 
       {/* How It Works */}
       <div className="mb-8">
-        <h2 className="text-lg font-bold text-white mb-4">How It Works</h2>
+        <h2 className="text-lg font-bold text-foreground mb-4">How It Works</h2>
         <div className="space-y-3">
           {HOW_IT_WORKS.map((item) => (
             <div
               key={item.step}
-              className="flex items-start gap-3 p-4 rounded-xl bg-card border border-zinc-800"
+              className="flex items-start gap-3 p-4 rounded-xl bg-card border border-line"
             >
               <div className="w-9 h-9 rounded-lg bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center flex-shrink-0">
-                <item.icon className="w-4.5 h-4.5 text-brand-orange" />
+                <item.icon className="w-4.5 h-4.5 text-accent-ink" />
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-0.5">
-                  <span className="text-[10px] font-bold text-brand-orange bg-brand-orange/10 px-1.5 py-0.5 rounded">
+                  <span className="text-xs font-bold text-fg-muted bg-surface-raised px-1.5 py-0.5 rounded">
                     Step {item.step}
                   </span>
-                  <h3 className="text-sm font-bold text-white">{item.title}</h3>
+                  <h3 className="text-sm font-bold text-foreground">{item.title}</h3>
                 </div>
                 <p className="text-xs text-zinc-400">{item.description}</p>
               </div>
@@ -163,7 +165,7 @@ export default function BusinessPage() {
 
       {/* Features Grid */}
       <div className="mb-8">
-        <h2 className="text-lg font-bold text-white mb-4">Built for Businesses</h2>
+        <h2 className="text-lg font-bold text-foreground mb-4">Built for Businesses</h2>
         <div className="grid grid-cols-2 gap-3">
           {[
             { icon: Users, label: "Team Hiring", desc: "Add team members to help manage" },
@@ -175,11 +177,11 @@ export default function BusinessPage() {
           ].map((f) => (
             <div
               key={f.label}
-              className="p-3 rounded-xl bg-card border border-zinc-800"
+              className="p-3 rounded-xl bg-card border border-line"
             >
-              <f.icon className="w-5 h-5 text-brand-orange mb-1.5" />
-              <p className="text-sm font-semibold text-white">{f.label}</p>
-              <p className="text-[11px] text-zinc-500">{f.desc}</p>
+              <f.icon className="w-5 h-5 text-accent-ink mb-1.5" />
+              <p className="text-sm font-semibold text-foreground">{f.label}</p>
+              <p className="text-xs text-zinc-500">{f.desc}</p>
             </div>
           ))}
         </div>
@@ -187,7 +189,7 @@ export default function BusinessPage() {
 
       {/* Pricing Comparison */}
       <div className="mb-8">
-        <h2 className="text-lg font-bold text-white mb-4">Business Plans</h2>
+        <h2 className="text-lg font-bold text-foreground mb-4">Business Plans</h2>
         <div className="space-y-3">
           {PRICING_TIERS.map((tier) => (
             <div
@@ -196,18 +198,18 @@ export default function BusinessPage() {
                 "p-4 rounded-xl border",
                 tier.popular
                   ? "border-brand-orange bg-brand-orange/5"
-                  : "border-zinc-800 bg-card"
+                  : "border-line bg-card"
               )}
             >
               {tier.popular && (
-                <span className="text-xs font-medium text-brand-orange mb-2 block">
+                <span className="text-xs font-medium text-accent-ink mb-2 block">
                   Most Popular
                 </span>
               )}
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-bold text-white">{tier.name}</h3>
+                <h3 className="text-lg font-bold text-foreground">{tier.name}</h3>
                 <div>
-                  <span className="text-2xl font-black text-white">
+                  <span className="text-2xl font-bold text-foreground">
                     ${tier.price}
                   </span>
                   <span className="text-xs text-zinc-500">/mo</span>
@@ -219,7 +221,7 @@ export default function BusinessPage() {
                     key={f}
                     className="flex items-center gap-2 text-sm text-zinc-300"
                   >
-                    <CheckCircle className="w-3.5 h-3.5 text-brand-orange flex-shrink-0" />
+                    <CheckCircle className="w-3.5 h-3.5 text-accent-ink flex-shrink-0" />
                     {f}
                   </div>
                 ))}
@@ -239,10 +241,10 @@ export default function BusinessPage() {
 
       {/* What Businesses Say */}
       <div className="mb-8">
-        <h2 className="text-lg font-bold text-white mb-4">
+        <h2 className="text-lg font-bold text-foreground mb-4">
           What Businesses Say
         </h2>
-        <div className="p-6 rounded-xl bg-card border border-zinc-800 text-center">
+        <div className="p-6 rounded-xl bg-card border border-line text-center">
           <Star className="w-6 h-6 text-zinc-600 mx-auto mb-2" />
           <p className="text-sm text-zinc-400">
             Testimonials coming soon — be one of our first business customers!
@@ -252,7 +254,7 @@ export default function BusinessPage() {
 
       {/* Bottom CTA */}
       <div className="p-6 rounded-xl border border-brand-orange/30 bg-brand-orange/5 text-center">
-        <h3 className="text-lg font-bold text-white mb-1">
+        <h3 className="text-lg font-bold text-foreground mb-1">
           Ready to start hiring?
         </h3>
         <p className="text-sm text-zinc-400 mb-4">

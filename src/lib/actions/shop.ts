@@ -5,8 +5,21 @@ import { moderateShopItem } from "@/lib/moderation";
 import { logAuditEvent } from "@/lib/audit";
 import { notifyDiscord } from "@/lib/discord";
 import { sanitizeOrSearch, clampLimit } from "@/lib/postgrest";
+import { dollarsToCents } from "@/lib/shop-quote";
+import { fulfillmentSettingsSchema, toListingColumns } from "@/lib/shop-fulfillment";
+import { parseFeeBps } from "@/lib/fees";
+import { safeError } from "@/lib/safe-error";
 
 export type ListingType = "product" | "digital" | "service" | "experience" | "subscription";
+
+/**
+ * The NexGigs fee shop checkout charges, in basis points (1000 = 10%), read
+ * from the same setting the checkout route uses. Null when it can't be read,
+ * so sellers are shown no figure rather than a wrong one.
+ */
+export async function getShopFeeBps(): Promise<number | null> {
+  return parseFeeBps(process.env.SHOP_MARKETPLACE_FEE_BPS);
+}
 
 export async function createShopListing(input: {
   title: string;
@@ -27,6 +40,12 @@ export async function createShopListing(input: {
   shippingPrice?: number;
   meetupEnabled?: boolean;
   meetupLocation?: string;
+  localDeliveryEnabled?: boolean;
+  deliveryRadiusMiles?: number;
+  /** Dollars, as typed. */
+  deliveryFee?: string;
+  /** Null: stock isn't tracked. */
+  stockQuantity?: number | null;
   // Service fields
   sessionDuration?: number;
   sessionFormat?: string;
@@ -80,6 +99,28 @@ export async function createShopListing(input: {
     return { error: modResult.blockReason ?? "This listing contains prohibited content." };
   }
 
+  // Products store explicit pickup, delivery, shipping and stock settings;
+  // the database keeps shipping_type and friends in step with them.
+  let fulfillment = {};
+  if (input.listingType === "product") {
+    const shippingType = input.shippingType ?? "none";
+    const ships = ["shipping", "both"].includes(shippingType);
+    // A fee only matters for a method that is turned on.
+    const settings = fulfillmentSettingsSchema.safeParse({
+      pickupEnabled: ["none", "meetup", "both"].includes(shippingType) || Boolean(input.meetupEnabled),
+      localDeliveryEnabled: Boolean(input.localDeliveryEnabled),
+      deliveryRadiusMiles: input.localDeliveryEnabled ? input.deliveryRadiusMiles ?? null : null,
+      deliveryFeeCents: input.localDeliveryEnabled ? dollarsToCents(input.deliveryFee || "0") ?? -1 : 0,
+      shippingEnabled: ships,
+      shippingFeeCents: ships ? dollarsToCents(input.shippingPrice ?? 0) ?? -1 : 0,
+      stockQuantity: input.stockQuantity ?? null,
+    });
+    if (!settings.success) {
+      return { error: "Check the delivery, shipping and quantity details: fees up to $500, delivery up to 50 miles." };
+    }
+    fulfillment = toListingColumns(settings.data);
+  }
+
   const { data: item, error } = await supabase
     .from("nexgigs_shop_items")
     .insert({
@@ -102,6 +143,7 @@ export async function createShopListing(input: {
       shipping_price: input.shippingPrice ?? 0,
       meetup_enabled: input.meetupEnabled ?? false,
       meetup_location: input.meetupLocation,
+      ...fulfillment,
       session_duration_minutes: input.sessionDuration,
       session_format: input.sessionFormat,
       group_max_size: input.groupMaxSize,
@@ -119,7 +161,7 @@ export async function createShopListing(input: {
     .select()
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("shop.createShopListing", error, "We couldn't save that. Please try again.") };
 
   // Notifications
   Promise.all([
@@ -198,7 +240,7 @@ export async function deleteShopListing(itemId: string) {
     .update({ is_active: false })
     .eq("id", itemId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("shop.deleteShopListing", error, "We couldn't complete that. Please try again.") };
 
   await logAuditEvent(user.id, "shop.item_deleted", "shop_item", itemId, {});
 

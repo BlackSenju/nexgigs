@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { safeError } from "@/lib/safe-error";
 
 async function hasTalentPoolAccess(): Promise<boolean> {
   const supabase = createClient();
@@ -47,7 +48,7 @@ export async function saveToTalentPool(
     { onConflict: "business_user_id,gigger_id" }
   );
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("talent-pool.saveToTalentPool", error, "We couldn't save that. Please try again.") } : { success: true };
 }
 
 export async function removeFromTalentPool(giggerId: string) {
@@ -63,7 +64,7 @@ export async function removeFromTalentPool(giggerId: string) {
     .eq("business_user_id", user.id)
     .eq("gigger_id", giggerId);
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("talent-pool.removeFromTalentPool", error, "We couldn't complete that. Please try again.") } : { success: true };
 }
 
 export async function getTalentPool() {

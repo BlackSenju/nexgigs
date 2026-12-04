@@ -1,19 +1,27 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { linkFounderAccount } from "@/lib/founder-link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import {
   signupSchema,
   loginSchema,
+  forgotPasswordSchema,
   type SignupInput,
   type LoginInput,
+  type ForgotPasswordInput,
 } from "@/lib/validations/auth";
 import { notifyDiscord } from "@/lib/discord";
 import { notifyAdmin } from "@/lib/admin-notify";
 import { sendEmail, welcomeEmail } from "@/lib/email";
+import { markWelcomePending } from "@/lib/welcome-on-confirm";
 import { logAuditEvent } from "@/lib/audit";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { LOGIN_FAILURE_MESSAGES, loginFailureReason, signupFailureMessage } from "@/lib/login-errors";
+import { AFTER_SIGN_IN, authCallbackUrl, passwordResetUrl, safeNextPath } from "@/lib/route-access";
+import { headers } from "next/headers";
+import { clientAddress, withinLimits } from "@/lib/request-limits";
+import { describeError, safeError } from "@/lib/safe-error";
 
 export async function signup(input: SignupInput) {
   const parsed = signupSchema.safeParse(input);
@@ -21,20 +29,32 @@ export async function signup(input: SignupInput) {
     return { error: parsed.error.issues[0].message };
   }
 
-  // Rate limit by email
-  const rateCheck = checkRateLimit(`signup:${parsed.data.email}`);
-  if (!rateCheck.allowed) {
-    return { error: "Too many signup attempts. Please try again later." };
+  // Limited per email and per network address, counted across all servers.
+  const signupAllowed = await withinLimits([
+    ["signupPerEmail", parsed.data.email],
+    ["signupPerIp", clientAddress(headers())],
+  ]);
+  if (!signupAllowed) {
+    return { error: "Too many sign-up attempts. Please wait a few minutes and try again." };
   }
 
   const supabase = createClient();
+  const requestHeaders = headers();
   const { data, error: signUpError } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
+    // The confirmation link comes back to this site, like Google sign-in does.
+    options: {
+      emailRedirectTo: authCallbackUrl(
+        requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"),
+        requestHeaders.get("x-forwarded-proto"),
+      ),
+    },
   });
 
   if (signUpError) {
-    return { error: signUpError.message };
+    console.error(`[auth.signup] ${describeError(signUpError)}`);
+    return { error: signupFailureMessage(signUpError) };
   }
 
   if (!data.user) {
@@ -50,8 +70,7 @@ export async function signup(input: SignupInput) {
   try {
     admin = createAdminClient();
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Admin client init failed";
-    return { error: `Server config error: ${msg}. Contact support.` };
+    return { error: safeError("auth.signup.admin", err, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
   // Create profile (idempotent — upsert in case row already exists)
@@ -70,10 +89,7 @@ export async function signup(input: SignupInput) {
     }, { onConflict: "id" });
 
   if (profileError) {
-    // Surface the real error so we can debug
-    return {
-      error: `Profile setup failed: ${profileError.message}`,
-    };
+    return { error: safeError("auth.signup.profile", profileError, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
   // Create XP and ratings records — try insert, ignore if already exists
@@ -91,6 +107,8 @@ export async function signup(input: SignupInput) {
   // Capture the user id for closures below (TypeScript narrows lose
   // through IIFE boundaries)
   const newUserId = data.user.id;
+  // No session means the email still has to be confirmed.
+  const signedInNow = Boolean(data.session);
 
   // AWAIT admin notifications BEFORE redirect — fire-and-forget doesn't
   // work reliably in Next.js server actions because redirect() throws
@@ -119,8 +137,14 @@ export async function signup(input: SignupInput) {
         console.error("[signup] Email failed:", result.email.error);
       }
     })(),
-    // Welcome email to the user
+    // Welcome email to the user: now if sign-up signed them in, otherwise
+    // once they confirm their email (lib/welcome-on-confirm). Its buttons
+    // need a signed-in member.
     (async () => {
+      if (!signedInNow) {
+        await markWelcomePending(admin, newUserId);
+        return;
+      }
       try {
         const email = welcomeEmail(parsed.data.firstName);
         await sendEmail(parsed.data.email, email.subject, email.html);
@@ -128,6 +152,8 @@ export async function signup(input: SignupInput) {
         console.error("[signup] Welcome email failed:", err);
       }
     })(),
+    // Founding member badge, when they signed up on /founders with this email.
+    linkFounderAccount(newUserId),
     logAuditEvent(newUserId, "auth.signup", "user", newUserId, {
       accountType: parsed.data.accountType,
       city: parsed.data.city,
@@ -135,7 +161,11 @@ export async function signup(input: SignupInput) {
     }).catch(() => null),
   ]);
 
-  redirect("/dashboard");
+  // No session yet means the email has to be confirmed first. Say so on the
+  // sign-up page instead of sending them home signed out.
+  if (!signedInNow) return { checkEmail: true as const };
+
+  redirect(AFTER_SIGN_IN);
 }
 
 /**
@@ -161,8 +191,7 @@ export async function ensureOAuthProfile(input: {
   try {
     admin = createAdminClient();
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Admin client init failed";
-    return { error: `Server config error: ${msg}` };
+    return { error: safeError("auth.ensureProfile.admin", err, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
   // Check if profile already exists
@@ -173,10 +202,12 @@ export async function ensureOAuthProfile(input: {
     .maybeSingle();
 
   if (selectError) {
-    return { error: `Profile lookup failed: ${selectError.message}` };
+    return { error: safeError("auth.ensureProfile.lookup", selectError, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
   if (existing) {
+    // A returning Google sign-in: pick up founder perks if they joined /founders since.
+    await linkFounderAccount(user.id);
     return { success: true, alreadyExists: true };
   }
 
@@ -198,7 +229,7 @@ export async function ensureOAuthProfile(input: {
     });
 
   if (profileError) {
-    return { error: `Profile creation failed: ${profileError.message}` };
+    return { error: safeError("auth.ensureProfile.create", profileError, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
   // Create XP and ratings rows (best-effort)
@@ -236,6 +267,7 @@ export async function ensureOAuthProfile(input: {
       accountType: input.accountType ?? "gigger",
       provider: "google",
     }).catch(() => null),
+    linkFounderAccount(user.id),
   ]);
 
   if (!notifyResult.discord.sent) {
@@ -248,15 +280,22 @@ export async function ensureOAuthProfile(input: {
   return { success: true };
 }
 
-export async function login(input: LoginInput) {
+/** `next` is where the sign-in link was taking them; only paths on this site are followed. */
+export async function login(input: LoginInput, next?: string | null) {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message };
   }
 
-  // Rate limit by email
-  const rateCheck = checkRateLimit(`login:${parsed.data.email}`);
-  if (!rateCheck.allowed) {
+  // Limited per email and per network address, counted across all servers.
+  const address = clientAddress(headers());
+  const loginAllowed = await withinLimits([
+    // Unknown address: fall back to the email alone rather than skip the tight limit.
+    ["loginPerEmailAndIp", address === "unknown" ? parsed.data.email : `${parsed.data.email}|${address}`],
+    ["loginPerEmail", parsed.data.email],
+    ["loginPerIp", address],
+  ]);
+  if (!loginAllowed) {
     await logAuditEvent(null, "auth.failed_login", "user", undefined, {
       email: parsed.data.email,
       reason: "rate_limited",
@@ -277,11 +316,12 @@ export async function login(input: LoginInput) {
   });
 
   if (error) {
+    const reason = loginFailureReason(error);
     await logAuditEvent(null, "auth.failed_login", "user", undefined, {
       email: parsed.data.email,
-      reason: "invalid_credentials",
+      reason,
     });
-    return { error: "Invalid email or password" };
+    return { error: LOGIN_FAILURE_MESSAGES[reason] };
   }
 
   // Check if user has MFA enabled
@@ -299,9 +339,11 @@ export async function login(input: LoginInput) {
   const userId = data.user?.id;
   if (userId) {
     logAuditEvent(userId, "auth.login", "user", userId).catch(() => {});
+    // Awaited: redirect() ends the action, and this must finish first. It never throws.
+    await linkFounderAccount(userId);
   }
 
-  redirect("/dashboard");
+  redirect(safeNextPath(next));
 }
 
 export async function logout() {
@@ -316,4 +358,41 @@ export async function logout() {
 
   await supabase.auth.signOut();
   redirect("/");
+}
+
+/**
+ * Emails a password reset link. The answer is the same whether or not the
+ * email has an account, so this page can't be used to find out who's a
+ * member; only a limit hit or a bad email address is reported.
+ */
+export async function requestPasswordReset(
+  input: ForgotPasswordInput,
+): Promise<{ sent: true } | { error: string }> {
+  const parsed = forgotPasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
+  }
+  const email = parsed.data.email.trim().toLowerCase();
+
+  const requestHeaders = headers();
+  const allowed = await withinLimits([
+    ["passwordResetPerEmail", email],
+    ["passwordResetPerIp", clientAddress(requestHeaders)],
+  ]);
+  if (!allowed) {
+    return { error: "Too many reset requests. Please wait a few minutes and try again." };
+  }
+
+  const supabase = createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: passwordResetUrl(
+      requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"),
+      requestHeaders.get("x-forwarded-proto"),
+    ),
+  });
+  if (error) {
+    // Logged for us; the person still sees the usual "check your email".
+    console.error(`[auth.passwordReset] ${describeError(error)}`);
+  }
+  return { sent: true };
 }

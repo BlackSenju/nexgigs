@@ -19,13 +19,13 @@ export default function LeaveFoundersPage({ searchParams }: { searchParams: { t?
       <div className="border-b border-zinc-800">
         <div className="max-w-4xl mx-auto px-4 py-6">
           <Link href="/" className="text-xl font-black">
-            <span className="text-brand-orange">Nex</span>
-            <span className="text-white">Gigs</span>
+            <span className="text-accent-ink">Nex</span>
+            <span className="text-foreground">Gigs</span>
           </Link>
         </div>
       </div>
       <div className="max-w-md mx-auto px-4 py-16 text-center">
-        <h1 className="text-2xl font-black text-white">Stop founder emails?</h1>
+        <h1 className="text-2xl font-black text-foreground">Stop founder emails?</h1>
         <p className="mt-3 text-sm text-zinc-400 leading-relaxed">
           We&apos;ll stop emailing you about the NexGigs launch. Your founding spot stays saved.
         </p>

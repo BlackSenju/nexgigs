@@ -1,27 +1,78 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { SafetyActions } from "@/components/safety/safety-actions";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
+import { ProfileBanner } from "@/components/profile/profile-banner";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { DistanceBand } from "@/components/ui/distance-band";
+import { FounderBadge } from "@/components/ui/founder-badge";
+import { Notice } from "@/components/ui/notice";
+import { PageContainer, PageHeader } from "@/components/ui/page-header";
+import { Rating } from "@/components/ui/rating";
+import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/client";
+import { tidyPlace } from "@/lib/shop-card";
+import { cn } from "@/lib/utils";
 import {
-  Star,
-  MapPin,
-  Shield,
-  Award,
-  MessageSquare,
-  Calendar,
+  Bookmark,
   CheckCircle,
   Image as ImageIcon,
-  Loader2,
-  Crown,
-  Rocket,
-  Building2,
-  Bookmark,
+  MessageSquare,
+  ShieldCheck,
+  Star,
 } from "lucide-react";
 
+// The member's subscription, named as the plan it is. Not a mark of quality.
+const PLAN_LABELS: Record<string, string> = {
+  pro: "Pro plan",
+  elite: "Elite plan",
+  business_starter: "Business plan",
+  business_growth: "Business plan",
+  enterprise: "Business plan",
+};
+
+/** The stars one reviewer gave, with the score in words for screen readers. */
+function ReviewStars({ score }: { score: number }) {
+  const stars = Math.max(0, Math.min(5, Math.round(score)));
+  if (stars === 0) return null;
+  return (
+    <span role="img" aria-label={`${stars} out of 5`} className="inline-flex items-center gap-0.5 text-foreground">
+      {Array.from({ length: stars }, (_, i) => (
+        <Star key={i} aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
+      ))}
+    </span>
+  );
+}
+
+function ProfileSkeleton() {
+  return (
+    <PageContainer width="narrow">
+      <SkeletonGroup label="Loading profile" className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Skeleton className="h-20 w-20 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+        </div>
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-20 w-full" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 rounded-card" />)}
+        </div>
+      </SkeletonGroup>
+    </PageContainer>
+  );
+}
+
+const PUBLIC_PROFILE_COLUMNS =
+  "id, first_name, last_initial, avatar_url, banner_url, bio, city, state, languages, identity_verified, background_checked, is_poster, is_gigger, created_at";
+
 export default function PublicProfilePage() {
-  const { id } = useParams();
+  const id = String(useParams().id);
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null);
   const [skills, setSkills] = useState<Array<Record<string, unknown>>>([]);
   const [portfolio, setPortfolio] = useState<Array<Record<string, unknown>>>([]);
@@ -33,6 +84,7 @@ export default function PublicProfilePage() {
   const [viewerTier, setViewerTier] = useState("free");
   const [isInPool, setIsInPool] = useState(false);
   const [poolLoading, setPoolLoading] = useState(false);
+  const [poolFailed, setPoolFailed] = useState(false);
   const [viewerId, setViewerId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,8 +98,10 @@ export default function PublicProfilePage() {
         { data: ratingData },
         { data: xpData },
         { data: reviewsData },
+        { data: hidden },
       ] = await Promise.all([
-        supabase.from("nexgigs_profiles").select("*").eq("id", id).single(),
+        // Named columns, not `*`: a profile row also holds payment and contact fields.
+        supabase.from("nexgigs_profiles").select(PUBLIC_PROFILE_COLUMNS).eq("id", id).single(),
         supabase.from("nexgigs_skills").select("*").eq("user_id", id),
         supabase.from("nexgigs_portfolio").select("*").eq("user_id", id).order("created_at", { ascending: false }),
         supabase.from("nexgigs_user_ratings").select("*").eq("user_id", id).single(),
@@ -55,8 +109,17 @@ export default function PublicProfilePage() {
         supabase.from("nexgigs_ratings").select(`
           *, rater:nexgigs_profiles!rater_id(first_name, last_initial)
         `).eq("ratee_id", id).order("created_at", { ascending: false }).limit(10),
+        // Suspended, or waiting out the 30 days after asking to delete their account.
+        supabase.rpc("nexgigs_is_suspended", { p_user_id: id as string }),
       ]);
 
+      // Fail closed: if the check errors or returns nothing, don't show the
+      // profile. Signed-out visitors can run this check too.
+      if (hidden !== false) {
+        setProfile(null);
+        setLoading(false);
+        return;
+      }
       setProfile(profileData);
       setSkills(skillsData ?? []);
       setPortfolio(portfolioData ?? []);
@@ -104,25 +167,24 @@ export default function PublicProfilePage() {
     if (id) fetchProfile();
   }, [id]);
 
-  if (loading) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-20 flex justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-zinc-500" />
-      </div>
-    );
-  }
+  if (loading) return <ProfileSkeleton />;
 
   if (!profile) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-        <p className="text-zinc-500">Profile not found.</p>
-      </div>
+      <PageContainer width="narrow">
+        <PageHeader
+          title="Profile not found"
+          description="This profile isn't available. Check the link, or head back to see what's nearby."
+        />
+        <ButtonLink href="/">Go to home</ButtonLink>
+      </PageContainer>
     );
   }
 
   async function handleTalentPoolToggle() {
     if (!viewerId || !id) return;
     setPoolLoading(true);
+    setPoolFailed(false);
     const supabase = createClient();
     if (isInPool) {
       const { error } = await supabase
@@ -131,6 +193,10 @@ export default function PublicProfilePage() {
         .eq("business_user_id", viewerId)
         .eq("gigger_id", id as string);
       if (!error) setIsInPool(false);
+      else {
+        console.error("Talent pool removal failed", error);
+        setPoolFailed(true);
+      }
     } else {
       const { error } = await supabase
         .from("nexgigs_talent_pool")
@@ -139,6 +205,10 @@ export default function PublicProfilePage() {
           { onConflict: "business_user_id,gigger_id" }
         );
       if (!error) setIsInPool(true);
+      else {
+        console.error("Talent pool save failed", error);
+        setPoolFailed(true);
+      }
     }
     setPoolLoading(false);
   }
@@ -148,190 +218,195 @@ export default function PublicProfilePage() {
   const avgRating = Number(userRating?.average_rating ?? 0);
   const totalRatings = Number(userRating?.total_ratings ?? 0);
 
+  const firstName = String(profile.first_name ?? "");
+  const lastInitial = String(profile.last_initial ?? "");
+  // The public city and state only; nothing narrower is shown on a profile.
+  const place = [
+    tidyPlace(profile.city as string | null),
+    (profile.state as string | null)?.trim().toUpperCase(),
+  ].filter(Boolean).join(", ");
+  const planLabel = PLAN_LABELS[userTier];
+  const levelTitle = userXp?.level_title ? String(userXp.level_title) : null;
+  const languages = (profile.languages as string[] | null) ?? [];
+
+  // Only numbers that come from this member's own records; nothing is shown
+  // for a figure that has no reviews or activity behind it.
+  const stats = [
+    userXp ? { label: "Gigs completed", value: String(Number(userXp.gigs_completed ?? 0)) } : null,
+    totalRatings > 0 ? { label: "5-star reviews", value: String(Number(userRating?.five_star_count ?? 0)) } : null,
+    totalRatings > 0 && userRating?.would_hire_again_percentage != null
+      ? { label: "Would hire again", value: `${Number(userRating.would_hire_again_percentage)}%` }
+      : null,
+    userXp ? { label: "XP", value: Number(userXp.total_xp ?? 0).toLocaleString("en-US") } : null,
+  ].filter((stat): stat is { label: string; value: string } => stat !== null);
+
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4">
-      {/* Header */}
-      <div className="flex items-start gap-4">
-        <div className="w-20 h-20 rounded-2xl bg-zinc-700 flex items-center justify-center flex-shrink-0">
-          <span className="text-2xl font-black text-zinc-400">
-            {(profile.first_name as string)[0]}{profile.last_initial as string}
-          </span>
+    <PageContainer width="narrow" className="space-y-8">
+      <header>
+        <ProfileBanner url={profile.banner_url as string | null} className="rounded-card" />
+        <div className="-mt-10 ml-4 w-fit rounded-full ring-4 ring-background">
+          <Avatar
+            src={profile.avatar_url as string | null}
+            firstName={firstName}
+            lastInitial={lastInitial}
+            size="xl"
+          />
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-white">
-              {profile.first_name as string} {profile.last_initial as string}.
-            </h1>
-            {Boolean(profile.identity_verified) && <Shield className="w-4 h-4 text-brand-orange" />}
-            {userTier === "pro" && <span title="Pro Gigger"><Crown className="w-3.5 h-3.5 text-blue-400" /></span>}
-            {userTier === "elite" && <span title="Elite Gigger"><Rocket className="w-3.5 h-3.5 text-purple-400" /></span>}
-            {(userTier === "business_starter" || userTier === "business_growth" || userTier === "enterprise") && <span title="Business"><Building2 className="w-3.5 h-3.5 text-green-400" /></span>}
-          </div>
-          <div className="flex items-center gap-1 text-sm text-zinc-400 mt-0.5">
-            <MapPin className="w-3.5 h-3.5" />
-            {profile.neighborhood ? `${profile.neighborhood as string}, ` : ""}{profile.city as string}, {profile.state as string}
-          </div>
-          <div className="flex items-center gap-3 mt-1">
-            {avgRating > 0 && (
-              <span className="flex items-center gap-1 text-sm text-brand-orange font-semibold">
-                <Star className="w-4 h-4 fill-current" /> {avgRating.toFixed(1)}
-                <span className="text-zinc-500 font-normal">({totalRatings})</span>
-              </span>
+        <div className="mt-3">
+          <div className="min-w-0">
+            <h1 className="page-title">{firstName} {lastInitial}.</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <FounderBadge userId={id} size="md" />
+              <DistanceBand miles={null} place={place} className="text-sm" />
+              <Rating average={avgRating} count={totalRatings} className="text-sm" />
+            </div>
+            {userXp && (
+              <p className="mt-1 text-xs text-fg-subtle">
+                Level {Number(userXp.current_level ?? 1)}{levelTitle && <> &middot; {levelTitle}</>}
+              </p>
             )}
-            <span className="text-xs text-zinc-500">
-              Lvl {Number(userXp?.current_level ?? 1)} &middot; {String(userXp?.level_title ?? "Task Starter")}
-            </span>
           </div>
         </div>
-      </div>
 
-      {/* Actions */}
-      <div className="flex gap-3 mt-4">
-        <Button className="flex-1"><MessageSquare className="w-4 h-4 mr-1" /> Message</Button>
-        <Button variant="outline" className="flex-1">Hire Directly</Button>
-        {showTalentPoolBtn && (
-          <Button
-            variant={isInPool ? "secondary" : "outline"}
-            className="px-3"
-            onClick={handleTalentPoolToggle}
-            disabled={poolLoading}
-            title={isInPool ? "Saved to Talent Pool" : "Save to Talent Pool"}
-          >
-            {poolLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Bookmark className={`w-4 h-4 ${isInPool ? "fill-current text-brand-orange" : ""}`} />
+        {(Boolean(profile.identity_verified) || Boolean(profile.background_checked) || planLabel) && (
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {Boolean(profile.identity_verified) && (
+              <li><Badge tone="success"><ShieldCheck aria-hidden="true" className="h-3 w-3" /> ID verified</Badge></li>
             )}
-          </Button>
+            {Boolean(profile.background_checked) && (
+              <li><Badge tone="success"><CheckCircle aria-hidden="true" className="h-3 w-3" /> Background checked</Badge></li>
+            )}
+            {planLabel && <li><Badge>{planLabel}</Badge></li>}
+          </ul>
         )}
-      </div>
 
-      {/* Bio */}
+        <div className="mt-6 flex flex-wrap gap-2">
+          <ButtonLink href={`/messages?to=${id as string}`} className="flex-1">
+            <MessageSquare aria-hidden="true" className="h-4 w-4" /> Message
+          </ButtonLink>
+          {showTalentPoolBtn && (
+            <Button
+              variant="outline"
+              aria-pressed={isInPool}
+              onClick={handleTalentPoolToggle}
+              loading={poolLoading}
+            >
+              {!poolLoading && <Bookmark aria-hidden="true" className={cn("h-4 w-4", isInPool && "fill-current")} />}
+              {isInPool ? "In talent pool" : "Save to talent pool"}
+            </Button>
+          )}
+        </div>
+        {viewerId && viewerId !== id && (
+          <SafetyActions
+            target={{ type: "member", id }}
+            member={{ id, name: `${firstName} ${lastInitial}.` }}
+            className="mt-2"
+          />
+        )}
+        <div aria-live="polite">
+          {poolFailed && (
+            <Notice tone="danger" className="mt-3">We couldn&apos;t update your talent pool. Try again.</Notice>
+          )}
+        </div>
+      </header>
+
       {Boolean(profile.bio) && (
-        <div className="mt-6">
-          <p className="text-sm text-zinc-300 leading-relaxed">{profile.bio as string}</p>
-        </div>
+        <section aria-labelledby="profile-about">
+          <h2 id="profile-about" className="section-title">About</h2>
+          <p className="mt-3 whitespace-pre-wrap text-base leading-7 text-fg-muted">{profile.bio as string}</p>
+        </section>
       )}
 
-      {/* Stats */}
-      <div className="mt-6 grid grid-cols-4 gap-2">
-        <div className="p-3 rounded-xl bg-card border border-zinc-800 text-center">
-          <div className="text-lg font-black text-white">{Number(userXp?.gigs_completed ?? 0)}</div>
-          <div className="text-xs text-zinc-500">Gigs</div>
-        </div>
-        <div className="p-3 rounded-xl bg-card border border-zinc-800 text-center">
-          <div className="text-lg font-black text-white">{Number(userRating?.five_star_count ?? 0)}</div>
-          <div className="text-xs text-zinc-500">5-Star</div>
-        </div>
-        <div className="p-3 rounded-xl bg-card border border-zinc-800 text-center">
-          <div className="text-lg font-black text-white">{Number(userRating?.would_hire_again_percentage ?? 0)}%</div>
-          <div className="text-xs text-zinc-500">Rehire</div>
-        </div>
-        <div className="p-3 rounded-xl bg-card border border-zinc-800 text-center">
-          <div className="text-lg font-black text-brand-orange">{Number(userXp?.total_xp ?? 0)}</div>
-          <div className="text-xs text-zinc-500">XP</div>
-        </div>
-      </div>
+      {stats.length > 0 && (
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {stats.map((stat) => (
+            <div key={stat.label} className="flex flex-col-reverse rounded-card border border-line bg-card p-4 shadow-card">
+              <dt className="mt-1 text-xs text-fg-muted">{stat.label}</dt>
+              <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
-      {/* Badges */}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {Boolean(profile.identity_verified) && (
-          <span className="flex items-center gap-1 px-2 py-1 rounded-full bg-brand-orange/10 text-xs text-brand-orange">
-            <Shield className="w-3 h-3" /> ID Verified
-          </span>
-        )}
-        {Boolean(profile.background_checked) && (
-          <span className="flex items-center gap-1 px-2 py-1 rounded-full bg-green-900/30 text-xs text-green-400">
-            <CheckCircle className="w-3 h-3" /> Background Checked
-          </span>
-        )}
-        <span className="flex items-center gap-1 px-2 py-1 rounded-full bg-purple-900/30 text-xs text-purple-400">
-          <Award className="w-3 h-3" /> {String(userXp?.level_title ?? "Task Starter")}
-        </span>
-        {userTier === "pro" && (
-          <span className="flex items-center gap-1 px-2 py-1 rounded-full bg-blue-900/30 text-xs text-blue-400">
-            <Crown className="w-3 h-3" /> Pro Gigger
-          </span>
-        )}
-        {userTier === "elite" && (
-          <span className="flex items-center gap-1 px-2 py-1 rounded-full bg-purple-900/30 text-xs text-purple-400">
-            <Rocket className="w-3 h-3" /> Elite Gigger
-          </span>
-        )}
-        {(userTier === "business_starter" || userTier === "business_growth" || userTier === "enterprise") && (
-          <span className="flex items-center gap-1 px-2 py-1 rounded-full bg-green-900/30 text-xs text-green-400">
-            <Building2 className="w-3 h-3" /> Business
-          </span>
-        )}
-      </div>
-
-      {/* Skills */}
       {skills.length > 0 && (
-        <div className="mt-6">
-          <h2 className="text-lg font-bold text-white mb-3">Skills</h2>
-          <div className="flex flex-wrap gap-2">
-            {skills.map((skill) => (
-              <div key={skill.id as string} className="px-3 py-1.5 rounded-lg bg-card border border-zinc-800 text-sm text-zinc-300">
-                {skill.skill_name as string}
-                {Number(skill.experience_years) > 0 && (
-                  <span className="text-xs text-zinc-500 ml-1">{skill.experience_years as number}y</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
+        <section aria-labelledby="profile-skills">
+          <h2 id="profile-skills" className="section-title">Skills</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {skills.map((skill) => {
+              const years = Number(skill.experience_years);
+              return (
+                <li
+                  key={skill.id as string}
+                  className="rounded-full border border-line-strong bg-surface-raised px-3 py-1 text-sm text-foreground"
+                >
+                  {skill.skill_name as string}
+                  {years > 0 && <span className="ml-2 text-xs text-fg-muted">{years} {years === 1 ? "yr" : "yrs"}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
-      {/* Portfolio */}
       {portfolio.length > 0 && (
-        <div className="mt-6">
-          <h2 className="text-lg font-bold text-white mb-3">Portfolio</h2>
-          <div className="grid grid-cols-3 gap-2">
-            {portfolio.map((item) => (
-              <div key={item.id as string} className="aspect-square rounded-xl bg-zinc-800 border border-zinc-700 flex flex-col items-center justify-center p-2">
-                <ImageIcon className="w-6 h-6 text-zinc-600" />
-                <span className="text-xs text-zinc-500 mt-1 text-center leading-tight">{item.title as string}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <section aria-labelledby="profile-portfolio">
+          <h2 id="profile-portfolio" className="section-title">Portfolio</h2>
+          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {portfolio.map((item) => {
+              const title = (item.title as string | null) ?? "";
+              const mediaUrl = item.media_url as string | null;
+              return (
+                <li key={item.id as string}>
+                  <figure className="overflow-hidden rounded-card border border-line bg-card">
+                    <div className="grid aspect-square place-items-center bg-surface-raised">
+                      {!mediaUrl ? (
+                        <ImageIcon aria-hidden="true" className="h-6 w-6 text-fg-subtle" />
+                      ) : (item.media_type as string) === "video" ? (
+                        <video src={mediaUrl} controls preload="metadata" aria-label={title || "Portfolio video"} className="h-full w-full object-cover" />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={mediaUrl} alt={title ? "" : "Portfolio item"} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                      )}
+                    </div>
+                    {title && <figcaption className="truncate px-3 py-2 text-xs text-fg-muted">{title}</figcaption>}
+                  </figure>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
-      {/* Reviews */}
       {ratings.length > 0 && (
-        <div className="mt-6">
-          <h2 className="text-lg font-bold text-white mb-3">Reviews ({totalRatings})</h2>
-          <div className="space-y-3">
+        <section aria-labelledby="profile-reviews">
+          <h2 id="profile-reviews" className="section-title">
+            Reviews <span className="font-normal text-fg-muted">({totalRatings})</span>
+          </h2>
+          <ul className="mt-3 space-y-3">
             {ratings.map((review) => {
               const rater = review.rater as Record<string, string> | null;
               return (
-                <div key={review.id as string} className="p-4 rounded-xl bg-card border border-zinc-800">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-white">
+                <li key={review.id as string} className="rounded-card border border-line bg-card p-4 shadow-card">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-semibold text-foreground">
                       {rater ? `${rater.first_name} ${rater.last_initial}.` : "Anonymous"}
                     </span>
-                    <div className="flex items-center gap-1">
-                      {Array.from({ length: Number(review.overall_score ?? 0) }).map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 text-brand-orange fill-current" />
-                      ))}
-                    </div>
+                    <ReviewStars score={Number(review.overall_score ?? 0)} />
                   </div>
                   {Boolean(review.review_text) && (
-                    <p className="mt-2 text-sm text-zinc-400">{review.review_text as string}</p>
+                    <p className="mt-2 text-sm leading-6 text-fg-muted">{review.review_text as string}</p>
                   )}
-                </div>
+                </li>
               );
             })}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
 
-      {/* Member info */}
-      <div className="mt-6 mb-4 text-center text-xs text-zinc-600">
-        <Calendar className="w-3.5 h-3.5 inline mr-1" />
+      <p className="border-t border-line pt-6 text-xs text-fg-subtle">
         Member since {new Date(profile.created_at as string).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-        {(profile.languages as string[])?.length > 0 && ` · Languages: ${(profile.languages as string[]).join(", ")}`}
-      </div>
-    </div>
+        {languages.length > 0 && ` · Languages: ${languages.join(", ")}`}
+      </p>
+    </PageContainer>
   );
 }

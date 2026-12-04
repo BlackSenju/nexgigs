@@ -5,6 +5,7 @@ import { Copy, Loader2, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { adminMarkAddedToPlay, getAdminFounders, type AdminFounder } from "@/lib/actions/admin-founders";
+import { FounderLinkPanel } from "./founder-link-panel";
 import { FOUNDER_LIMIT, OFFER_LABELS, PLAY_MARK_LIMIT, PLAY_TESTERS_NEEDED } from "@/lib/founders";
 
 const OFFER_SHORT = { sell: "Sells", services: "Services", both: "Both" } as const;
@@ -13,7 +14,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <div className="p-4 rounded-xl bg-card border border-zinc-800">
       <p className="text-xs text-zinc-500">{label}</p>
-      <p className="mt-1 text-xl font-black text-white">{value}</p>
+      <p className="mt-1 text-xl font-black text-foreground">{value}</p>
       {hint && <p className="mt-1 text-[11px] text-zinc-500">{hint}</p>}
     </div>
   );
@@ -110,8 +111,8 @@ export function FoundersTab() {
       </div>
 
       <section className="p-4 rounded-xl bg-card border border-brand-orange/30 space-y-3">
-        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-          <Smartphone className="w-4 h-4 text-brand-orange" />
+        <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+          <Smartphone className="w-4 h-4 text-accent-ink" />
           Add Android founders to the Google Play test ({numbers.waiting.length} waiting)
         </h3>
         <ol className="text-xs text-zinc-400 list-decimal pl-5 space-y-1">
@@ -126,7 +127,7 @@ export function FoundersTab() {
               {numbers.waiting.map((f) => (
                 <li key={f.id} className="py-2 flex items-center gap-3 text-sm">
                   <input type="checkbox" checked={selected.has(f.id)} onChange={() => toggle(f.id)} className="accent-brand-orange" aria-label={`Select ${f.firstName}`} />
-                  <span className="text-white">{f.firstName}</span>
+                  <span className="text-foreground">{f.firstName}</span>
                   <span className="text-zinc-400 truncate select-all">{f.playEmail ?? f.email}</span>
                   {f.unsubscribed && <span className="ml-auto text-[10px] text-zinc-500">stopped emails</span>}
                 </li>
@@ -147,9 +148,11 @@ export function FoundersTab() {
         {notice && <p className="text-xs text-zinc-300" role="status">{notice}</p>}
       </section>
 
+      <FounderLinkPanel founders={founders} onChanged={load} />
+
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-white">Everyone ({founders.length})</h3>
+          <h3 className="text-sm font-bold text-foreground">Everyone ({founders.length})</h3>
           <Button size="sm" variant="ghost" onClick={copyAllEmails} disabled={founders.length === 0}>
             <Copy className="w-3.5 h-3.5 mr-1.5" />Copy emails
           </Button>
@@ -161,17 +164,20 @@ export function FoundersTab() {
             <table className="w-full text-xs">
               <thead className="bg-card text-zinc-500 text-left">
                 <tr>
-                  <th className="px-3 py-2">Name</th><th className="px-3 py-2">Email</th><th className="px-3 py-2">Zip</th>
+                  <th className="px-3 py-2">#</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Email</th><th className="px-3 py-2">Zip</th>
                   <th className="px-3 py-2">Does</th><th className="px-3 py-2">Phone</th><th className="px-3 py-2">Invited</th><th className="px-3 py-2">Joined</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800">
                 {founders.map((f) => (
                   <tr key={f.id} className={cn(f.unsubscribed && "opacity-50")}>
-                    <td className="px-3 py-2 text-white">
+                    <td className="px-3 py-2 text-zinc-400" title={f.linkedUserId ? "Badge on their account" : undefined}>
+                      {f.founderNumber ?? "–"}{f.linkedUserId ? " ✓" : ""}
+                    </td>
+                    <td className="px-3 py-2 text-foreground">
                       {f.firstName}
                       {f.businessName && <span className="block text-zinc-500">{f.businessName}</span>}
-                      {f.instagram && <a href={`https://instagram.com/${f.instagram}`} target="_blank" rel="noopener noreferrer" className="block text-brand-orange">@{f.instagram}</a>}
+                      {f.instagram && <a href={`https://instagram.com/${f.instagram}`} target="_blank" rel="noopener noreferrer" className="block text-accent-ink">@{f.instagram}</a>}
                     </td>
                     <td className="px-3 py-2 text-zinc-300">{f.email}</td>
                     <td className={cn("px-3 py-2", f.inLaunchArea ? "text-zinc-300" : "text-zinc-500")}>{f.zipCode}</td>

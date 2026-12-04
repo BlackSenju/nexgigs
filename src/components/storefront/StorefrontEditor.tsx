@@ -19,6 +19,7 @@ import {
   unpublishStorefront,
 } from "@/lib/actions/storefronts";
 import { STOREFRONT_ICON_OPTIONS } from "@/components/storefront/StorefrontLogo";
+import { ShopGalleryField, ShopHeroField, ShopLogoField } from "@/components/storefront/ShopImageFields";
 import * as Lucide from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -75,11 +76,14 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
   const [previewKey, setPreviewKey] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
+  // Choosing "Upload" shows the uploader; the logo only switches once a picture is saved.
+  const [logoMode, setLogoMode] = useState<"icon" | "image">(initialStorefront.logo_kind);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSentRef = useRef<string>(JSON.stringify(form));
 
   const isPublished = storefront.status === "published";
+  const isSuspended = storefront.status === "suspended";
 
   // Debounced autosave: when `form` changes, schedule a save.
   useEffect(() => {
@@ -142,9 +146,7 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
     const result = isPublished
       ? await unpublishStorefront()
       : await publishStorefront();
-    if ("upgradeRequired" in result && result.upgradeRequired) {
-      setPublishError(result.error ?? "Upgrade required to publish");
-    } else if (result.error || !result.storefront) {
+    if (result.error || !result.storefront) {
       setPublishError(result.error ?? "Failed to publish");
     } else {
       setStorefront(result.storefront);
@@ -154,9 +156,11 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
     setPublishing(false);
   }, [isPublished, runSave, saveState, router]);
 
+  // Owner-only preview route: shows drafts without exposing them at the
+  // public /store/<slug> URL.
   const previewSrc = useMemo(
-    () => `/store/${storefront.slug}?_=${previewKey}`,
-    [storefront.slug, previewKey],
+    () => `/storefront-preview?_=${previewKey}`,
+    [previewKey],
   );
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -164,12 +168,12 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Top bar */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800 bg-black/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-background/95 backdrop-blur">
         <div className="max-w-screen-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Sparkles className="w-5 h-5 text-brand-orange shrink-0" />
+            <Sparkles className="w-5 h-5 text-accent-ink shrink-0" />
             <h1 className="text-base font-bold truncate">Storefront editor</h1>
             <code className="hidden sm:inline-block text-xs text-zinc-400 bg-zinc-900 ring-1 ring-zinc-800 rounded px-2 py-1 truncate">
               /store/{storefront.slug}
@@ -178,23 +182,25 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
 
           <div className="flex items-center gap-2">
             <SaveIndicator state={saveState} error={saveError} />
-            <Link
-              href={`/store/${storefront.slug}`}
-              target="_blank"
-              className="hidden sm:inline-flex items-center gap-1 text-sm text-zinc-300 hover:text-white"
-            >
-              View live
-              <ExternalLink className="w-3.5 h-3.5" />
-            </Link>
+            {isPublished && (
+              <Link
+                href={`/store/${storefront.slug}`}
+                target="_blank"
+                className="hidden sm:inline-flex items-center gap-1 text-sm text-zinc-300 hover:text-foreground"
+              >
+                View live
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            )}
             <button
               type="button"
               onClick={onPublish}
-              disabled={publishing}
+              disabled={publishing || isSuspended}
               className={
                 "rounded-full px-4 py-2 text-sm font-bold transition-colors disabled:opacity-60 " +
                 (isPublished
                   ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-200"
-                  : "bg-brand-orange hover:bg-brand-orange/90 text-white")
+                  : "bg-brand-orange hover:bg-brand-orange/90 text-accent-fg")
               }
             >
               {publishing ? (
@@ -216,6 +222,14 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
             </button>
           </div>
         </div>
+        {isSuspended && (
+          <div className="max-w-screen-2xl mx-auto px-4 pb-2">
+            <div role="status" className="text-xs text-amber-300 flex items-center gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5" />
+              Your storefront is under review and hidden from the public. You can keep editing; contact support to restore it.
+            </div>
+          </div>
+        )}
         {publishError && (
           <div className="max-w-screen-2xl mx-auto px-4 pb-2">
             <div className="text-xs text-red-400 flex items-center gap-1.5">
@@ -248,60 +262,73 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
               />
             </Field>
 
-            <Field label="Logo">
+            <Field label="Logo" as="div">
               <div className="space-y-3">
                 <div className="inline-flex rounded-lg ring-1 ring-zinc-800 bg-zinc-900 p-1 text-sm">
                   <button
                     type="button"
-                    onClick={() => set("logo_kind", "icon")}
+                    onClick={() => {
+                      setLogoMode("icon");
+                      if (form.logo_kind === "image") setForm((f) => ({ ...f, logo_kind: "icon", logo_value: "" }));
+                    }}
                     className={
                       "px-3 py-1 rounded-md transition-colors " +
-                      (form.logo_kind === "icon"
-                        ? "bg-zinc-800 text-white"
-                        : "text-zinc-400 hover:text-white")
+                      (logoMode === "icon"
+                        ? "bg-zinc-800 text-foreground"
+                        : "text-zinc-400 hover:text-foreground")
                     }
                   >
                     Icon
                   </button>
                   <button
                     type="button"
-                    onClick={() => set("logo_kind", "image")}
+                    onClick={() => setLogoMode("image")}
                     className={
                       "px-3 py-1 rounded-md transition-colors " +
-                      (form.logo_kind === "image"
-                        ? "bg-zinc-800 text-white"
-                        : "text-zinc-400 hover:text-white")
+                      (logoMode === "image"
+                        ? "bg-zinc-800 text-foreground"
+                        : "text-zinc-400 hover:text-foreground")
                     }
                   >
-                    Upload (paid)
+                    Upload
                   </button>
                 </div>
 
-                {form.logo_kind === "icon" ? (
+                {logoMode === "icon" ? (
                   <IconPicker
                     selected={form.logo_value}
                     brandColor={form.brand_color}
                     onSelect={(name) => set("logo_value", name)}
                   />
                 ) : (
-                  <input
-                    type="url"
-                    value={form.logo_value}
-                    onChange={(e) => set("logo_value", e.target.value)}
-                    placeholder="https://… (image upload coming soon)"
-                    className={inputCls}
+                  <ShopLogoField
+                    url={form.logo_kind === "image" && form.logo_value ? form.logo_value : null}
+                    onChange={(url) =>
+                      setForm((f) => (url
+                        ? { ...f, logo_kind: "image", logo_value: url }
+                        : { ...f, logo_kind: "icon", logo_value: "" }))}
                   />
                 )}
               </div>
             </Field>
 
-            <Field label="Hero image URL" hint="Optional. A wide background photo for your hero section.">
-              <input
-                type="url"
-                value={form.hero_image_url}
-                onChange={(e) => set("hero_image_url", e.target.value)}
-                placeholder="https://…"
-                className={inputCls}
+            <Field label="Banner" hint="Optional. A wide photo across the top of your shop." as="div">
+              <ShopHeroField
+                url={form.hero_image_url || null}
+                onChange={(url) => set("hero_image_url", url ?? "")}
+              />
+            </Field>
+          </Section>
+
+          <Section title="Photos" subtitle="Show your work, products or space.">
+            <Field label="Photos" hint="Up to 12. Each one is cropped square." as="div">
+              <ShopGalleryField
+                photos={storefront.photo_gallery ?? []}
+                onChange={(photos) => {
+                  // Already saved; keep the shop in step and reload the preview.
+                  setStorefront((s) => ({ ...s, photo_gallery: photos.length > 0 ? photos : null }));
+                  setPreviewKey((k) => k + 1);
+                }}
               />
             </Field>
           </Section>
@@ -363,9 +390,9 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
         </div>
 
         {/* Preview pane */}
-        <div className="hidden lg:block border-l border-zinc-800 bg-zinc-950 lg:max-h-[calc(100vh-65px)] lg:sticky lg:top-[65px]">
-          <div className="px-4 py-2 text-xs text-zinc-500 flex items-center justify-between border-b border-zinc-800/50">
-            <span>Live preview</span>
+        <div className="hidden lg:block border-l border-line bg-zinc-950 lg:max-h-[calc(100vh-65px)] lg:sticky lg:top-[65px]">
+          <div className="px-4 py-2 text-xs text-zinc-500 flex items-center justify-between border-b border-line/50">
+            <span>Preview</span>
             {!isPublished && (
               <span className="text-zinc-600">
                 Draft · only you can see this
@@ -384,11 +411,11 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
         {/* Mobile: show a "view" link instead of iframe */}
         <div className="lg:hidden px-4 pb-12">
           <Link
-            href={`/store/${storefront.slug}`}
+            href="/storefront-preview"
             target="_blank"
             className="block w-full text-center rounded-xl bg-zinc-900 ring-1 ring-zinc-800 px-4 py-3 text-sm font-semibold hover:bg-zinc-800"
           >
-            Open live preview ↗
+            Open preview ↗
           </Link>
         </div>
       </div>
@@ -399,7 +426,7 @@ export function StorefrontEditor({ initialStorefront }: StorefrontEditorProps) {
 // ---------- presentational helpers ----------
 
 const inputCls =
-  "w-full rounded-lg bg-zinc-900 ring-1 ring-zinc-800 focus:ring-2 focus:ring-brand-orange/60 focus:outline-none px-3 py-2 text-sm text-white placeholder-zinc-600";
+  "w-full rounded-lg bg-zinc-900 ring-1 ring-zinc-800 focus:ring-2 focus:ring-brand-orange/60 focus:outline-none px-3 py-2 text-sm text-foreground placeholder-zinc-600";
 
 function Section({
   title,
@@ -413,7 +440,7 @@ function Section({
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-base font-bold text-white">{title}</h2>
+        <h2 className="text-base font-bold text-foreground">{title}</h2>
         {subtitle && (
           <p className="text-xs text-zinc-500 mt-0.5">{subtitle}</p>
         )}
@@ -426,20 +453,23 @@ function Section({
 function Field({
   label,
   hint,
+  as: Wrapper = "label",
   children,
 }: {
   label: string;
   hint?: string;
+  /** "div" for fields with several buttons or a dialog, where a label would pass clicks to the first button. */
+  as?: "label" | "div";
   children: React.ReactNode;
 }) {
   return (
-    <label className="block">
+    <Wrapper className="block">
       <div className="flex items-baseline justify-between mb-1">
         <span className="text-sm font-medium text-zinc-300">{label}</span>
         {hint && <span className="text-xs text-zinc-600 ml-2">{hint}</span>}
       </div>
       {children}
-    </label>
+    </Wrapper>
   );
 }
 
@@ -461,7 +491,7 @@ function ColorPicker({
             className={
               "w-8 h-8 rounded-lg transition-transform hover:scale-110 " +
               (value.toLowerCase() === c.toLowerCase()
-                ? "ring-2 ring-offset-2 ring-offset-black ring-white"
+                ? "ring-2 ring-offset-2 ring-offset-background ring-foreground"
                 : "ring-1 ring-zinc-800")
             }
             style={{ backgroundColor: c }}
@@ -514,12 +544,12 @@ function IconPicker({
             className={
               "aspect-square rounded-lg flex items-center justify-center transition-colors " +
               (isSelected
-                ? "ring-2 ring-white"
+                ? "ring-2 ring-foreground"
                 : "ring-1 ring-zinc-800 hover:ring-zinc-700")
             }
             style={{
-              backgroundColor: isSelected ? brandColor : "rgb(24 24 27)",
-              color: isSelected ? pickContrast(brandColor) : "rgb(161 161 170)",
+              backgroundColor: isSelected ? brandColor : "rgb(var(--surface-raised))",
+              color: isSelected ? pickContrast(brandColor) : "rgb(var(--fg-muted))",
             }}
             aria-label={`Select ${name} icon`}
           >

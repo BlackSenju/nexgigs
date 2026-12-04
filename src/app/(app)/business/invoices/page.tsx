@@ -222,7 +222,7 @@ export default function InvoicesPage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 flex justify-center">
-        <Loader2 className="w-6 h-6 text-brand-orange animate-spin" />
+        <Loader2 className="w-6 h-6 text-accent-ink animate-spin" />
       </div>
     );
   }
@@ -234,7 +234,7 @@ export default function InvoicesPage() {
         <BackButton fallbackHref="/dashboard" />
         <div className="text-center py-16">
           <Lock className="w-10 h-10 text-zinc-600 mx-auto" />
-          <h1 className="mt-4 text-xl font-black text-white">
+          <h1 className="mt-4 text-xl font-bold text-foreground">
             Invoice Generation
           </h1>
           <p className="mt-2 text-sm text-zinc-400 max-w-md mx-auto">
@@ -256,8 +256,8 @@ export default function InvoicesPage() {
       <BackButton fallbackHref="/dashboard" />
 
       <div className="flex items-center justify-between mb-1">
-        <h1 className="text-xl font-black text-white flex items-center gap-2">
-          <FileText className="w-5 h-5 text-brand-orange" />
+        <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+          <FileText className="w-5 h-5 text-accent-ink" />
           Invoices
         </h1>
         <div className="flex items-center gap-2">
@@ -284,7 +284,7 @@ export default function InvoicesPage() {
           placeholder="Search by job title or gigger name..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-9 pr-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+          className="w-full pl-9 pr-4 py-2 rounded-lg bg-zinc-900 border border-line text-sm text-foreground placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
         />
       </div>
 
@@ -309,12 +309,12 @@ export default function InvoicesPage() {
                   "w-full text-left p-4 rounded-xl border transition-colors",
                   selectedId === j.id
                     ? "border-brand-orange bg-brand-orange/5"
-                    : "border-zinc-800 bg-card hover:border-zinc-700"
+                    : "border-line bg-card hover:border-line-strong"
                 )}
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-bold text-white">
+                    <h3 className="text-sm font-bold text-foreground">
                       {j.job.title}
                     </h3>
                     <p className="text-xs text-zinc-400 mt-0.5">
@@ -323,7 +323,7 @@ export default function InvoicesPage() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm font-bold text-white">
+                    <div className="text-sm font-bold text-foreground">
                       {formatCurrency(amount)}
                     </div>
                     <div className="text-xs text-zinc-500">
@@ -340,28 +340,28 @@ export default function InvoicesPage() {
       {/* Invoice Detail Modal */}
       {selectedId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 print:static print:bg-transparent print:p-0">
-          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-zinc-900 border border-zinc-800 p-6 print:max-w-none print:max-h-none print:rounded-none print:border-none print:bg-white print:text-black">
+          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-card bg-zinc-900 border border-line p-6 print:max-w-none print:max-h-none print:rounded-none print:border-none print:bg-white print:text-black">
             {/* Close button (hidden in print) */}
             <button
               onClick={() => {
                 setSelectedId(null);
                 setInvoiceDetail(null);
               }}
-              className="absolute top-4 right-4 text-zinc-400 hover:text-white print:hidden"
+              className="absolute top-4 right-4 text-zinc-400 hover:text-foreground print:hidden"
             >
               <X className="w-5 h-5" />
             </button>
 
             {detailLoading ? (
               <div className="flex justify-center py-12">
-                <Loader2 className="w-6 h-6 text-brand-orange animate-spin" />
+                <Loader2 className="w-6 h-6 text-accent-ink animate-spin" />
               </div>
             ) : invoiceDetail ? (
               <div>
                 {/* Invoice Header */}
                 <div className="flex items-center justify-between mb-6">
                   <div>
-                    <h2 className="text-2xl font-black text-white print:text-black">
+                    <h2 className="text-2xl font-bold text-foreground print:text-black">
                       INVOICE
                     </h2>
                     <p className="text-sm text-zinc-400 print:text-gray-500">
@@ -369,7 +369,7 @@ export default function InvoicesPage() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="inline-block px-2 py-1 rounded-full text-xs font-semibold bg-green-900/30 text-green-400 border border-green-700/30 print:bg-green-100 print:text-green-700 print:border-green-300">
+                    <span className="inline-block px-2 py-1 rounded-full text-xs font-semibold bg-green-900/30 text-green-400 border border-green-700/30 print:bg-[#dcfce7] print:text-[#15803d] print:border-[#86efac]">
                       Paid
                     </span>
                   </div>
@@ -381,7 +381,7 @@ export default function InvoicesPage() {
                     <p className="text-xs text-zinc-500 uppercase tracking-wider mb-1 print:text-gray-400">
                       From
                     </p>
-                    <p className="text-sm font-bold text-white print:text-black">
+                    <p className="text-sm font-bold text-foreground print:text-black">
                       {invoiceDetail.poster.business_name ||
                         `${invoiceDetail.poster.first_name} ${invoiceDetail.poster.last_initial}.`}
                     </p>
@@ -394,7 +394,7 @@ export default function InvoicesPage() {
                     <p className="text-xs text-zinc-500 uppercase tracking-wider mb-1 print:text-gray-400">
                       To
                     </p>
-                    <p className="text-sm font-bold text-white print:text-black">
+                    <p className="text-sm font-bold text-foreground print:text-black">
                       {invoiceDetail.gigger.first_name}{" "}
                       {invoiceDetail.gigger.last_initial}.
                     </p>
@@ -410,7 +410,7 @@ export default function InvoicesPage() {
                   <p className="text-xs text-zinc-500 uppercase tracking-wider mb-1 print:text-gray-400">
                     Job Details
                   </p>
-                  <p className="text-sm font-bold text-white print:text-black">
+                  <p className="text-sm font-bold text-foreground print:text-black">
                     {invoiceDetail.job.title}
                   </p>
                   <p className="text-xs text-zinc-400 print:text-gray-500">
@@ -424,7 +424,7 @@ export default function InvoicesPage() {
                     <span className="text-zinc-400 print:text-gray-500">
                       Agreed Price
                     </span>
-                    <span className="text-white font-semibold print:text-black">
+                    <span className="text-foreground font-semibold print:text-black">
                       {formatCurrency(Number(invoiceDetail.agreed_price))}
                     </span>
                   </div>
@@ -440,12 +440,12 @@ export default function InvoicesPage() {
                       )}
                     </span>
                   </div>
-                  <div className="border-t border-zinc-700 pt-2 print:border-gray-300">
+                  <div className="border-t border-line-strong pt-2 print:border-gray-300">
                     <div className="flex justify-between text-sm">
-                      <span className="text-white font-bold print:text-black">
+                      <span className="text-foreground font-bold print:text-black">
                         Net Amount
                       </span>
-                      <span className="text-brand-orange font-black text-lg print:text-green-700">
+                      <span className="text-accent-ink font-bold text-lg print:text-[#15803d]">
                         {formatCurrency(
                           Number(invoiceDetail.agreed_price) *
                             (1 - feePercent(tier) / 100)

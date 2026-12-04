@@ -59,22 +59,20 @@ export default function GhostWallPage() {
 
           const userId = reported.id as string;
           const existing = reportsByUser.get(userId);
+          const reportedAt = report.created_at ?? "";
 
           if (existing) {
             reportsByUser.set(userId, {
               ...existing,
               types: [...existing.types, report.ghost_type],
-              lastGhost:
-                report.created_at > existing.lastGhost
-                  ? report.created_at
-                  : existing.lastGhost,
+              lastGhost: reportedAt > existing.lastGhost ? reportedAt : existing.lastGhost,
             });
           } else {
             reportsByUser.set(userId, {
               name: `${reported.first_name} ${reported.last_initial}.`,
               city: reported.city ?? "Unknown",
               types: [report.ghost_type],
-              lastGhost: report.created_at,
+              lastGhost: reportedAt,
             });
           }
         }
@@ -113,7 +111,7 @@ export default function GhostWallPage() {
       {/* Header */}
       <div className="flex items-center gap-3 mb-2">
         <Ghost className="w-6 h-6 text-brand-red" />
-        <h1 className="text-xl font-black text-white">Ghost Wall of Shame</h1>
+        <h1 className="text-xl font-bold text-foreground">Ghost Wall of Shame</h1>
       </div>
       <p className="text-sm text-zinc-400 mb-6">
         Users with 3+ ghost reports in the last 90 days appear here.
@@ -146,7 +144,7 @@ export default function GhostWallPage() {
 
       {/* Empty state */}
       {!loading && !error && ghosts.length === 0 && (
-        <div className="p-6 rounded-xl bg-card border border-zinc-800 text-center">
+        <div className="p-6 rounded-xl bg-card border border-line text-center">
           <Ghost className="w-8 h-8 text-zinc-600 mx-auto mb-2" />
           <p className="text-sm text-zinc-400">
             No ghosts on the wall — the community is strong!
@@ -168,7 +166,7 @@ export default function GhostWallPage() {
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-white">{ghost.name}</span>
+                    <span className="font-bold text-foreground">{ghost.name}</span>
                     <span className="text-xs text-brand-red font-bold">
                       {ghost.ghost_count} reports
                     </span>
@@ -195,7 +193,7 @@ export default function GhostWallPage() {
       )}
 
       {/* Report CTA */}
-      <div className="mt-8 p-4 rounded-xl bg-card border border-zinc-800 text-center">
+      <div className="mt-8 p-4 rounded-xl bg-card border border-line text-center">
         <Flag className="w-6 h-6 text-zinc-500 mx-auto" />
         <p className="mt-2 text-sm text-zinc-400">
           Been ghosted? Report it from your job details page after the incident.

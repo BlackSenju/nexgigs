@@ -1,23 +1,18 @@
 import { Navbar } from "@/components/layout/navbar";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { DesktopSidebar } from "@/components/layout/desktop-sidebar";
-import { DesktopRightSidebar } from "@/components/layout/desktop-right-sidebar";
 import { PWAInstallPrompt } from "@/components/ui/pwa-install";
-import { PushNotificationPrompt } from "@/components/ui/push-notification-prompt";
-import { LocationPrompt } from "@/components/ui/location-prompt";
 import { TourOverlay } from "@/components/onboarding/tour-overlay";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
+      <a href="#app-content" className="sr-only z-[60] rounded-lg bg-foreground px-4 py-2 text-brand-black focus:not-sr-only focus:fixed focus:left-4 focus:top-3">Skip to content</a>
       <Navbar />
       <DesktopSidebar />
-      <DesktopRightSidebar />
-      <main className="pt-16 pb-20 sm:pb-4 lg:pl-60 xl:pr-72">{children}</main>
+      <main id="app-content" tabIndex={-1} className="pb-20 pt-16 focus:outline-none sm:pb-8 lg:pl-56">{children}</main>
       <MobileNav />
       <PWAInstallPrompt />
-      <PushNotificationPrompt />
-      <LocationPrompt />
       <TourOverlay />
     </div>
   );

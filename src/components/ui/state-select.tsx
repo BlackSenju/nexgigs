@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import { cn } from "@/lib/utils";
 import { US_STATES } from "@/lib/us-states";
 import { ChevronDown, Search } from "lucide-react";
@@ -13,7 +13,10 @@ interface StateSelectProps {
   id?: string;
 }
 
-export function StateSelect({ value, onChange, label, error, id }: StateSelectProps) {
+export function StateSelect({ value, onChange, label, error, id: givenId }: StateSelectProps) {
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
+  const errorId = error ? `${id}-error` : undefined;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -38,42 +41,55 @@ export function StateSelect({ value, onChange, label, error, id }: StateSelectPr
   }, []);
 
   return (
-    <div className="space-y-1" ref={ref}>
+    <div className="space-y-1.5" ref={ref}>
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium text-zinc-300">
+        <label htmlFor={id} className="field-label">
           {label}
         </label>
       )}
       <div className="relative">
         <button
+          id={id}
           type="button"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-describedby={errorId}
           onClick={() => setOpen(!open)}
           className={cn(
-            "w-full flex items-center justify-between rounded-lg border bg-card px-4 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-orange/50",
-            error ? "border-brand-red" : "border-zinc-700 focus:border-brand-orange",
-            selected ? "text-white" : "text-zinc-500"
+            "field flex items-center justify-between gap-2 text-left",
+            error && "border-danger",
+            selected ? "text-foreground" : "text-fg-subtle"
           )}
         >
-          {selected ? `${selected.code} — ${selected.name}` : "Select state"}
-          <ChevronDown className={cn("w-4 h-4 text-zinc-500 transition-transform", open && "rotate-180")} />
+          <span className="min-w-0 truncate">
+            {selected ? `${selected.code} — ${selected.name}` : "Select state"}
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn("h-4 w-4 shrink-0 text-fg-subtle transition-transform", open && "rotate-180")}
+          />
         </button>
 
         {open && (
-          <div className="absolute z-50 mt-1 w-full rounded-xl border border-zinc-700 bg-card shadow-xl max-h-60 overflow-hidden">
-            <div className="p-2 border-b border-zinc-800">
+          <div className="absolute z-50 mt-1 max-h-60 w-full overflow-hidden rounded-control border border-line bg-surface-raised shadow-pop">
+            <div className="border-b border-line p-2">
               <div className="relative">
-                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle"
+                />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  aria-label="Search states"
                   placeholder="Search states..."
                   autoFocus
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-background border border-zinc-700 text-white text-xs focus:outline-none focus:border-brand-orange"
+                  className="min-h-9 w-full rounded-control border border-line-strong bg-card py-1.5 pl-8 pr-3 text-sm text-foreground placeholder:text-fg-subtle focus:border-accent-hover focus:outline-none focus:ring-1 focus:ring-focus"
                 />
               </div>
             </div>
-            <div className="overflow-y-auto max-h-48">
+            <div className="max-h-48 overflow-y-auto">
               {filtered.map((state) => (
                 <button
                   key={state.code}
@@ -84,24 +100,24 @@ export function StateSelect({ value, onChange, label, error, id }: StateSelectPr
                     setSearch("");
                   }}
                   className={cn(
-                    "w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 transition-colors",
+                    "w-full px-3 py-2 text-left text-sm transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-offset-[-2px]",
                     value === state.code
-                      ? "text-brand-orange bg-brand-orange/5"
-                      : "text-zinc-300"
+                      ? "bg-surface-hover text-foreground"
+                      : "text-fg-muted"
                   )}
                 >
                   <span className="font-medium">{state.code}</span>
-                  <span className="text-zinc-500 ml-2">{state.name}</span>
+                  <span className="ml-2 text-fg-subtle">{state.name}</span>
                 </button>
               ))}
               {filtered.length === 0 && (
-                <p className="px-3 py-4 text-xs text-zinc-500 text-center">No states found</p>
+                <p className="px-3 py-4 text-center text-sm text-fg-subtle">No states found</p>
               )}
             </div>
           </div>
         )}
       </div>
-      {error && <p className="text-sm text-brand-red">{error}</p>}
+      {error && <p id={errorId} className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

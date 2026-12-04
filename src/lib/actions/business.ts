@@ -2,6 +2,8 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
+import { safeError } from "@/lib/safe-error";
+import { GIG_PUBLIC_COLUMNS } from "@/lib/gig-feed";
 
 /**
  * Update business profile fields on nexgigs_profiles.
@@ -64,7 +66,7 @@ export async function updateBusinessProfile(input: {
     })
     .eq("id", user.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("business.updateBusinessProfile", error, "We couldn't save that. Please try again.") };
 
   await logAuditEvent(user.id, "profile.updated", "profile", user.id, {
     action: "business_profile_setup",
@@ -82,12 +84,12 @@ export async function getBusinessProfile(userId: string) {
   const { data, error } = await supabase
     .from("nexgigs_profiles")
     .select(
-      "id, first_name, last_initial, business_name, business_type, business_description, business_website, business_logo_url, business_verified, hiring_categories, team_size, is_poster, created_at"
+      "id, first_name, last_initial, business_name, business_type, business_description, business_website, business_logo_url, business_banner_url, business_verified, hiring_categories, team_size, is_poster, created_at"
     )
     .eq("id", userId)
     .single();
 
-  if (error) return { profile: null, error: error.message };
+  if (error) return { profile: null, error: safeError("business.getBusinessProfile", error, "We couldn't load that. Please try again.") };
   return { profile: data };
 }
 
@@ -99,12 +101,12 @@ export async function getBusinessListings(businessId: string) {
 
   const { data, error } = await supabase
     .from("nexgigs_jobs")
-    .select("*, applications:nexgigs_applications(count)")
+    .select(`${GIG_PUBLIC_COLUMNS}, applications:nexgigs_applications(count)`)
     .eq("poster_id", businessId)
     .eq("status", "open")
     .order("created_at", { ascending: false })
     .limit(50);
 
-  if (error) return { jobs: [], error: error.message };
+  if (error) return { jobs: [], error: safeError("business.getBusinessListings", error, "We couldn't load that. Please try again.") };
   return { jobs: data ?? [] };
 }

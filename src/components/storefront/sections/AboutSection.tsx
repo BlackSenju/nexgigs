@@ -5,43 +5,49 @@ export interface AboutSectionProps {
   serviceAreas?: string[] | null;
 }
 
+// The seller's own formatted text. Each tag the sanitizer lets through gets a
+// token-based style here; links keep the seller's brand colour.
+const RICH_TEXT = [
+  "mt-4 space-y-4 text-base leading-7 text-fg-muted",
+  "[&_a]:text-[color:var(--sf-brand)] [&_a]:underline [&_a]:underline-offset-2",
+  "[&_strong]:font-semibold [&_strong]:text-foreground [&_b]:font-semibold [&_b]:text-foreground",
+  "[&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground",
+  "[&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-foreground",
+  "[&_h4]:text-base [&_h4]:font-semibold [&_h4]:text-foreground",
+  "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mt-1",
+  "[&_blockquote]:border-l-2 [&_blockquote]:border-line-strong [&_blockquote]:pl-4",
+  "[&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:text-sm",
+  "[&_hr]:border-line",
+].join(" ");
+
 export function AboutSection({ aboutHtml, serviceAreas }: AboutSectionProps) {
   if (!aboutHtml && (!serviceAreas || serviceAreas.length === 0)) return null;
 
   const safe = aboutHtml ? sanitizeAboutHtml(aboutHtml) : null;
 
   return (
-    <section className="py-12" aria-label="About">
-      <div className="px-6 sm:px-10 max-w-3xl">
-        <h2 className="text-2xl sm:text-3xl font-black text-white mb-5">
-          About us
-        </h2>
+    <section aria-labelledby="store-about-heading" className="max-w-3xl">
+      <h2 id="store-about-heading" className="section-title">About</h2>
 
-        {safe && (
-          <div
-            className="prose prose-invert prose-zinc max-w-none text-zinc-300 leading-relaxed [&_a]:text-[color:var(--sf-brand)]"
-            dangerouslySetInnerHTML={{ __html: safe }}
-          />
-        )}
+      {safe && (
+        <div className={RICH_TEXT} dangerouslySetInnerHTML={{ __html: safe }} />
+      )}
 
-        {serviceAreas && serviceAreas.length > 0 && (
-          <div className="mt-8">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-500 mb-3">
-              Service area
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {serviceAreas.map((area) => (
-                <span
-                  key={area}
-                  className="px-3 py-1 rounded-full text-sm font-medium bg-zinc-900 text-zinc-300 ring-1 ring-zinc-800"
-                >
-                  {area}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+      {serviceAreas && serviceAreas.length > 0 && (
+        <div className="mt-6">
+          <h3 className="eyebrow">Service area</h3>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {serviceAreas.map((area) => (
+              <li
+                key={area}
+                className="rounded-full border border-line-strong bg-surface-raised px-3 py-1 text-sm text-fg-muted"
+              >
+                {area}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

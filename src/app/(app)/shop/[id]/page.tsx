@@ -1,19 +1,35 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
-import { Button } from "@/components/ui/button";
+import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { SafetyActions } from "@/components/safety/safety-actions";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Bookmark, MessageSquare, Settings2, Share2, ShoppingBag, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { BackButton } from "@/components/ui/back-button";
-import {
-  ShoppingBag, Loader2, Clock, MapPin, Users,
-  FileText, Package, BookOpen, Calendar, Repeat, MessageSquare,
-  Share2, ExternalLink, Trash2, CheckCircle,
-} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FeeBreakdown } from "@/components/ui/fee-breakdown";
+import { Notice } from "@/components/ui/notice";
+import { Price } from "@/components/ui/price";
+import { Rating } from "@/components/ui/rating";
+import { ShopReviews } from "@/components/shop/shop-reviews";
+import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
+import { deleteShopListing, getShopFeeBps } from "@/lib/actions/shop";
+import { isFavoriteItem, toggleFavoriteItem } from "@/lib/actions/social";
+import { METHOD_LABELS, addressSchema, maxQuantity, offeredMethods } from "@/lib/shop-fulfillment";
+import { tidyPlace } from "@/lib/shop-card";
+import { formatCents } from "@/lib/shop-order-status";
+import { MAX_PRODUCT_QUANTITY, dollarsToCents } from "@/lib/shop-quote";
 import { createClient } from "@/lib/supabase/client";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { deleteShopListing } from "@/lib/actions/shop";
+import { EMPTY_ADDRESS, FulfillmentPicker, type ProductChoice } from "./fulfillment-picker";
+import { Gallery } from "./gallery";
+
+type Tier = "basic" | "standard" | "premium";
 
 type ShopItem = {
   id: string;
@@ -29,8 +45,13 @@ type ShopItem = {
   listing_type: string;
   category: string;
   condition: string | null;
-  shipping_type: string | null;
-  shipping_price: number | null;
+  pickup_enabled: boolean | null;
+  local_delivery_enabled: boolean | null;
+  delivery_radius_miles: number | null;
+  delivery_fee_cents: number | null;
+  shipping_enabled: boolean | null;
+  shipping_fee_cents: number | null;
+  stock_quantity: number | null;
   session_duration_minutes: number | null;
   session_format: string | null;
   group_max_size: number | null;
@@ -39,7 +60,6 @@ type ShopItem = {
   image_url: string | null;
   image_urls: string[] | null;
   total_sold: number;
-  created_at: string;
   seller_id: string;
   seller: {
     id: string;
@@ -51,17 +71,11 @@ type ShopItem = {
   } | null;
 };
 
-const TYPE_ICONS: Record<string, React.ElementType> = {
-  digital: FileText,
-  product: Package,
-  service: BookOpen,
-  experience: Calendar,
-  subscription: Repeat,
-};
+type SellerRating = { average: number; count: number } | null;
 
 const TYPE_LABELS: Record<string, string> = {
-  digital: "Digital Product",
-  product: "Physical Product",
+  digital: "Digital product",
+  product: "Product",
   service: "Service",
   experience: "Experience",
   subscription: "Subscription",
@@ -69,375 +83,506 @@ const TYPE_LABELS: Record<string, string> = {
 
 const REFUND_LABELS: Record<string, string> = {
   no_refunds: "No refunds",
-  "24_hours": "24-hour refund window",
-  "7_days": "7-day refund window",
-  "30_days": "30-day refund window",
+  "24_hours": "Refunds within 24 hours",
+  "7_days": "Refunds within 7 days",
+  "30_days": "Refunds within 30 days",
 };
+
+const TIERS: { key: Tier; label: string }[] = [
+  { key: "basic", label: "Basic" },
+  { key: "standard", label: "Standard" },
+  { key: "premium", label: "Premium" },
+];
+
+const words = (value: string) => value.replace(/_/g, " ");
+
+function ListingSkeleton() {
+  return (
+    <SkeletonGroup label="Loading listing" className="mx-auto grid max-w-page gap-8 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <Skeleton className="aspect-[4/3] rounded-card" />
+      <div className="space-y-4">
+        <Skeleton className="h-5 w-24 rounded-full" />
+        <Skeleton className="h-8 w-4/5" />
+        <Skeleton className="h-9 w-28" />
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-20 w-full" />
+      </div>
+    </SkeletonGroup>
+  );
+}
 
 function ShopItemPageInner() {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const itemId = params.id as string;
+  const checkoutReturned = searchParams.get("checkout_returned") === "true";
+
   const [item, setItem] = useState<ShopItem | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selectedTier, setSelectedTier] = useState<"basic" | "standard" | "premium" | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [sellerRating, setSellerRating] = useState<SellerRating>(null);
+  const [selectedTier, setSelectedTier] = useState<Tier | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [shareCopied, setShareCopied] = useState(false);
+  const [pickupSpotSaved, setPickupSpotSaved] = useState(true);
+  const [feeBps, setFeeBps] = useState<number | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
-  const [purchased, setPurchased] = useState(false);
+  const [productChoice, setProductChoice] = useState<ProductChoice>({ method: null, quantity: 1, address: EMPTY_ADDRESS });
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  // One ID per checkout attempt, so a double click or a retried request
+  // reopens the same order. Any changed choice or a server error starts afresh.
+  const checkoutRequest = useRef<{ key: string; id: string } | null>(null);
+
+  // Coming back from Stripe with the browser's back button restores this page
+  // from cache with the button still busy; make it usable again.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) setBuying(false); };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   useEffect(() => {
-    if (searchParams.get("purchased") === "true") {
-      setPurchased(true);
-    }
+    let cancelled = false;
+    setLoading(true);
+    setLoadFailed(false);
+    setSaveError(null);
     async function load() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (user) setCurrentUserId(user.id);
 
-      const { data } = await supabase
-        .from("nexgigs_shop_items")
-        .select(`
+      const [{ data, error }, favorited] = await Promise.all([
+        supabase.from("nexgigs_shop_items").select(`
           *,
           seller:nexgigs_profiles!seller_id(id, first_name, last_initial, avatar_url, city, state)
-        `)
-        .eq("id", params.id as string)
-        .single();
+        `).eq("id", itemId).eq("is_active", true).maybeSingle(),
+        user ? isFavoriteItem(itemId).catch(() => false) : false,
+      ]);
 
-      setItem(data as ShopItem | null);
+      // Pickup can only be bought once the seller has saved a spot. If the
+      // check fails, offer it: checkout refuses it with a clear message.
+      let spotSaved = true;
+      if (data?.listing_type === "product" && data.pickup_enabled && data.seller_id) {
+        const { data: has, error: spotError } = await supabase.rpc("nexgigs_seller_has_pickup_spot", { p_seller_id: data.seller_id });
+        spotSaved = spotError ? true : Boolean(has);
+      }
+
+      // Low stock may include abandoned holds; release them before showing it.
+      let loaded = data;
+      if (data?.listing_type === "product" && typeof data.stock_quantity === "number"
+          && data.stock_quantity < MAX_PRODUCT_QUANTITY) {
+        const { data: stock, error: stockError } = await supabase.rpc("nexgigs_shop_release_stale_holds", { p_item_id: data.id });
+        if (!stockError && typeof stock === "number") loaded = { ...data, stock_quantity: stock };
+      }
+
+      // Real reviews of the seller only; a seller with none shows no stars.
+      let rating: SellerRating = null;
+      if (data?.seller_id) {
+        const { data: row } = await supabase.from("nexgigs_user_ratings")
+          .select("average_rating, total_ratings").eq("user_id", data.seller_id).maybeSingle();
+        const count = Number(row?.total_ratings ?? 0);
+        if (count > 0) rating = { average: Number(row?.average_rating ?? 0), count };
+      }
+
+      // Only the owner sees what they get after the fee.
+      const ownerFee = user && data?.seller_id === user.id ? await getShopFeeBps().catch(() => null) : null;
+
+      if (cancelled) return;
+      setCurrentUserId(user?.id ?? null);
+      setPickupSpotSaved(spotSaved);
+      setItem(loaded as ShopItem | null);
+      setLoadFailed(Boolean(error));
+      setSellerRating(rating);
+      setFeeBps(ownerFee);
+      setSaved(favorited);
       setLoading(false);
     }
-    load();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.id]);
+    void load();
+    return () => { cancelled = true; };
+  }, [itemId]);
 
-  if (loading) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-20 flex justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-zinc-500" />
-      </div>
-    );
+  async function handleSave() {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const result = await toggleFavoriteItem(itemId);
+      if (result.error) setSaveError("Couldn't update your saved listings. Try again.");
+      else setSaved(result.favorited);
+    } catch {
+      setSaveError("Couldn't update your saved listings. Try again.");
+    } finally {
+      setSaving(false);
+    }
   }
+
+  async function handleShare() {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: item?.title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareNote("Link copied");
+    } catch (error) {
+      // Closing the share sheet isn't a failure.
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setShareNote("Couldn't copy the link. Copy it from the address bar instead.");
+    }
+    setTimeout(() => setShareNote(null), 4000);
+  }
+
+  async function handleDelete() {
+    if (!item) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const result = await deleteShopListing(item.id);
+      if (result.error) {
+        setDeleteError("We couldn't delete this listing. Try again.");
+        setDeleting(false);
+        setConfirmingDelete(false);
+        return;
+      }
+      router.push("/profile/me");
+    } catch {
+      setDeleteError("We couldn't delete this listing. Try again.");
+      setDeleting(false);
+      setConfirmingDelete(false);
+    }
+  }
+
+  if (loading) return <ListingSkeleton />;
 
   if (!item) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-20 text-center">
-        <ShoppingBag className="w-10 h-10 text-zinc-700 mx-auto" />
-        <h1 className="mt-3 text-lg font-bold text-white">Listing Not Found</h1>
-        <p className="mt-1 text-sm text-zinc-500">This item may have been removed.</p>
-        <Link href="/shop"><Button className="mt-4" size="sm">Back to Shop</Button></Link>
-      </div>
+    return loadFailed ? (
+      <EmptyState
+        title="We couldn't load this listing"
+        description="Check your connection and try again."
+        action={<Button onClick={() => window.location.reload()}>Try again</Button>}
+        className="py-24"
+      />
+    ) : (
+      <EmptyState
+        icon={ShoppingBag}
+        title="This listing isn't available"
+        description="It may have sold out or been taken down by the seller."
+        action={<ButtonLink href="/shop">Browse the shop</ButtonLink>}
+        className="py-24"
+      />
     );
   }
 
-  const TypeIcon = TYPE_ICONS[item.listing_type] ?? ShoppingBag;
-  const hasTiers = item.price_basic || item.price_standard || item.price_premium;
   const isOwner = currentUserId === item.seller_id;
+  const isProduct = item.listing_type === "product";
+  const isBooking = item.listing_type === "service" || item.listing_type === "experience";
+  const offers = offeredMethods(item, pickupSpotSaved);
+  const quantityLimit = maxQuantity(item);
+  const soldOut = isProduct && quantityLimit === 0;
+  const checkoutSupported = ["digital", "service", "experience"].includes(item.listing_type)
+    || (isProduct && offers.length > 0 && !soldOut);
+  // A single option needs no choosing.
+  const chosenMethod = productChoice.method ?? (offers.length === 1 ? offers[0].method : null);
+  const chosenOffer = offers.find((o) => o.method === chosenMethod) ?? null;
+  const quantity = Math.min(productChoice.quantity, Math.max(1, quantityLimit));
 
-  const displayPrice = selectedTier === "basic" && item.price_basic
-    ? item.price_basic
-    : selectedTier === "standard" && item.price_standard
-      ? item.price_standard
-      : selectedTier === "premium" && item.price_premium
-        ? item.price_premium
-        : item.price;
+  const tiers = TIERS.flatMap(({ key, label }) => {
+    const price = item[`price_${key}`];
+    return price ? [{ key, label, price, description: item[`${key}_description`] }] : [];
+  });
+  const displayPrice = tiers.find((tier) => tier.key === selectedTier)?.price ?? item.price;
+  const unitCents = dollarsToCents(displayPrice);
+  const feeCents = isProduct ? chosenOffer?.feeCents ?? 0 : 0;
+  // The all-in amount before payment: items plus the chosen delivery charge.
+  const totalCents = unitCents === null ? null : unitCents * (isProduct ? quantity : 1) + feeCents;
+  const totalNote = !isProduct ? "Total"
+    : chosenMethod === "shipping" ? "Total with shipping"
+      : chosenMethod === "local_delivery" ? "Total with delivery"
+        : quantity > 1 ? `Total for ${quantity}` : "Total";
+
+  async function startCheckout() {
+    if (!item) return;
+    setBuyError(null);
+    let product = {};
+    if (isProduct) {
+      if (!chosenMethod) {
+        setBuyError("Choose pickup, delivery or shipping.");
+        return;
+      }
+      const sendsToAddress = chosenMethod === "local_delivery" || chosenMethod === "shipping";
+      const address = sendsToAddress ? addressSchema.safeParse(productChoice.address) : null;
+      if (address && !address.success) {
+        setBuyError("Enter a full US address, with a 5-digit ZIP code.");
+        return;
+      }
+      product = { fulfillmentMethod: chosenMethod, quantity, address: address?.data ?? null };
+    }
+    setBuying(true);
+    const attemptKey = JSON.stringify({ tier: selectedTier, ...product });
+    if (checkoutRequest.current?.key !== attemptKey) {
+      checkoutRequest.current = { key: attemptKey, id: crypto.randomUUID() };
+    }
+    try {
+      const res = await fetch("/api/stripe/shop-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          itemId: item.id, tier: selectedTier, ...product,
+          expectedTotalCents: totalCents, requestId: checkoutRequest.current.id,
+        }),
+      });
+      const data = await res.json();
+      // This attempt is done either way; a later click starts a new checkout.
+      checkoutRequest.current = null;
+      if (data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      setBuyError(typeof data.error === "string" ? data.error : "We couldn't start checkout. Try again.");
+      setBuying(false);
+    } catch {
+      setBuyError("We couldn't start checkout. Check your connection and try again.");
+      setBuying(false);
+    }
+  }
+
+  const details: [string, string][] = [
+    ["Category", item.category],
+    ...(isProduct && item.condition ? [["Condition", words(item.condition)] as [string, string]] : []),
+    ...(item.session_duration_minutes ? [["Length", `${item.session_duration_minutes} minutes`] as [string, string]] : []),
+    ...(item.session_format ? [["Format", words(item.session_format)] as [string, string]] : []),
+    ...(item.group_max_size ? [["Group size", `Up to ${item.group_max_size} people`] as [string, string]] : []),
+    ...(isProduct && offers.length > 0 ? [["Get it by", offers.map((o) => METHOD_LABELS[o.method]).join(", ")] as [string, string]] : []),
+    ...(isProduct && item.stock_quantity !== null
+      ? [["Availability", item.stock_quantity === 0 ? "Sold out" : `${item.stock_quantity} available`] as [string, string]] : []),
+    ...(item.refund_policy ? [["Refunds", REFUND_LABELS[item.refund_policy] ?? words(item.refund_policy)] as [string, string]] : []),
+  ];
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-4">
-      <BackButton fallbackHref="/shop" />
-
-      {/* Image */}
-      {item.image_url ? (
-        <div className="aspect-video rounded-xl bg-zinc-800 overflow-hidden mb-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+    // The bottom padding keeps the fixed buy bar from covering the page on phones.
+    <div className={cn("mx-auto max-w-page px-4 py-4 sm:px-8 sm:py-8", !isOwner && checkoutSupported && "pb-28 sm:pb-8")}>
+      <div className="mb-2 flex items-start justify-between gap-3">
+        <BackButton fallbackHref="/shop" />
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={handleShare}>
+            <Share2 aria-hidden="true" className="h-4 w-4" /> Share
+          </Button>
+          {currentUserId && !isOwner ? (
+            <Button variant="outline" size="sm" aria-pressed={saved} onClick={handleSave} disabled={saving}>
+              <Bookmark aria-hidden="true" className={cn("h-4 w-4", saved && "fill-current")} />
+              {saved ? "Saved" : "Save"}
+            </Button>
+          ) : !currentUserId ? (
+            <ButtonLink href="/login" variant="outline" size="sm">
+              <Bookmark aria-hidden="true" className="h-4 w-4" /> Sign in to save
+            </ButtonLink>
+          ) : null}
         </div>
-      ) : (
-        <div className="aspect-video rounded-xl bg-zinc-800 flex flex-col items-center justify-center mb-4 gap-2">
-          <TypeIcon className="w-12 h-12 text-zinc-600" />
-          <span className="text-xs text-zinc-600">{TYPE_LABELS[item.listing_type] ?? item.listing_type}</span>
-        </div>
-      )}
-
-      {/* Additional images */}
-      {item.image_urls && item.image_urls.length > 1 && (
-        <div className="flex gap-2 mb-4 overflow-x-auto">
-          {item.image_urls.map((url, i) => (
-            <div key={i} className="flex-shrink-0 w-20 h-20 rounded-lg bg-zinc-800 overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt={`${item.title} ${i + 1}`} className="w-full h-full object-cover" />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Type badge */}
-      <span className="text-xs text-brand-orange bg-brand-orange/10 px-2 py-0.5 rounded-full">
-        {TYPE_LABELS[item.listing_type] ?? item.listing_type}
-      </span>
-
-      <h1 className="mt-2 text-2xl font-black text-white">{item.title}</h1>
-
-      <div className="mt-2 flex items-center gap-3">
-        <span className="text-2xl font-black text-brand-orange">${displayPrice}</span>
-        {item.total_sold > 0 && <span className="text-sm text-zinc-500">{item.total_sold} sold</span>}
-        {item.recurring_interval && (
-          <span className="text-xs text-zinc-500">/ {item.recurring_interval}</span>
-        )}
+      </div>
+      <div aria-live="polite" className="space-y-2">
+        {shareNote && <Notice className="mb-3">{shareNote}</Notice>}
+        {saveError && <Notice tone="danger" className="mb-3">{saveError}</Notice>}
       </div>
 
-      {/* Package tiers */}
-      {hasTiers && (
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          {item.price_basic && (
-            <button
-              onClick={() => setSelectedTier(selectedTier === "basic" ? null : "basic")}
-              className={cn(
-                "p-2 rounded-xl border text-center transition-colors",
-                selectedTier === "basic" ? "border-brand-orange bg-brand-orange/10" : "border-zinc-700 hover:border-zinc-500"
-              )}
-            >
-              <div className="text-[10px] text-zinc-400">Basic</div>
-              <div className="text-sm font-bold text-white">${item.price_basic}</div>
-              {item.basic_description && <div className="text-[10px] text-zinc-500 mt-1 line-clamp-2">{item.basic_description}</div>}
-            </button>
-          )}
-          {item.price_standard && (
-            <button
-              onClick={() => setSelectedTier(selectedTier === "standard" ? null : "standard")}
-              className={cn(
-                "p-2 rounded-xl border text-center transition-colors",
-                selectedTier === "standard" ? "border-brand-orange bg-brand-orange/10" : "border-zinc-700 hover:border-zinc-500"
-              )}
-            >
-              <div className="text-[10px] text-zinc-400">Standard</div>
-              <div className="text-sm font-bold text-white">${item.price_standard}</div>
-              {item.standard_description && <div className="text-[10px] text-zinc-500 mt-1 line-clamp-2">{item.standard_description}</div>}
-            </button>
-          )}
-          {item.price_premium && (
-            <button
-              onClick={() => setSelectedTier(selectedTier === "premium" ? null : "premium")}
-              className={cn(
-                "p-2 rounded-xl border text-center transition-colors",
-                selectedTier === "premium" ? "border-brand-orange bg-brand-orange/10" : "border-zinc-700 hover:border-zinc-500"
-              )}
-            >
-              <div className="text-[10px] text-zinc-400">Premium</div>
-              <div className="text-sm font-bold text-white">${item.price_premium}</div>
-              {item.premium_description && <div className="text-[10px] text-zinc-500 mt-1 line-clamp-2">{item.premium_description}</div>}
-            </button>
-          )}
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="min-w-0">
+          <Gallery
+            title={item.title}
+            images={[item.image_url, ...(item.image_urls ?? [])]}
+            emptyLabel={TYPE_LABELS[item.listing_type] ?? "Listing"}
+          />
         </div>
-      )}
 
-      {/* Description */}
-      <p className="mt-4 text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">
-        {item.description}
-      </p>
-
-      {/* Details grid */}
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <div className="p-2.5 rounded-lg bg-card border border-zinc-800">
-          <div className="text-[10px] text-zinc-500">Category</div>
-          <div className="text-xs text-white font-medium">{item.category}</div>
-        </div>
-        {item.condition && item.listing_type === "product" && (
-          <div className="p-2.5 rounded-lg bg-card border border-zinc-800">
-            <div className="text-[10px] text-zinc-500">Condition</div>
-            <div className="text-xs text-white font-medium capitalize">{item.condition.replace("_", " ")}</div>
-          </div>
-        )}
-        {item.session_duration_minutes && (
-          <div className="p-2.5 rounded-lg bg-card border border-zinc-800 flex items-center gap-1.5">
-            <Clock className="w-3 h-3 text-zinc-500" />
-            <div>
-              <div className="text-[10px] text-zinc-500">Duration</div>
-              <div className="text-xs text-white font-medium">{item.session_duration_minutes} min</div>
+        {/* Summary and buying: second on phones, pinned alongside on desktop. */}
+        <div className="space-y-5 lg:sticky lg:top-24 lg:row-span-2 lg:self-start">
+          <div>
+            <Badge>{TYPE_LABELS[item.listing_type] ?? item.listing_type}</Badge>
+            <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">{item.title}</h1>
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <Price amount={displayPrice} size="xl" suffix={item.recurring_interval ? `/${item.recurring_interval}` : undefined} />
+              {item.total_sold > 0 && <span className="text-sm text-fg-muted">{item.total_sold} sold</span>}
             </div>
           </div>
-        )}
-        {item.session_format && (
-          <div className="p-2.5 rounded-lg bg-card border border-zinc-800">
-            <div className="text-[10px] text-zinc-500">Format</div>
-            <div className="text-xs text-white font-medium capitalize">{item.session_format.replace("_", " ")}</div>
-          </div>
-        )}
-        {item.group_max_size && (
-          <div className="p-2.5 rounded-lg bg-card border border-zinc-800 flex items-center gap-1.5">
-            <Users className="w-3 h-3 text-zinc-500" />
-            <div>
-              <div className="text-[10px] text-zinc-500">Max Group</div>
-              <div className="text-xs text-white font-medium">{item.group_max_size} people</div>
-            </div>
-          </div>
-        )}
-        {item.shipping_type && item.shipping_type !== "none" && (
-          <div className="p-2.5 rounded-lg bg-card border border-zinc-800 flex items-center gap-1.5">
-            <MapPin className="w-3 h-3 text-zinc-500" />
-            <div>
-              <div className="text-[10px] text-zinc-500">Delivery</div>
-              <div className="text-xs text-white font-medium capitalize">
-                {item.shipping_type === "both" ? "Ship or Meetup" : item.shipping_type}
-                {item.shipping_price ? ` (+$${item.shipping_price})` : ""}
+
+          {tiers.length > 0 && (
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold text-foreground">Choose a package</legend>
+              <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
+                {tiers.map((tier) => {
+                  const selected = selectedTier === tier.key;
+                  return (
+                    <button
+                      key={tier.key}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setSelectedTier(selected ? null : tier.key)}
+                      className={cn(
+                        "rounded-control border p-3 text-left transition-colors",
+                        selected ? "border-foreground bg-surface-raised" : "border-line-strong hover:border-fg-subtle",
+                      )}
+                    >
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="text-sm font-medium text-foreground">{tier.label}</span>
+                        <Price amount={tier.price} />
+                      </span>
+                      {tier.description && <span className="mt-1 block text-xs leading-5 text-fg-muted">{tier.description}</span>}
+                    </button>
+                  );
+                })}
               </div>
-            </div>
-          </div>
-        )}
-        {item.refund_policy && (
-          <div className="p-2.5 rounded-lg bg-card border border-zinc-800">
-            <div className="text-[10px] text-zinc-500">Refund Policy</div>
-            <div className="text-xs text-white font-medium">{REFUND_LABELS[item.refund_policy] ?? item.refund_policy}</div>
-          </div>
-        )}
-      </div>
+            </fieldset>
+          )}
 
-      {/* Seller */}
-      {item.seller && (
-        <>
-          <Link href={`/profile/${item.seller.id}`}>
-            <div className="mt-6 p-4 rounded-xl bg-card border border-zinc-800 flex items-center gap-3 hover:border-zinc-600 transition-colors">
-              <Avatar
-                src={item.seller.avatar_url}
-                firstName={item.seller.first_name}
-                lastInitial={item.seller.last_initial}
-                size="md"
-              />
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-white">
-                    {item.seller.first_name} {item.seller.last_initial}.
-                  </span>
-                </div>
-                <span className="text-xs text-zinc-500">
-                  {item.seller.city}, {item.seller.state}
-                </span>
-              </div>
-            </div>
-          </Link>
-          <Link
-            href={`/shop/seller/${item.seller.id}`}
-            className="flex items-center justify-center gap-1.5 mt-2 text-xs text-brand-orange hover:underline"
-          >
-            <ExternalLink className="w-3 h-3" />
-            View all listings from {item.seller.first_name}
-          </Link>
-        </>
-      )}
+          {checkoutReturned && (
+            <Notice>Check your Stripe receipt for payment confirmation.</Notice>
+          )}
 
-      {/* Purchase success */}
-      {purchased && (
-        <div className="mt-6 p-4 rounded-xl bg-green-900/30 border border-green-700/50 text-center">
-          <CheckCircle className="w-6 h-6 text-green-400 mx-auto" />
-          <p className="mt-2 text-sm font-medium text-green-300">Purchase complete!</p>
-          <p className="text-xs text-zinc-500 mt-1">The seller has been notified.</p>
-        </div>
-      )}
-
-      {buyError && (
-        <div className="mt-4 p-2 rounded-lg bg-brand-red/10 text-brand-red text-sm">{buyError}</div>
-      )}
-
-      {/* Actions */}
-      {!isOwner ? (
-        <>
-          <div className="flex gap-2 mt-6">
-            <Button
-              size="lg"
-              className="flex-1"
-              disabled={buying || purchased}
-              onClick={async () => {
-                setBuying(true);
-                setBuyError(null);
-                try {
-                  const res = await fetch("/api/stripe/shop-checkout", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ itemId: item.id, tier: selectedTier }),
-                  });
-                  const data = await res.json();
-                  if (data.url) {
-                    window.location.href = data.url;
-                  } else {
-                    setBuyError(data.error || "Failed to start checkout");
-                    setBuying(false);
-                  }
-                } catch {
-                  setBuyError("Checkout failed. Try again.");
-                  setBuying(false);
-                }
-              }}
-            >
-              {buying ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</> : purchased ? "Purchased" : `Buy Now — $${displayPrice}`}
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(window.location.href);
-                  setShareCopied(true);
-                  setTimeout(() => setShareCopied(false), 2000);
-                } catch { /* fallback */ }
-              }}
-            >
-              {shareCopied ? "Copied!" : <Share2 className="w-4 h-4" />}
-            </Button>
-          </div>
-          {item.seller && (
-            <Link href={`/messages?to=${item.seller.id}`}>
-              <Button variant="outline" className="w-full mt-2">
-                <MessageSquare className="w-4 h-4 mr-2" /> Message Seller
+          {!isOwner ? (
+            <>
+              {checkoutSupported && isProduct && (
+                <FulfillmentPicker
+                  offers={offers}
+                  maxQuantity={quantityLimit}
+                  sellerCity={tidyPlace(item.seller?.city)}
+                  choice={{ ...productChoice, method: chosenMethod, quantity }}
+                  onChange={setProductChoice}
+                />
+              )}
+              {buyError && <Notice tone="danger">{buyError}</Notice>}
+              {checkoutSupported ? (
+                <StickyActionBar
+                  summary={totalCents !== null && (
+                    <>
+                      <p className="text-xs text-fg-muted">{totalNote}</p>
+                      <p className="text-xl font-bold tabular-nums tracking-tight text-foreground">{formatCents(totalCents)}</p>
+                    </>
+                  )}
+                >
+                  {currentUserId ? (
+                    <Button size="lg" loading={buying} onClick={startCheckout} className="min-w-36">
+                      {buying ? "Starting checkout" : isBooking ? "Book now" : "Buy now"}
+                    </Button>
+                  ) : (
+                    <ButtonLink href="/login" size="lg" className="min-w-36">
+                      Sign in to {isBooking ? "book" : "buy"}
+                    </ButtonLink>
+                  )}
+                </StickyActionBar>
+              ) : (
+                <Notice tone={soldOut ? "warning" : "info"} title={soldOut ? "Sold out" : "Not sold through checkout yet"}>
+                  {soldOut
+                    ? "Message the seller to ask when more are coming."
+                    : "Message the seller for availability and how to get it."}
+                </Notice>
+              )}
+              {checkoutSupported && (
+                <p className="text-xs leading-5 text-fg-subtle">
+                  The total above is what you&apos;re charged; nothing is added later.
+                </p>
+              )}
+              {item.seller && (
+                <ButtonLink href={`/messages?to=${item.seller.id}`} variant="outline" className="w-full">
+                  <MessageSquare aria-hidden="true" className="h-4 w-4" /> Message seller
+                </ButtonLink>
+              )}
+            </>
+          ) : (
+            <div className="space-y-3">
+              <Notice title="This is your listing">Buyers see everything on this page except the amounts below.</Notice>
+              <FeeBreakdown itemsCents={unitCents} feeBps={feeBps} />
+              {deleteError && <Notice tone="danger">{deleteError}</Notice>}
+              {isProduct && (
+                <ButtonLink href={`/shop/${item.id}/fulfillment`} variant="outline" className="w-full">
+                  <Settings2 aria-hidden="true" className="h-4 w-4" /> Pickup, delivery and stock
+                </ButtonLink>
+              )}
+              <Button variant="ghost" className="w-full text-danger hover:text-danger" onClick={() => setConfirmingDelete(true)}>
+                <Trash2 aria-hidden="true" className="h-4 w-4" /> Delete listing
               </Button>
-            </Link>
+              <ConfirmDialog
+                open={confirmingDelete}
+                title="Delete this listing?"
+                description="It comes out of the shop straight away. Orders already placed are not affected."
+                confirmLabel="Delete listing"
+                confirmVariant="danger"
+                busy={deleting}
+                onConfirm={handleDelete}
+                onCancel={() => setConfirmingDelete(false)}
+              />
+            </div>
           )}
-        </>
-      ) : (
-        <div className="mt-6 space-y-2">
-          <div className="p-3 rounded-xl bg-card border border-zinc-800 text-center">
-            <p className="text-sm text-zinc-400">This is your listing</p>
-          </div>
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(window.location.href);
-                setShareCopied(true);
-                setTimeout(() => setShareCopied(false), 2000);
-              } catch { /* fallback */ }
-            }}
-          >
-            <Share2 className="w-4 h-4 mr-2" /> {shareCopied ? "Link Copied!" : "Share Listing"}
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full text-brand-red border-red-900 hover:bg-brand-red/10"
-            onClick={async () => {
-              if (!confirm("Delete this listing? It will be removed from the shop.")) return;
-              const result = await deleteShopListing(item.id);
-              if (!result.error) {
-                router.push("/profile/me");
-              }
-            }}
-          >
-            <Trash2 className="w-4 h-4 mr-2" /> Delete Listing
-          </Button>
-        </div>
-      )}
 
-      {/* Platform note */}
-      <p className="mt-4 text-[10px] text-zinc-600 text-center">
-        Payments are processed by Stripe&apos;s secure checkout.
-      </p>
+          {item.seller && (
+            <section aria-label="Seller" className="rounded-card border border-line bg-card p-4 shadow-card">
+              <div className="flex items-center gap-3">
+                <Avatar src={item.seller.avatar_url} firstName={item.seller.first_name} lastInitial={item.seller.last_initial} size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground">
+                    <Link href={`/profile/${item.seller.id}`} className="rounded hover:underline">
+                      {item.seller.first_name} {item.seller.last_initial}.
+                    </Link>
+                    <Rating average={sellerRating?.average} count={sellerRating?.count} />
+                  </p>
+                  <p className="text-xs text-fg-muted">
+                    {[tidyPlace(item.seller.city), item.seller.state?.toUpperCase()].filter(Boolean).join(", ") || "Location not set"}
+                  </p>
+                </div>
+              </div>
+              <Link href={`/shop/seller/${item.seller.id}`} className="mt-3 inline-block rounded text-sm font-medium text-fg-muted underline-offset-2 hover:text-foreground hover:underline">
+                See everything {item.seller.first_name} sells
+              </Link>
+              {currentUserId && !isOwner && (
+                <SafetyActions
+                  target={{ type: "listing", id: item.id }}
+                  member={{ id: item.seller.id, name: `${item.seller.first_name} ${item.seller.last_initial}.` }}
+                  className="mt-3 -ml-2"
+                />
+              )}
+            </section>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-8">
+          <section aria-labelledby="listing-about">
+            <h2 id="listing-about" className="section-title">About this {isProduct ? "item" : "listing"}</h2>
+            <p className="mt-3 whitespace-pre-wrap text-base leading-7 text-fg-muted">{item.description}</p>
+          </section>
+
+          <section aria-labelledby="listing-details">
+            <h2 id="listing-details" className="section-title">Details</h2>
+            <dl className="mt-3 divide-y divide-line rounded-card border border-line bg-card">
+              {details.map(([label, value]) => (
+                <div key={label} className="flex items-baseline justify-between gap-6 px-4 py-3 text-sm">
+                  <dt className="text-fg-muted">{label}</dt>
+                  <dd className="text-right font-medium text-foreground first-letter:uppercase">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <ShopReviews itemId={item.id} />
+
+          {/* Platform note (main #32): said once, for buyers and sellers alike. */}
+          {checkoutSupported && (
+            <p className="text-center text-xs text-fg-subtle">
+              Payments are processed by Stripe&apos;s secure checkout.
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function ShopItemPage() {
   return (
-    <Suspense fallback={<div className="max-w-lg mx-auto px-4 py-20 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-zinc-500" /></div>}>
+    <Suspense fallback={<ListingSkeleton />}>
       <ShopItemPageInner />
     </Suspense>
   );

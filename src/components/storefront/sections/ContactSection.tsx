@@ -1,4 +1,5 @@
 import { Globe, Phone, Mail, Camera, Music2, Users, Video } from "lucide-react";
+import type { SocialLinks } from "@/lib/actions/storefronts";
 
 // lucide-react 1.x removed branded social icons (trademark concerns), so we
 // use platform-agnostic alternatives. The label text below ("Instagram",
@@ -6,7 +7,6 @@ import { Globe, Phone, Mail, Camera, Music2, Users, Video } from "lucide-react";
 const Instagram = Camera;
 const Facebook = Users;
 const Youtube = Video;
-import type { SocialLinks } from "@/lib/actions/storefronts";
 
 export interface ContactSectionProps {
   social: SocialLinks | null;
@@ -19,37 +19,33 @@ export function ContactSection({ social, businessName }: ContactSectionProps) {
   if (items.length === 0) return null;
 
   return (
-    <section className="py-12" aria-label="Contact">
-      <div className="px-6 sm:px-10">
-        <h2 className="text-2xl sm:text-3xl font-black text-white mb-2">
-          Get in touch
-        </h2>
-        <p className="text-zinc-400 text-sm mb-6">
-          Reach out to {businessName} directly through any channel below.
-        </p>
+    <section aria-labelledby="store-contact-heading">
+      <h2 id="store-contact-heading" className="section-title">Get in touch</h2>
+      <p className="mt-1 text-sm leading-6 text-fg-muted">
+        Reach {businessName} directly.
+      </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-w-3xl">
-          {items.map((item) => (
+      <ul className="mt-4 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((item) => (
+          <li key={item.label}>
             <a
-              key={item.label}
               href={item.href}
               target={item.external ? "_blank" : undefined}
               rel={item.external ? "noopener noreferrer" : undefined}
-              className="flex items-center gap-3 rounded-xl px-4 py-3 ring-1 ring-zinc-800 bg-card hover:bg-zinc-900/60 transition-colors"
+              className="flex items-center gap-3 rounded-card border border-line bg-card px-4 py-3 shadow-card transition-colors hover:border-line-strong"
             >
-              <span className="w-9 h-9 rounded-full flex items-center justify-center bg-[color:var(--sf-brand)] text-[color:var(--sf-on-brand)] shrink-0">
-                <item.Icon className="w-4 h-4" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--sf-brand)] text-[color:var(--sf-on-brand)]">
+                <item.Icon aria-hidden="true" className="h-4 w-4" />
               </span>
-              <div className="min-w-0">
-                <div className="text-xs uppercase tracking-wider text-zinc-500 font-bold">
-                  {item.label}
-                </div>
-                <div className="text-sm text-white truncate">{item.display}</div>
-              </div>
+              <span className="min-w-0">
+                <span className="eyebrow block">{item.label}</span>
+                <span className="block truncate text-sm text-foreground">{item.display}</span>
+                {item.external && <span className="sr-only">(opens in a new tab)</span>}
+              </span>
             </a>
-          ))}
-        </div>
-      </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

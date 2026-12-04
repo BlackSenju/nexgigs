@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Track a unique view on a job. Increments total views always,
@@ -51,7 +52,7 @@ export async function toggleSaveJob(jobId: string): Promise<{ saved: boolean; er
     user_id_input: user.id,
   });
 
-  if (error) return { saved: false, error: error.message };
+  if (error) return { saved: false, error: safeError("analytics.toggleSaveJob", error, "We couldn't save that. Please try again.") };
   return { saved: Boolean(data) };
 }
 
@@ -89,7 +90,7 @@ export async function getSavedJobs() {
       job_id,
       created_at,
       job:nexgigs_jobs(
-        id, title, category, city, neighborhood, price, price_min, price_max,
+        id, poster_id, title, category, city, neighborhood, price, price_min, price_max,
         hourly_rate, duration_type, is_urgent, status, applications_count,
         views_count, created_at,
         poster:nexgigs_profiles!poster_id(first_name, last_initial)
@@ -125,7 +126,7 @@ export async function getJobAnalytics(jobId: string) {
     .select("duration_seconds")
     .eq("job_id", jobId);
 
-  const durations = (viewStats ?? []).map((v) => v.duration_seconds).filter((d) => d > 0);
+  const durations = (viewStats ?? []).map((v) => v.duration_seconds).filter((d): d is number => typeof d === "number" && d > 0);
   const avgDuration = durations.length > 0
     ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length)
     : 0;

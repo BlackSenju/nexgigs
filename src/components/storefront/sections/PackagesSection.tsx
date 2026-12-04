@@ -1,106 +1,105 @@
-import Link from "next/link";
+"use client";
 
-export interface PackageItem {
-  id: string;
-  title: string;
-  description: string | null;
-  price: number;
-  listing_type: string | null;
-  recurring_interval: string | null;
+import { useMemo, useState } from "react";
+import { Plus, Store } from "lucide-react";
+import { ListingCard, ListingGrid, type ListingCardData } from "@/components/shop/listing-card";
+import { ButtonLink } from "@/components/ui/button";
+import { ChipGroup } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
+import type { StorefrontPublicView } from "@/lib/actions/storefronts";
+import { LISTING_TYPE_LABELS, catalogPriceSuffix } from "@/lib/shop-card";
+
+type CatalogItem = StorefrontPublicView["packages"][number];
+
+const FILTER_LABELS: Record<string, string> = {
+  product: "Products",
+  digital: "Digital",
+  service: "Services",
+  experience: "Experiences",
+  subscription: "Subscriptions",
+};
+
+const ALL = "all";
+
+/** A catalog row as the shared listing card shows it. Only fields the catalog query returns. */
+function toCatalogCard(item: CatalogItem): ListingCardData {
+  return {
+    id: item.id,
+    title: item.title,
+    price: item.price,
+    priceSuffix: catalogPriceSuffix(item.listing_type, item.recurring_interval),
+    imageUrl: item.image_url,
+    typeLabel: item.listing_type ? LISTING_TYPE_LABELS[item.listing_type] ?? null : null,
+  };
 }
 
-export interface PackagesSectionProps {
-  items: PackageItem[];
-}
+export function PackagesSection({
+  items,
+  isOwnerPreview = false,
+}: {
+  items: CatalogItem[];
+  isOwnerPreview?: boolean;
+}) {
+  const [filter, setFilter] = useState<string>(ALL);
 
-export function PackagesSection({ items }: PackagesSectionProps) {
-  if (items.length === 0) return null;
+  // Only offer filters for types this seller actually lists, in a stable order.
+  const types = useMemo(() => {
+    const present = new Set(items.map((item) => item.listing_type).filter(Boolean) as string[]);
+    return Object.keys(FILTER_LABELS).filter((type) => present.has(type));
+  }, [items]);
+
+  const visible = filter === ALL ? items : items.filter((item) => item.listing_type === filter);
+
+  if (items.length === 0) {
+    if (!isOwnerPreview) return null;
+    return (
+      <section aria-labelledby="store-catalog-heading">
+        <h2 id="store-catalog-heading" className="section-title">Catalog</h2>
+        <div className="mt-4 rounded-card border border-dashed border-line-strong">
+          <EmptyState
+            icon={Store}
+            headingLevel="h3"
+            title="Your catalog is empty"
+            description="Visitors won't see this section until you have an active listing."
+            action={(
+              // Inside the editor's preview frame, open the listing form in the full window.
+              <ButtonLink href="/shop/sell" target="_top" variant="outline">
+                <Plus aria-hidden="true" className="h-4 w-4" /> Add your first listing
+              </ButtonLink>
+            )}
+            className="py-10"
+          />
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <section className="py-12" aria-label="Offerings">
-      <div className="px-6 sm:px-10">
-        <h2 className="text-2xl sm:text-3xl font-black text-white mb-2">
-          What we offer
-        </h2>
-        <p className="text-zinc-400 text-sm mb-8">
-          Pick the package that fits — book or message us about it directly.
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {items.map((item) => (
-            <PackageCard key={item.id} item={item} />
-          ))}
-        </div>
-      </div>
+    <section aria-labelledby="store-catalog-heading">
+      <h2 id="store-catalog-heading" className="section-title">Catalog</h2>
+      {types.length > 1 && (
+        <ChipGroup
+          label="Filter catalog"
+          options={[
+            { key: ALL, label: "All" },
+            ...types.map((type) => ({ key: type, label: FILTER_LABELS[type] })),
+          ]}
+          active={filter}
+          onSelect={setFilter}
+          className="mt-4"
+        />
+      )}
+      <ListingGrid className="mt-4">
+        {visible.map((item) => (
+          <ListingCard
+            key={item.id}
+            listing={toCatalogCard(item)}
+            // Inside the editor's preview frame, open listings in the full window.
+            target={isOwnerPreview ? "_top" : undefined}
+            headingLevel="h3"
+          />
+        ))}
+      </ListingGrid>
     </section>
   );
-}
-
-function PackageCard({ item }: { item: PackageItem }) {
-  const featured = /most popular|⭐|featured/i.test(item.title);
-  const interval = item.recurring_interval;
-  const priceSuffix = interval
-    ? `/${shortenInterval(interval)}`
-    : item.listing_type === "subscription"
-      ? "/mo"
-      : "";
-
-  return (
-    <Link
-      href={`/shop/${item.id}`}
-      className={
-        "group relative rounded-2xl p-5 transition-colors flex flex-col gap-3 " +
-        (featured
-          ? "ring-2 ring-[color:var(--sf-brand)] bg-card hover:bg-card/80"
-          : "ring-1 ring-zinc-800 bg-card hover:bg-zinc-900/60")
-      }
-    >
-      {featured && (
-        <div className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[color:var(--sf-brand)] text-[color:var(--sf-on-brand)]">
-          Featured
-        </div>
-      )}
-
-      <h3 className="text-base font-bold text-white leading-snug">
-        {item.title}
-      </h3>
-
-      {item.description && (
-        <p className="text-sm text-zinc-400 line-clamp-3">
-          {item.description}
-        </p>
-      )}
-
-      <div className="mt-auto pt-2 flex items-baseline gap-1">
-        <span className="text-2xl font-black text-white">
-          ${formatPrice(item.price)}
-        </span>
-        {priceSuffix && (
-          <span className="text-sm text-zinc-500 font-medium">
-            {priceSuffix}
-          </span>
-        )}
-      </div>
-
-      <span className="text-sm font-semibold text-[color:var(--sf-brand)] group-hover:underline">
-        View details →
-      </span>
-    </Link>
-  );
-}
-
-function formatPrice(n: number): string {
-  if (Number.isInteger(n)) return n.toString();
-  return n.toFixed(2);
-}
-
-function shortenInterval(raw: string): string {
-  const map: Record<string, string> = {
-    weekly: "wk",
-    biweekly: "2wk",
-    monthly: "mo",
-    quarterly: "qtr",
-    yearly: "yr",
-  };
-  return map[raw.toLowerCase()] ?? raw;
 }

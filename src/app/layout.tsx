@@ -2,35 +2,36 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
+import { ThemeScript } from "@/components/theme/theme-script";
+import { DEFAULT_THEME, THEME_COLORS } from "@/lib/theme";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "NexGigs — Your City. Your Skill. Your Money.",
   description:
-    "NexGigs is a hyperlocal community gig economy marketplace where everyday people earn money from their skills.",
+    "Find local gigs, hire independent help, and discover products and services from Milwaukee sellers on NexGigs.",
   keywords: ["gig economy", "freelance", "local jobs", "side hustle", "Milwaukee"],
   manifest: "/manifest.json",
   openGraph: {
     title: "NexGigs — Your City. Your Skill. Your Money.",
     description:
-      "Find local gigs or hire skilled people in your community. From haircuts to coding to landscaping.",
+      "Find local gigs, hire independent help, and discover products and services from Milwaukee sellers.",
     type: "website",
     url: "https://nexgigs.com",
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "NexGigs",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FF4D00",
+  // Swapped to the saved look by ThemeScript before first paint.
+  themeColor: THEME_COLORS[DEFAULT_THEME],
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({
@@ -39,9 +40,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} data-theme={DEFAULT_THEME} suppressHydrationWarning>
       <head>
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+        <ThemeScript />
+        <link rel="apple-touch-icon" href="/icons/connected-n-apple-180.png" />
       </head>
       <body className="bg-background text-foreground font-sans antialiased">
         {children}

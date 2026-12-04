@@ -6,6 +6,8 @@
  * required under CAN-SPAM).
  */
 
+import { siteUrl } from "@/lib/site-url";
+
 export interface EmailTemplate {
   subject: string;
   html: string;
@@ -21,7 +23,8 @@ export interface WrapOptions {
   readonly unsubscribeUrl?: string;
 }
 
-const BASE_URL = "https://nexgigs.com";
+// The site that sent the email: nexgigs.com, or the preview on staging.
+const BASE_URL = siteUrl();
 
 export function wrapEmail(content: string, options: WrapOptions = {}): string {
   const preheader = options.preheader ?? "";

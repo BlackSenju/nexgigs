@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Request to exchange contact info with another user.
@@ -20,12 +21,9 @@ export async function requestContactExchange(input: {
 
   if (user.id === input.targetId) return { error: "Cannot exchange with yourself" };
 
-  // Get requester contact info
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("contact_phone, contact_email_public, contact_social, share_phone_enabled, share_email_enabled, share_social_enabled")
-    .eq("id", user.id)
-    .single();
+  // Get requester contact info. Contact fields are private columns, so a
+  // member's own are read through nexgigs_my_profile().
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   if (!profile) return { error: "Profile not found" };
 
@@ -50,7 +48,7 @@ export async function requestContactExchange(input: {
 
   if (error) {
     if (error.code === "23505") return { error: "Contact exchange already requested" };
-    return { error: error.message };
+    return { error: safeError("contact.requestContactExchange", error, "We couldn't save that. Please try again.") };
   }
 
   return { exchange };
@@ -76,11 +74,7 @@ export async function approveContactExchange(exchangeId: string) {
   if (!exchange) return { error: "Exchange not found or not authorized" };
 
   // Get target (current user) contact info
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("contact_phone, contact_email_public, contact_social")
-    .eq("id", user.id)
-    .single();
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   // Update with target's info and mark approved
   const { error } = await supabase
@@ -94,7 +88,7 @@ export async function approveContactExchange(exchangeId: string) {
     })
     .eq("id", exchangeId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("contact.approveContactExchange", error) };
   return { success: true };
 }
 
@@ -112,7 +106,7 @@ export async function declineContactExchange(exchangeId: string) {
     .eq("id", exchangeId)
     .eq("target_id", user.id);
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("contact.declineContactExchange", error) } : { success: true };
 }
 
 /**

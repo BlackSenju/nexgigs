@@ -1,8 +1,8 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { sendPush, type PushPayload } from "@/lib/push";
+import { isTrustedPushEndpoint } from "@/lib/push";
+import { safeError } from "@/lib/safe-error";
 
 export async function savePushSubscription(input: {
   endpoint: string;
@@ -16,6 +16,11 @@ export async function savePushSubscription(input: {
   } = await supabase.auth.getUser();
 
   if (!user) return { error: "Not authenticated" };
+  if (!input || !isTrustedPushEndpoint(input.endpoint) ||
+      typeof input.p256dh !== "string" || !/^[A-Za-z0-9_-]{87}$/.test(input.p256dh) ||
+      typeof input.auth !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(input.auth)) {
+    return { error: "Invalid browser subscription" };
+  }
 
   const { error } = await supabase
     .from("nexgigs_push_subscriptions")
@@ -25,13 +30,13 @@ export async function savePushSubscription(input: {
         endpoint: input.endpoint,
         p256dh_key: input.p256dh,
         auth_key: input.auth,
-        user_agent: input.userAgent ?? null,
+        user_agent: typeof input.userAgent === "string" ? input.userAgent.slice(0, 400) : null,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id,endpoint" }
     );
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("push-subscriptions.savePushSubscription", error, "We couldn't save that. Please try again.") };
   return { success: true };
 }
 
@@ -49,53 +54,17 @@ export async function removePushSubscription(endpoint: string) {
     .eq("user_id", user.id)
     .eq("endpoint", endpoint);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("push-subscriptions.removePushSubscription", error, "We couldn't complete that. Please try again.") };
   return { success: true };
 }
 
-/**
- * Send a push notification to all devices subscribed by a specific user.
- * Silently removes expired subscriptions.
- */
-export async function sendPushToUser(
-  userId: string,
-  payload: PushPayload
-): Promise<{ sent: number; failed: number }> {
-  const supabase = createAdminClient();
+export async function hasPushSubscription(endpoint: string): Promise<boolean> {
+  if (!isTrustedPushEndpoint(endpoint)) return false;
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
 
-  const { data: subscriptions } = await supabase
-    .from("nexgigs_push_subscriptions")
-    .select("endpoint, p256dh_key, auth_key")
-    .eq("user_id", userId);
-
-  if (!subscriptions || subscriptions.length === 0) {
-    return { sent: 0, failed: 0 };
-  }
-
-  let sent = 0;
-  let failed = 0;
-  const expiredEndpoints: string[] = [];
-
-  for (const sub of subscriptions) {
-    const result = await sendPush(sub, payload);
-    if (result.success) {
-      sent++;
-    } else {
-      failed++;
-      if (result.expired) {
-        expiredEndpoints.push(sub.endpoint);
-      }
-    }
-  }
-
-  // Clean up expired subscriptions
-  if (expiredEndpoints.length > 0) {
-    await supabase
-      .from("nexgigs_push_subscriptions")
-      .delete()
-      .eq("user_id", userId)
-      .in("endpoint", expiredEndpoints);
-  }
-
-  return { sent, failed };
+  const { data } = await supabase.from("nexgigs_push_subscriptions")
+    .select("id").eq("user_id", user.id).eq("endpoint", endpoint).maybeSingle();
+  return Boolean(data);
 }

@@ -3,8 +3,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAuditEvent } from "@/lib/audit";
-import { sendNotification } from "@/lib/actions/notifications";
+import { sendNotification } from "@/lib/notifications";
 import { sendEmail, hiredEmail } from "@/lib/email";
+import { safeError } from "@/lib/safe-error";
+import { legacyGigStepClosed } from "@/lib/gig-payments";
 
 /**
  * Get all applications for a specific job (poster only).
@@ -44,6 +46,8 @@ export async function getJobApplications(jobId: string) {
   const enriched = await Promise.all(
     (applications ?? []).map(async (app) => {
       const giggerId = app.gigger_id;
+      // An application whose applicant's account is gone has nothing to look up.
+      if (!giggerId) return { ...app, gigger_rating: null, gigger_xp: null, gigger_skills: [] };
       const [ratingRes, xpRes, skillsRes] = await Promise.all([
         supabase.from("nexgigs_user_ratings").select("average_rating, total_ratings").eq("user_id", giggerId).single(),
         supabase.from("nexgigs_user_xp").select("current_level, level_title, gigs_completed").eq("user_id", giggerId).single(),
@@ -65,6 +69,8 @@ export async function getJobApplications(jobId: string) {
  * Accept an application — poster hires the gigger.
  */
 export async function acceptApplication(applicationId: string, jobId: string) {
+  const closed = legacyGigStepClosed();
+  if (closed) return closed;
   const supabase = createClient();
   const {
     data: { user },
@@ -100,7 +106,7 @@ export async function acceptApplication(applicationId: string, jobId: string) {
     .update({ status: "accepted" })
     .eq("id", applicationId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("applications.acceptApplication", error, "We couldn't save that. Please try again.") };
 
   // Reject other pending applications
   await supabase
@@ -119,7 +125,8 @@ export async function acceptApplication(applicationId: string, jobId: string) {
   await logAuditEvent(user.id, "job.hired", "application", applicationId, { jobId });
 
   // Notify the hired gigger (in-app + email)
-  if (application?.gigger_id) {
+  const hiredGiggerId = application?.gigger_id;
+  if (hiredGiggerId) {
     const { data: job } = await supabase
       .from("nexgigs_jobs")
       .select("title, price")
@@ -128,7 +135,7 @@ export async function acceptApplication(applicationId: string, jobId: string) {
 
     await Promise.all([
       sendNotification({
-        userId: application.gigger_id,
+        userId: hiredGiggerId,
         type: "hired",
         title: "You've been hired!",
         body: `You've been hired for "${job?.title ?? "a gig"}"`,
@@ -141,11 +148,11 @@ export async function acceptApplication(applicationId: string, jobId: string) {
           const admin = createAdminClient();
 
           const [giggerAuth, giggerProfile, posterProfile] = await Promise.all([
-            admin.auth.admin.getUserById(application.gigger_id),
+            admin.auth.admin.getUserById(hiredGiggerId),
             admin
               .from("nexgigs_profiles")
               .select("first_name")
-              .eq("id", application.gigger_id)
+              .eq("id", hiredGiggerId)
               .maybeSingle(),
             admin
               .from("nexgigs_profiles")
@@ -205,5 +212,5 @@ export async function rejectApplication(applicationId: string) {
     .update({ status: "rejected" })
     .eq("id", applicationId);
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("applications.rejectApplication", error, "We couldn't save that. Please try again.") } : { success: true };
 }

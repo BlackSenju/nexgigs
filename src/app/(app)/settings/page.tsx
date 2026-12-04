@@ -8,25 +8,34 @@ import { StateSelect } from "@/components/ui/state-select";
 import { CityInput } from "@/components/ui/city-input";
 import { BackButton } from "@/components/ui/back-button";
 import { createClient } from "@/lib/supabase/client";
-import { uploadAvatar } from "@/lib/actions/uploads";
+import { ImageHeaderEditor } from "@/components/profile/image-header-editor";
+import { BusinessLogo } from "@/components/profile/business-logo";
+import { FounderPerksCard } from "@/components/profile/founder-perks-card";
+import type { ImageKind } from "@/lib/profile-images";
 import { addSkill, removeSkill, updateProfile } from "@/lib/actions/profile";
 import { SERVICE_CATEGORIES, SKILL_SUGGESTIONS } from "@/lib/constants";
 import {
-  Shield, Camera, Plus, Loader2, X, ChevronRight,
+  Shield, Plus, Loader2, X, ChevronRight,
   CheckCircle, CreditCard, DollarSign, Award, LogOut,
-  User, Globe, Bell, Lock, Sparkles, HelpCircle, Compass, Building2,
+  User, Globe, Bell, Lock, Sparkles, HelpCircle, Compass, Building2, Ban, Trash2, Palette,
 } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { Notice } from "@/components/ui/notice";
+import { ThemePicker } from "@/components/theme/theme-toggle";
+
+/** What this page shows of the member's own row. Their payout id says whether payouts are set up. */
+const SETTINGS_PROFILE_COLUMNS =
+  "id, first_name, last_initial, avatar_url, banner_url, business_logo_url, business_banner_url, bio, city, state, neighborhood, business_name, identity_verified, background_checked, is_admin, stripe_connect_account_id";
 
 export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [settingUpPayouts, setSettingUpPayouts] = useState(false);
   const [showSkillForm, setShowSkillForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null);
   const [skills, setSkills] = useState<Array<Record<string, unknown>>>([]);
-  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [newSkillName, setNewSkillName] = useState("");
   const [newSkillCategory, setNewSkillCategory] = useState("");
@@ -51,7 +60,8 @@ export default function SettingsPage() {
           return;
         }
         const [profileRes, skillsRes] = await Promise.all([
-          supabase.from("nexgigs_profiles").select("*").eq("id", user.id).maybeSingle(),
+          // The member's own row: "payouts set up" comes from a private column.
+          supabase.rpc("nexgigs_my_profile").select(SETTINGS_PROFILE_COLUMNS).maybeSingle(),
           supabase.from("nexgigs_skills").select("*").eq("user_id", user.id),
         ]);
         setProfile(profileRes.data);
@@ -69,15 +79,15 @@ export default function SettingsPage() {
     load();
   }, []);
 
-  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file || !profile) return;
-    setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    const result = await uploadAvatar(formData);
-    if (result.avatarUrl) setProfile({ ...profile, avatar_url: result.avatarUrl });
-    setUploading(false);
+  // Which profile column each picture lives in, so the page shows the new one at once.
+  const IMAGE_COLUMNS: Partial<Record<ImageKind, string>> = {
+    avatar: "avatar_url", banner: "banner_url",
+    business_logo: "business_logo_url", business_banner: "business_banner_url",
+  };
+
+  function handleImageChange(kind: ImageKind, url: string | null) {
+    const column = IMAGE_COLUMNS[kind];
+    if (column) setProfile((current) => (current ? { ...current, [column]: url } : current));
   }
 
   async function handleSaveProfile() {
@@ -110,14 +120,14 @@ export default function SettingsPage() {
   if (loading) return <div className="max-w-lg mx-auto px-4 py-20 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-zinc-500" /></div>;
   if (!profile) return (
     <div className="max-w-lg mx-auto px-4 py-20 text-center">
-      <h1 className="text-xl font-black text-white">Profile Not Found</h1>
+      <h1 className="text-xl font-bold text-foreground">Profile Not Found</h1>
       <p className="mt-2 text-sm text-zinc-400">
         We couldn&apos;t load your profile. Try logging out and back in,
         or contact support if this keeps happening.
       </p>
       <button
         onClick={handleLogout}
-        className="mt-4 text-xs text-brand-orange hover:underline"
+        className="mt-4 text-xs text-accent-ink hover:underline"
       >
         Log out
       </button>
@@ -127,23 +137,42 @@ export default function SettingsPage() {
   return (
     <div className="max-w-lg mx-auto px-4 py-4">
       <BackButton fallbackHref="/profile/me" />
-      <h1 className="text-xl font-black text-white mb-6">Settings</h1>
+      <h1 className="text-xl font-bold text-foreground mb-6">Settings</h1>
+      {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
 
-      {/* Avatar */}
-      <div className="flex items-center gap-4 mb-6 p-4 rounded-xl bg-card border border-zinc-800">
-        <div className="relative">
-          <Avatar src={profile.avatar_url as string} firstName={profile.first_name as string} lastInitial={profile.last_initial as string} size="lg" />
-          <button onClick={() => avatarInputRef.current?.click()} disabled={uploading}
-            className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-brand-orange flex items-center justify-center">
-            {uploading ? <Loader2 className="w-3 h-3 text-white animate-spin" /> : <Camera className="w-3 h-3 text-white" />}
-          </button>
-          <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
-        </div>
-        <div>
-          <h2 className="text-base font-bold text-white">{profile.first_name as string} {profile.last_initial as string}.</h2>
+      {/* Photo and banner */}
+      <div className="mb-6 rounded-xl bg-card border border-line p-3">
+        <ImageHeaderEditor
+          bannerKind="banner"
+          bannerUrl={(profile.banner_url as string | null) ?? null}
+          pictureKind="avatar"
+          pictureUrl={(profile.avatar_url as string | null) ?? null}
+          picture={<Avatar src={profile.avatar_url as string} firstName={profile.first_name as string} lastInitial={profile.last_initial as string} size="xl" />}
+          onChange={handleImageChange}
+        />
+        <div className="mt-2 px-1">
+          <h2 className="text-base font-bold text-foreground">{profile.first_name as string} {profile.last_initial as string}.</h2>
           <p className="text-xs text-zinc-400">{profile.city as string}, {profile.state as string}</p>
         </div>
       </div>
+
+      {/* The business's own logo and banner, separate from the member's photo */}
+      {Boolean(profile.business_name) && (
+        <div className="mb-6 rounded-xl bg-card border border-line p-3">
+          <h3 className="mb-3 px-1 text-sm font-bold text-foreground flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-green-400" /> {profile.business_name as string}
+          </h3>
+          <ImageHeaderEditor
+            bannerKind="business_banner"
+            bannerUrl={(profile.business_banner_url as string | null) ?? null}
+            pictureKind="business_logo"
+            pictureUrl={(profile.business_logo_url as string | null) ?? null}
+            picture={<BusinessLogo url={profile.business_logo_url as string | null} name={profile.business_name as string} />}
+            onChange={handleImageChange}
+          />
+          <p className="mt-2 px-1 text-xs text-zinc-400">Shown on your business page instead of your personal photo.</p>
+        </div>
+      )}
 
       {/* Business Profile Prompt — only if no business_name */}
       {!profile.business_name && (
@@ -153,8 +182,8 @@ export default function SettingsPage() {
               <Building2 className="w-5 h-5 text-green-400" />
             </div>
             <div className="flex-1">
-              <h3 className="text-sm font-bold text-white">Representing a Business?</h3>
-              <p className="mt-0.5 text-[11px] text-zinc-400 leading-relaxed">
+              <h3 className="text-sm font-bold text-foreground">Representing a Business?</h3>
+              <p className="mt-0.5 text-xs text-zinc-400 leading-relaxed">
                 Set up a company profile to unlock business tools like bulk hiring, analytics,
                 talent pool, invoices, and more. Free to set up.
               </p>
@@ -171,20 +200,22 @@ export default function SettingsPage() {
       {/* AI Profile Builder */}
       <div className="p-3 rounded-xl bg-brand-orange/5 border border-brand-orange/20 mb-4 flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-bold text-white flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-brand-orange" /> AI Profile Builder</h3>
-          <p className="text-[11px] text-zinc-400">Let AI write your bio and set up your profile in 60 seconds</p>
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-accent-ink" /> AI Profile Builder</h3>
+          <p className="text-xs text-zinc-400">Let AI write your bio and set up your profile in 60 seconds</p>
         </div>
         <Link href="/settings/ai-profile"><Button size="sm">Build</Button></Link>
       </div>
 
       {/* Bio & Location */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-4">
-        <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><User className="w-4 h-4 text-brand-orange" /> Profile Info</h3>
+      <FounderPerksCard />
+
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
+        <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2"><User className="w-4 h-4 text-accent-ink" /> Profile Info</h3>
         <div className="space-y-3">
           <div className="space-y-1">
             <label className="block text-xs font-medium text-zinc-400">Bio</label>
             <textarea value={editBio} onChange={(e) => setEditBio(e.target.value)} rows={3}
-              className="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-background text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
+              className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange resize-none"
               placeholder="Tell people about your skills..." />
           </div>
           <CityInput label="City" value={editCity} onChange={setEditCity}
@@ -200,15 +231,15 @@ export default function SettingsPage() {
       </div>
 
       {/* Skills */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-4">
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2"><Globe className="w-4 h-4 text-brand-orange" /> Skills ({skills.length})</h3>
-          <button onClick={() => setShowSkillForm(!showSkillForm)} className="text-xs text-brand-orange hover:underline">
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Globe className="w-4 h-4 text-accent-ink" /> Skills ({skills.length})</h3>
+          <button onClick={() => setShowSkillForm(!showSkillForm)} className="text-xs text-accent-ink hover:underline">
             {showSkillForm ? "Cancel" : <><Plus className="w-3 h-3 inline mr-0.5" /> Add</>}
           </button>
         </div>
         {showSkillForm && (
-          <div className="mb-3 p-3 rounded-lg bg-zinc-900 border border-zinc-700 space-y-2">
+          <div className="mb-3 p-3 rounded-lg bg-zinc-900 border border-line-strong space-y-2">
             <Combobox options={SERVICE_CATEGORIES.map((c) => ({ value: c.name, label: c.name }))} value={newSkillCategory}
               onChange={(val) => { setNewSkillCategory(val); setNewSkillName(""); }} placeholder="Select category..." />
             {newSkillCategory && <Combobox options={currentCategorySkills} value={newSkillName} onChange={setNewSkillName} placeholder="Select skill..." />}
@@ -219,9 +250,9 @@ export default function SettingsPage() {
         {skills.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {skills.map((skill) => (
-              <div key={skill.id as string} className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-700 group">
+              <div key={skill.id as string} className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 border border-line-strong group">
                 <span className="text-xs text-zinc-300">{skill.skill_name as string}</span>
-                {Number(skill.experience_years) > 0 && <span className="text-[10px] text-zinc-500">{skill.experience_years as number}y</span>}
+                {Number(skill.experience_years) > 0 && <span className="text-xs text-zinc-500">{skill.experience_years as number}y</span>}
                 <button onClick={() => handleRemoveSkill(skill.id as string)} className="ml-0.5 text-zinc-600 hover:text-brand-red opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-3 h-3" /></button>
               </div>
             ))}
@@ -230,8 +261,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Verification */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-4">
-        <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><Shield className="w-4 h-4 text-brand-orange" /> Verification</h3>
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
+        <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2"><Shield className="w-4 h-4 text-accent-ink" /> Verification</h3>
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div><span className="text-sm text-zinc-300">ID Verification</span><p className="text-xs text-zinc-500">Government ID + selfie</p></div>
@@ -255,8 +286,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Payment Setup */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-4">
-        <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-2"><CreditCard className="w-4 h-4 text-brand-orange" /> Get Paid</h3>
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
+        <h3 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2"><CreditCard className="w-4 h-4 text-accent-ink" /> Get Paid</h3>
         <p className="text-xs text-zinc-500 mb-3">Connect your bank account or debit card to receive payments from gigs and shop sales.</p>
         {profile.stripe_connect_account_id ? (
           <div className="flex items-center justify-between">
@@ -269,59 +300,72 @@ export default function SettingsPage() {
           </div>
         ) : (
           <>
-            <Button size="sm" className="w-full" id="setup-payments-btn" onClick={async () => {
-              const btn = document.getElementById("setup-payments-btn");
-              if (btn) btn.textContent = "Setting up...";
+            <Button size="sm" className="w-full" loading={settingUpPayouts} onClick={async () => {
+              setNotice(null);
+              setSettingUpPayouts(true);
               try {
                 const res = await fetch("/api/stripe/connect", { method: "POST" });
                 const data = await res.json();
                 if (data.onboardingUrl) {
                   window.location.href = data.onboardingUrl;
-                } else if (data.status === "active") {
-                  alert("Your payments are already set up!");
-                  window.location.reload();
-                } else {
-                  alert(data.error || "Failed to start payment setup. Make sure STRIPE_SECRET_KEY is configured.");
-                  if (btn) btn.textContent = "Set Up Payments";
+                  return;
                 }
+                if (data.status === "active") {
+                  window.location.reload();
+                  return;
+                }
+                setNotice(typeof data.error === "string" ? data.error : "We couldn't start payout setup. Please try again.");
               } catch {
-                alert("Payment setup failed. Check your internet connection and try again.");
-                if (btn) btn.textContent = "Set Up Payments";
+                setNotice("We couldn't start payout setup. Check your connection and try again.");
               }
-            }}><CreditCard className="w-3 h-3 mr-1" /> Set Up Payments</Button>
+              setSettingUpPayouts(false);
+            }}><CreditCard className="w-3 h-3 mr-1" /> {settingUpPayouts ? "Opening Stripe" : "Set up payouts"}</Button>
           </>
         )}
-        <p className="text-[10px] text-zinc-600 mt-2">Supports bank accounts, debit cards (Cash App, Chime, etc.). Powered by Stripe.</p>
+        <p className="text-xs text-zinc-600 mt-2">Supports bank accounts, debit cards (Cash App, Chime, etc.). Powered by Stripe.</p>
+      </div>
+
+      {/* Appearance */}
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
+        <h3 className="text-sm font-bold text-foreground mb-1 flex items-center gap-2"><Palette className="w-4 h-4 text-accent-ink" /> Appearance</h3>
+        <p className="text-xs text-fg-muted mb-3">Saved on this device.</p>
+        <ThemePicker />
       </div>
 
       {/* Account Links */}
-      <div className="p-4 rounded-xl bg-card border border-zinc-800 mb-4">
-        <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-2"><Lock className="w-4 h-4 text-brand-orange" /> Account</h3>
+      <div className="p-4 rounded-xl bg-card border border-line mb-4">
+        <h3 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2"><Lock className="w-4 h-4 text-accent-ink" /> Account</h3>
         <div className="space-y-1">
-          <Link href="/earnings" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/earnings" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><DollarSign className="w-4 h-4" /> Earnings & Taxes</span><ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/subscription" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/subscription" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Award className="w-4 h-4" /> Subscription</span><ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/insurance" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/insurance" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Shield className="w-4 h-4" /> NexGigs Shield</span><ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/safety" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/safety" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Bell className="w-4 h-4" /> Safety & Notifications</span><ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/support" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/settings/blocked" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
+            <span className="flex items-center gap-2"><Ban className="w-4 h-4" /> Blocked members</span><ChevronRight className="w-4 h-4" />
+          </Link>
+          <Link href="/settings/account" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
+            <span className="flex items-center gap-2"><Trash2 className="w-4 h-4" /> Account and data</span><ChevronRight className="w-4 h-4" />
+          </Link>
+          <Link href="/support" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><HelpCircle className="w-4 h-4" /> Support</span><ChevronRight className="w-4 h-4" />
           </Link>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("nexgigs:start-tour"))}
-            className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors w-full"
+            className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors w-full"
           >
             <span className="flex items-center gap-2"><Compass className="w-4 h-4" /> Take the Tour Again</span>
             <ChevronRight className="w-4 h-4" />
           </button>
-          <Link href="/privacy" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-white transition-colors">
+          <Link href="/privacy" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><CreditCard className="w-4 h-4" /> Privacy Policy</span><ChevronRight className="w-4 h-4" />
           </Link>
         </div>
@@ -330,8 +374,8 @@ export default function SettingsPage() {
       {/* Admin Panel — only visible to admins */}
       {Boolean(profile.is_admin) && (
         <div className="p-4 rounded-xl bg-brand-orange/5 border border-brand-orange/20 mb-4">
-          <h3 className="text-sm font-bold text-brand-orange mb-2 flex items-center gap-2"><Shield className="w-4 h-4" /> Admin</h3>
-          <Link href="/admin" className="flex items-center justify-between py-2.5 text-sm text-zinc-300 hover:text-white transition-colors">
+          <h3 className="text-sm font-bold text-accent-ink mb-2 flex items-center gap-2"><Shield className="w-4 h-4" /> Admin</h3>
+          <Link href="/admin" className="flex items-center justify-between py-2.5 text-sm text-zinc-300 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><User className="w-4 h-4" /> Admin Dashboard</span><ChevronRight className="w-4 h-4" />
           </Link>
         </div>

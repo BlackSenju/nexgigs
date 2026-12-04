@@ -2,16 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Avatar } from "@/components/ui/avatar";
-import { LogOut, Bell } from "lucide-react";
-import { getUnreadCount } from "@/lib/actions/notifications";
+import { Bell, LogOut, Plus } from "lucide-react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
+import { BrandLink } from "@/components/layout/brand-link";
+import { FOUNDERS_CTA } from "@/components/layout/nav-items";
+import { Avatar } from "@/components/ui/avatar";
+import { ButtonLink } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { getUnreadCount } from "@/lib/actions/notifications";
+import { createClient } from "@/lib/supabase/client";
+
+const ICON_BUTTON = "relative grid h-10 w-10 place-items-center rounded-control text-fg-muted transition-colors hover:bg-card hover:text-foreground";
 
 export function Navbar() {
   const [user, setUser] = useState<SupabaseUser | null>(null);
-  const [profile, setProfile] = useState<{ avatar_url?: string; first_name?: string; last_initial?: string } | null>(null);
+  const [profile, setProfile] = useState<{ avatar_url: string | null; first_name: string; last_initial: string } | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
@@ -25,8 +30,8 @@ export function Navbar() {
           .eq("id", data.user.id)
           .single()
           .then(({ data: p }) => setProfile(p));
-        // Fetch unread notification count
-        getUnreadCount().then(setUnreadCount).catch(() => {});
+        // The bell still works without a count, so a failed count is not shown.
+        getUnreadCount().then(setUnreadCount).catch(() => setUnreadCount(0));
       }
     });
 
@@ -46,102 +51,54 @@ export function Navbar() {
   }
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-zinc-800 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          <Link
-            href={user ? "/dashboard" : "/"}
-            className="flex items-center gap-2"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icons/icon-192.png" alt="NexGigs" className="w-8 h-8 rounded-lg" />
-            <span className="text-xl font-black">
-              <span className="text-brand-orange">Nex</span>
-              <span className="text-white">Gigs</span>
-            </span>
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6">
+        <BrandLink />
+
+        <nav aria-label="Marketplace" className="hidden items-center gap-6 text-sm font-medium text-fg-muted sm:flex lg:hidden">
+          <Link href="/shop" className="rounded hover:text-foreground">Shop</Link>
+          <Link href="/jobs" className="rounded hover:text-foreground">Gigs</Link>
+          <Link href={user ? "/saved" : "/how-it-works"} className="rounded hover:text-foreground">
+            {user ? "Saved" : "How it works"}
           </Link>
+        </nav>
 
-          {user && (
-            <div className="hidden sm:flex items-center gap-6">
-              <Link
-                href="/jobs"
-                className="text-sm text-zinc-400 hover:text-white transition-colors"
-              >
-                Browse Jobs
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <ThemeToggle />
+          {user ? (
+            <>
+              <ButtonLink href="/jobs/post" variant="outline" size="sm" className="mr-1 px-2.5 sm:px-3" aria-label="Post a gig">
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                <span className="hidden sm:inline">Post a gig</span>
+              </ButtonLink>
+              <Link href="/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"} className={ICON_BUTTON}>
+                <Bell aria-hidden="true" className="h-[18px] w-[18px]" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold leading-none text-accent-fg">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </Link>
-              <Link
-                href="/jobs/post"
-                className="text-sm text-zinc-400 hover:text-white transition-colors"
-              >
-                Post a Job
+              <Link href="/profile/me" aria-label="My profile" className="rounded-full">
+                <Avatar
+                  src={profile?.avatar_url}
+                  firstName={profile?.first_name}
+                  lastInitial={profile?.last_initial}
+                  size="sm"
+                />
               </Link>
-              <Link
-                href="/dashboard/storefront"
-                className="text-sm text-zinc-400 hover:text-white transition-colors flex items-center gap-1.5"
-              >
-                Storefront
-                <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-brand-orange/20 text-brand-orange font-bold border border-brand-orange/30">
-                  NEW
-                </span>
-              </Link>
-            </div>
+              <button type="button" onClick={handleLogout} aria-label="Sign out" title="Sign out" className={ICON_BUTTON}>
+                <LogOut aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="rounded px-3 py-2 text-sm font-semibold text-foreground hover:text-fg-muted">Sign in</Link>
+              <ButtonLink href={FOUNDERS_CTA.href} size="sm">{FOUNDERS_CTA.topBarLabel}</ButtonLink>
+            </>
           )}
-
-          <div className="flex items-center gap-3">
-            {user ? (
-              <>
-                <Link href="/dashboard">
-                  <Button variant="ghost" size="sm">
-                    Dashboard
-                  </Button>
-                </Link>
-                <Link href="/rewards" className="hidden sm:block">
-                  <Button variant="ghost" size="sm" title="XP Rewards">
-                    XP
-                  </Button>
-                </Link>
-                <Link href="/notifications" className="relative p-2 text-zinc-400 hover:text-white transition-colors" title="Notifications">
-                  <Bell className="w-4 h-4" />
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-red-500 text-white text-[10px] font-bold px-1">
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                    </span>
-                  )}
-                </Link>
-                <Link href="/profile/me" title="My Profile" className="relative group">
-                  <Avatar
-                    src={profile?.avatar_url}
-                    firstName={profile?.first_name}
-                    lastInitial={profile?.last_initial}
-                    size="sm"
-                    className="hover:ring-2 hover:ring-brand-orange/50 transition-all cursor-pointer"
-                  />
-                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded bg-zinc-800 text-xs text-zinc-300 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    My Profile
-                  </span>
-                </Link>
-                <button onClick={handleLogout} title="Log Out" className="relative group inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm text-zinc-400 hover:text-white hover:bg-card transition-colors">
-                  <LogOut className="w-4 h-4" />
-                  <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded bg-zinc-800 text-xs text-zinc-300 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    Log Out
-                  </span>
-                </button>
-              </>
-            ) : (
-              <>
-                <Link href="/login">
-                  <Button variant="ghost" size="sm">
-                    Log in
-                  </Button>
-                </Link>
-                <Link href="/founders">
-                  <Button size="sm">Get Started</Button>
-                </Link>
-              </>
-            )}
-          </div>
         </div>
       </div>
-    </nav>
+    </header>
   );
 }

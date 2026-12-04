@@ -1,0 +1,59 @@
+# Platform ideas build plan (16 items, 3 phases)
+
+Decided (owner, Dec 2, 2026): "all those suggestions that you made, let's write it up and let's put that in the plan so that we don't forget to implement those." So all 16 are on the plan. The phase order, the steps and the "twist" on each are Claude's proposals. Nothing here is built yet.
+
+The owner's direction for 2.0 (their words, Nov 18): "innovative but also addictive that keep people coming back", looking at Uber and Airbnb, "but I want it also be professional". And (Dec 2): take what major platforms do, Facebook, Instagram and TikTok included, "but try to somehow improve it or make it better for our application".
+
+Code references point to `fix/nexgigs-signup-state-error`. The full research with sources is in the owner's project files (`NexGigs_Platform_Comparison.md`), and the same plan is in the owner's Claude Doc "NexGigs 2.0 Platform Ideas Build Plan".
+
+Phase 1 goes in before launch, next to the blockers in launch-status.md. Phase 2 is the first months after launch. Phase 3 waits until there are enough finished jobs to power it.
+
+## Phase 1: before launch
+
+1. Finish the hire, pay, done, rate loop (Uber, Airbnb). Found: `hireGigger`, `completeJob`, `cancelJob` in `src/lib/actions/payments.ts` and `submitRating` in `src/lib/actions/ratings.ts` have no UI callers. `acceptApplication` (`src/lib/actions/applications.ts`) only flips statuses, so no money moves and no XP is earned. Fees are always computed at the free tier (`payments.ts`, around line 118). Steps: Accept opens checkout with one total, the gig page gets Mark done with a finish photo, both sides rate with reviews held until both submit, switch fees to the decided 10% customer fee with 0% from giggers (see fees.md). Twist: the finish photo becomes the gigger's work clip (item 9). Done when: a staging gig goes post, paid, rated, the gigger sees the payout, and both reviews show after both submit.
+2. Take down the Ghost Wall. Found: `/ghost-wall` (`src/app/(app)/ghost-wall/page.tsx`) publicly lists members with 3+ ghosting reports in 90 days by first name, last initial and city. There is no in-app report form. Steps: remove the page, keep reports private for admin review and the quality badge, add an in-app no-show report. Twist: show the good side publicly ("on time 98%"). Done when: the page is gone and reports only reach admin and badge math.
+3. Make the safety page honest (Thumbtack). Found: `src/app/(app)/safety/page.tsx` promises live GPS, a panic button and phone masking, none of which exist. The background check button says Coming Soon (`settings/page.tsx`). Persona ID check works. Steps: rewrite around ID check, block and report, payment hold and 911. Later twist: "I've arrived" and "I'm done" check-ins for in-home jobs that a chosen contact can see. Done when: every feature the page names works. Done Dec 3, 2026 (dd618aa on the 2.0 branch): the page now lists only ID check, Report, Block, paying through NexGigs, in-app messages and blind reviews, and tests/safety-page.test.cjs keeps the old promises (live GPS, panic button, background checks, emergency contact) off it.
+4. A plain promise on every booking (Thumbtack Guarantee, TaskRabbit pledge). Found: nothing exists, `/insurance` is Coming Soon. Steps: pick the promise (for example money back if a gigger no-shows on a job paid through NexGigs), lawyer review, one line on every booking and checkout screen, a terms page on how to claim. Open: the amount and terms are the owner's decision. Don't build the copy until they decide.
+5. Ask "Hire or work?" at sign-up (Uber, Airbnb). Found: every account is both gigger and poster (`src/lib/actions/auth.ts`, around lines 53 to 55) and everyone lands on `/dashboard` (around line 142) with a 9-step tour. Steps: one question after sign-up, hirers land on "What do you need?", giggers land on nearby gigs with a 3-item setup (skills, payout, ID), a one-tap switch in Account. Also fixes launch blocker 4. Done when: each kind of new account lands on the right home on web and Android.
+6. Hide unfinished screens (Airbnb). Found: `/guilds` (detail page shows sample data), `/learn`, `/insurance`, 5 rewards items, 5 business features, placeholder testimonials on `business/page.tsx`, logo upload. Steps: hide each from navigation and links until it works. Done when: a new user can't reach a Coming Soon screen.
+7. Shareable gigger card (Instagram reposts, TikTok). Steps: one tap makes a branded card (photo, rating, hire-again %, "Book me on NexGigs", Connected N logo) sized for Stories, TikTok and Facebook, linking to the profile. Helps fill the Founding 100. Done when: a gigger can make and share it from their profile.
+
+## Phase 2: first months after launch
+
+8. Describe it once (Thumbtack AI, Facebook Marketplace AI). Found: posting takes 5 steps; `matchJobsForUser` and `suggestPricing` in `src/lib/ai.ts` look unused; matching is a rule score in `job-matching.ts`. Steps: one "What do you need?" box where a photo, voice note or text fills the form, suggests a price and shows 3 matches with a reason each. Twist: prices come from real paid NexGigs jobs in that ZIP. Done when: a hirer can post from one photo and a sentence.
+9. Work reels and a local feed (TikTok Local feed, Instagram Reels). Steps: before-and-after clips on profiles and a local feed, each tied to a real paid job marked Done, with a button to book that gigger. Depends on item 1.
+10. Open Today posts (Instagram Stories, Close Friends). Steps: a gigger posts "Open today 2 to 6 PM, Bay View" in one tap, it reaches their regulars first then nearby hirers, each slot is bookable from the post, it expires after the day. Depends on item 11.
+11. Instant Book for simple gigs (Thumbtack). Found: `src/lib/actions/scheduling.ts` has availability actions with no screen; Recurring is only a label. Steps: giggers set availability and a flat price for common jobs (errands, lawn, moving help), hirers pick a slot and pay, bigger jobs keep the quote flow. Twist: the same engine runs Regulars, recurring plans and Open Today. Done when: a hirer books a Saturday 10 AM lawn mow in a few taps.
+12. Photos in messages, then quotes in chat (Airbnb). Found: realtime 1:1 chat with AI reply suggestions, no photos, read receipts or typing indicator; it warns on phone numbers but still sends them (`src/lib/moderation.ts`). Steps: photos first, then read receipts, then "Send a quote" that becomes a booking with the item 4 promise attached.
+
+## Phase 3: once there are enough finished jobs
+
+13. Trust summary and photos on profiles (Thumbtack, Airbnb, Marketplace). Steps: a 3-line summary built only from paid jobs (jobs done, on-time rate, regulars who came back), hire-again % ahead of XP for strangers, "Hired on NexGigs" on each review, a short price list, best work photo in match results, optional job photo on gig cards.
+14. Ask your neighbors (Nextdoor Faves). Steps: "Who's good for gutters in Bay View?" answered only from verified NexGigs hires and ratings.
+15. Map of finished jobs (Instagram Map). Steps: neighborhood counts like "14 lawns done near you this month", never a home address. The gig map already uses a coarse location grid.
+16. Do it together (Facebook Marketplace Collections). Steps: a shared household so a partner can see, approve and pay for jobs; neighbors can split one job, like two driveways plowed the same morning.
+
+## Still waiting on a decision (proposed Nov 18, never answered)
+
+- Regulars: one-tap rebook, recurring jobs, payment held.
+- A quarterly quality badge, like Airbnb Superhost. Skip streaks and discounts.
+- Flat-price car-sized errands (Marketplace pickups, returns, donations), about $15 to $25, around a 12% customer fee (now superseded by the 10% fee with a $3 minimum in fees.md), giggers keep 100%. Skip prescriptions and alcohol.
+
+Items 1, 11 and 13 lay the groundwork for all three. Ask the owner before building any of them.
+
+## Added Dec 3, 2026: ideas taken from Detour Social
+
+Decided to plan (owner, Dec 3, 2026): "Add these to the plan". Like the 16 above, the order, steps and details are Claude's proposals. Nothing here is built yet.
+
+First feature after the 2.0 release (it doesn't block 2.0; the honest safety page in item 3 was the before-launch part):
+
+- Verified check-in. When the gigger arrives, they tap "I'm here", a quick location check confirms they're at the job, and the customer gets a ping. An "I'm done" tap closes the visit. It's item 3's later check-in twist, brought forward, and once it works the Safety Center can get a card for it. Use a coarse distance check at the moment of the tap, never live tracking. Privacy guard: a "you're near the job" answer could be used to find someone's address (the same kind of leak closed in 6a58e65), so the check runs on the server, only for the hired gigger on an active job, at most once per visit (rate-limited), compares against the private job address without ever sending it to the phone, and only answers arrived or not. Done when: a customer gets an "arrived" ping that only fires when the gigger is near the job address, and nobody else can call the check.
+
+After launch:
+
+- Regulars tiers. A customer's status with a gigger grows each time they rebook that same gigger, shown on both sides. It sits next to one-tap rebook and the quarterly Superhost-style badge (see "Still waiting on a decision" above, which those still need a yes on), and shares Instant Book's engine (item 11). Tier names and any perks are still to be picked. Keep perks off the fee itself, since the fee is set in fees.md.
+- Bring a Friend. Someone who invites a new customer or gigger gets a reward once that person finishes their first paid job. Giggers pay no fee (fees.md), so a fee credit only works for customers: a customer who brings a friend gets a credit on their next service fee, and a gigger gets something they can use instead, such as a free boost (below) or a free instant payout. The Founding 100 invite links (`inviteUrl` and `?ref=` codes in `src/lib/emails/founders.ts`) are the pattern to copy, but they only cover /founders sign-ups today, so every member needs their own code first. The reward amounts are still the owner's call.
+- Off-peak boosts. A paid way for a gigger to show up first on slow days or hours. Fits the boosts idea in the fee research, and never charges anyone to see or bid on jobs. Every boosted result carries a visible "Boosted" label, so paid placement is never passed off as a normal ranking.
+
+Skipped for now (proposed by Claude, the owner agreed with the list): a points wallet, because points would complicate the 10% fee, and neighborhood leaderboards, which feel more like a game than a professional tool.
+

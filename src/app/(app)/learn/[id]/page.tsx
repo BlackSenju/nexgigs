@@ -9,25 +9,25 @@ export default function TutorProfilePage() {
     <div className="max-w-lg mx-auto px-4 py-4">
       <Link
         href="/learn"
-        className="flex items-center gap-1 text-sm text-zinc-400 hover:text-white transition-colors mb-4"
+        className="flex items-center gap-1 text-sm text-zinc-400 hover:text-foreground transition-colors mb-4"
       >
         <ArrowLeft className="w-4 h-4" /> Back to tutors
       </Link>
 
       {/* Header */}
       <div className="flex items-start gap-4">
-        <div className="w-20 h-20 rounded-2xl bg-zinc-700 flex items-center justify-center">
+        <div className="w-20 h-20 rounded-card bg-zinc-700 flex items-center justify-center">
           <User className="w-10 h-10 text-zinc-400" />
         </div>
         <div>
-          <h1 className="text-xl font-black text-white">Aisha T.</h1>
+          <h1 className="text-xl font-bold text-foreground">Aisha T.</h1>
           <div className="flex items-center gap-2 mt-1 text-sm">
-            <span className="flex items-center gap-0.5 text-brand-orange">
+            <span className="flex items-center gap-0.5 text-accent-ink">
               <Star className="w-4 h-4 fill-current" /> 4.9
             </span>
             <span className="text-zinc-500">52 sessions</span>
           </div>
-          <span className="text-sm text-brand-orange font-bold">$40/hr</span>
+          <span className="text-sm text-accent-ink font-bold">$40/hr</span>
         </div>
       </div>
 
@@ -39,7 +39,7 @@ export default function TutorProfilePage() {
 
       {/* About */}
       <div className="mt-6">
-        <h2 className="text-lg font-bold text-white mb-2">About</h2>
+        <h2 className="text-lg font-bold text-foreground mb-2">About</h2>
         <p className="text-sm text-zinc-300 leading-relaxed">
           I&apos;m a software engineer with 6 years of experience. I teach Python,
           web development (HTML/CSS/JS/React), and data science. My approach is
@@ -50,13 +50,13 @@ export default function TutorProfilePage() {
 
       {/* Subjects */}
       <div className="mt-4">
-        <h2 className="text-lg font-bold text-white mb-2">Subjects</h2>
+        <h2 className="text-lg font-bold text-foreground mb-2">Subjects</h2>
         <div className="flex flex-wrap gap-2">
           {["Python", "Web Development", "Data Science", "JavaScript", "React", "SQL"].map(
             (s) => (
               <span
                 key={s}
-                className="px-3 py-1.5 rounded-lg bg-card border border-zinc-800 text-sm text-zinc-300"
+                className="px-3 py-1.5 rounded-lg bg-card border border-line text-sm text-zinc-300"
               >
                 {s}
               </span>
@@ -67,19 +67,19 @@ export default function TutorProfilePage() {
 
       {/* Session types */}
       <div className="mt-6">
-        <h2 className="text-lg font-bold text-white mb-3">Session Options</h2>
+        <h2 className="text-lg font-bold text-foreground mb-3">Session Options</h2>
         <div className="space-y-2">
-          <div className="p-3 rounded-xl bg-card border border-zinc-800 flex items-center justify-between">
+          <div className="p-3 rounded-xl bg-card border border-line flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm text-zinc-300">
               <User className="w-4 h-4 text-zinc-500" /> 1-on-1 Session
             </div>
-            <span className="font-bold text-white">$40/hr</span>
+            <span className="font-bold text-foreground">$40/hr</span>
           </div>
-          <div className="p-3 rounded-xl bg-card border border-zinc-800 flex items-center justify-between">
+          <div className="p-3 rounded-xl bg-card border border-line flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm text-zinc-300">
               <Video className="w-4 h-4 text-zinc-500" /> Group Session (up to 8)
             </div>
-            <span className="font-bold text-white">$20/person</span>
+            <span className="font-bold text-foreground">$20/person</span>
           </div>
         </div>
       </div>

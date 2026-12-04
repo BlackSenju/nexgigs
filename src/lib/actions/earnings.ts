@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { giggerEarnings } from "@/lib/gig-payments";
 
 /**
  * Get earnings summary for the current user.
@@ -18,27 +19,25 @@ export async function getEarningsSummary(year?: number) {
   const { data: jobs } = await supabase
     .from("nexgigs_hired_jobs")
     .select(`
-      id, agreed_price, completed_at, created_at,
+      id, agreed_price, gigger_commission_rate, gigger_payout_cents, completed_at, created_at,
       job:nexgigs_jobs(title, category, city),
       poster:nexgigs_profiles!poster_id(first_name, last_initial)
     `)
     .eq("gigger_id", user.id)
-    .eq("status", "completed")
+    .in("status", ["completed", "payment_released"])
     .gte("completed_at", startDate)
     .lte("completed_at", endDate)
     .order("completed_at", { ascending: false });
 
   const completedJobs = jobs ?? [];
+  // Each hire keeps the commission rate the gigger had when hired, and the payout sent.
+  const earned = completedJobs.map((j) => giggerEarnings(j));
+  const sumCents = (pick: (e: (typeof earned)[number]) => number) =>
+    earned.reduce((sum, e) => sum + Math.round(pick(e) * 100), 0) / 100;
 
-  // Calculate totals
-  const totalEarned = completedJobs.reduce(
-    (sum, j) => sum + Number(j.agreed_price ?? 0), 0
-  );
-
-  // Get user's tier to calculate fees
-  const giggerCommission = 0.03; // Default free tier — TODO: pull from subscription
-  const totalFees = totalEarned * giggerCommission;
-  const netEarnings = totalEarned - totalFees;
+  const totalEarned = sumCents((e) => e.gross);
+  const totalFees = sumCents((e) => e.fee);
+  const netEarnings = sumCents((e) => e.net);
 
   // Monthly breakdown
   const monthlyBreakdown: Array<{ month: string; earned: number; jobs: number }> = [];
@@ -64,11 +63,11 @@ export async function getEarningsSummary(year?: number) {
     netEarnings,
     totalJobs: completedJobs.length,
     monthlyBreakdown,
-    transactions: completedJobs.map((j) => ({
+    transactions: completedJobs.map((j, i) => ({
       id: j.id,
-      amount: Number(j.agreed_price),
-      fee: Number(j.agreed_price) * giggerCommission,
-      net: Number(j.agreed_price) * (1 - giggerCommission),
+      amount: earned[i].gross,
+      fee: earned[i].fee,
+      net: earned[i].net,
       date: j.completed_at as string,
       jobTitle: String((j.job as unknown as Record<string, unknown>)?.title ?? "Unknown"),
       category: String((j.job as unknown as Record<string, unknown>)?.category ?? ""),

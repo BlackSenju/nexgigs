@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
 import { SUBSCRIPTION_TIERS, type SubscriptionTier } from "@/lib/subscription-config";
-import { createCustomer } from "@/lib/stripe";
+import { createCustomer, customerExists } from "@/lib/stripe";
+import { stripePriceIdFor } from "@/lib/subscription-prices";
+import { stripeReturnOrigin } from "@/lib/stripe-return-origin";
+import { apiError, rateLimited } from "@/lib/api-response";
+import { withinLimits } from "@/lib/request-limits";
 
 /**
  * POST /api/stripe/subscribe
@@ -13,26 +18,35 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    return apiError("not_authenticated", "Not authenticated");
   }
 
-  const body = await request.json();
-  const tier = body.tier as SubscriptionTier;
-
-  if (!tier || !SUBSCRIPTION_TIERS[tier]) {
-    return NextResponse.json({ error: "Invalid subscription tier" }, { status: 400 });
+  if (!(await withinLimits([["subscribePerUser", user.id]]))) {
+    return rateLimited(10 * 60, "Too many checkout attempts. Wait a few minutes and try again.");
   }
 
-  const tierConfig = SUBSCRIPTION_TIERS[tier];
+  const body = await request.json().catch(() => null);
+  const tier = body?.tier as SubscriptionTier;
 
-  // Get or create Stripe customer
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("stripe_customer_id, first_name, last_initial")
-    .eq("id", user.id)
-    .single();
+  if (typeof tier !== "string" || !Object.hasOwn(SUBSCRIPTION_TIERS, tier)) {
+    return apiError("invalid_request", "Invalid subscription tier");
+  }
+
+  // Get or create Stripe customer. The customer id is a private column: a
+  // member reads their own through nexgigs_my_profile().
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   let customerId = profile?.stripe_customer_id;
+
+  // A customer saved under the old Stripe account isn't there for this key: start fresh.
+  if (customerId) {
+    try {
+      if (!(await customerExists(customerId))) customerId = null;
+    } catch (error) {
+      console.error("Subscription customer check failed", error);
+      return apiError("server_error", "Failed to set up billing");
+    }
+  }
 
   if (!customerId) {
     try {
@@ -41,16 +55,18 @@ export async function POST(request: NextRequest) {
         user.id,
         `${profile?.first_name ?? "User"} ${profile?.last_initial ?? ""}`.trim()
       );
-      await supabase
+      // Billing details are written by the server only.
+      await createAdminClient()
         .from("nexgigs_profiles")
         .update({ stripe_customer_id: customerId })
         .eq("id", user.id);
     } catch {
-      return NextResponse.json({ error: "Failed to set up billing" }, { status: 500 });
+      return apiError("server_error", "Failed to set up billing");
     }
   }
 
   try {
+    const origin = stripeReturnOrigin(request.url);
     // Create Checkout Session
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
@@ -58,12 +74,12 @@ export async function POST(request: NextRequest) {
       payment_method_types: ["card"],
       line_items: [
         {
-          price: tierConfig.stripePriceId,
+          price: stripePriceIdFor(tier),
           quantity: 1,
         },
       ],
-      success_url: `https://nexgigs.com/subscription?success=true&tier=${tier}`,
-      cancel_url: `https://nexgigs.com/subscription?canceled=true`,
+      success_url: `${origin}/subscription?success=true&tier=${tier}`,
+      cancel_url: `${origin}/subscription?canceled=true`,
       metadata: {
         nexgigs_user_id: user.id,
         nexgigs_tier: tier,
@@ -78,7 +94,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Checkout failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Stripe and config errors can name keys, price IDs or accounts: log them, show a plain message.
+    console.error("Subscription checkout failed", error);
+    return apiError("server_error", "Checkout failed. Please try again.");
   }
 }

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Propose a schedule for an accepted job.
@@ -42,7 +43,7 @@ export async function proposeSchedule(input: {
     .select()
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("scheduling.proposeSchedule", error) };
 
   await logAuditEvent(user.id, "job.hired", "schedule", schedule.id, {
     date: input.scheduledDate,
@@ -92,7 +93,7 @@ export async function confirmSchedule(scheduleId: string) {
     .update(updates)
     .eq("id", scheduleId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("scheduling.confirmSchedule", error, "We couldn't save that. Please try again.") };
 
   return { confirmed: posterWillBeConfirmed && giggerWillBeConfirmed };
 }
@@ -128,7 +129,7 @@ export async function rescheduleJob(scheduleId: string, newDate: string, newTime
     })
     .eq("id", scheduleId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("scheduling.rescheduleJob", error) };
   return { success: true };
 }
 
@@ -155,7 +156,7 @@ export async function cancelSchedule(scheduleId: string) {
     .update({ status: "cancelled", updated_at: new Date().toISOString() })
     .eq("id", scheduleId);
 
-  return error ? { error: error.message } : { success: true };
+  return error ? { error: safeError("scheduling.cancelSchedule", error, "We couldn't complete that. Please try again.") } : { success: true };
 }
 
 /**

@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { asJson } from "@/lib/supabase/types";
 
 type AuditAction =
   | "auth.signup"
@@ -33,6 +34,8 @@ type AuditAction =
   | "guild.joined"
   | "shop.item_listed"
   | "shop.item_deleted"
+  | "shop.fulfillment_updated"
+  | "shop.pickup_spot_saved"
   | "shop.order_placed"
   | "shop.reward_redeemed"
   | "subscription.upgraded"
@@ -40,6 +43,16 @@ type AuditAction =
   | "storefront.draft_created"
   | "storefront.published"
   | "storefront.unpublished"
+  | "shop.order_fulfilled"
+  | "shop.order_refund_requested"
+  | "shop.order_cancelled"
+  | "shop.order_reviewed"
+  | "account.shop_closed"
+  | "account.shop_reopened"
+  | "account.deletion_requested"
+  | "account.deletion_cancelled"
+  | "account.erased"
+  | "founder.plan_chosen"
   | "admin.action";
 
 export async function logAuditEvent(
@@ -56,7 +69,7 @@ export async function logAuditEvent(
       action,
       resource_type: resourceType,
       resource_id: resourceId,
-      metadata: metadata ?? {},
+      metadata: asJson(metadata ?? {}),
     });
   } catch (error) {
     console.error("[Audit] Failed to log event:", error);

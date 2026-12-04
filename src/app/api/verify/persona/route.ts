@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createPersonaInquiry } from "@/lib/persona";
 import { logAuditEvent } from "@/lib/audit";
+import { safeError } from "@/lib/safe-error";
+import { apiError } from "@/lib/api-response";
 
 /**
  * POST /api/verify/persona
@@ -12,17 +15,14 @@ export async function POST() {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    return apiError("not_authenticated", "Not authenticated");
   }
 
-  const { data: profile } = await supabase
-    .from("nexgigs_profiles")
-    .select("first_name, last_initial, identity_verified, persona_inquiry_id")
-    .eq("id", user.id)
-    .single();
+  // The inquiry id is a private column: a member reads their own through nexgigs_my_profile().
+  const { data: profile } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   if (!profile) {
-    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+    return apiError("not_found", "Profile not found");
   }
 
   if (profile.identity_verified) {
@@ -38,7 +38,8 @@ export async function POST() {
     });
 
     // Save inquiry ID
-    await supabase
+    // Verification details are written by the server only.
+    await createAdminClient()
       .from("nexgigs_profiles")
       .update({ persona_inquiry_id: inquiryId })
       .eq("id", user.id);
@@ -49,7 +50,6 @@ export async function POST() {
 
     return NextResponse.json({ sessionUrl, inquiryId });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Verification failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return apiError("server_error", safeError("verify.persona", error, "We couldn't start identity verification. Please try again later."));
   }
 }

@@ -9,8 +9,10 @@ import { wrapEmail, button, escapeHtml, type EmailTemplate } from "./base";
 import {
   FOUNDER_PERKS, LAUNCH_AREA_NAME, PLAY_OPT_IN_URL, PLAY_TESTER_GROUP_URL, type FounderDevice,
 } from "@/lib/founders";
+import { siteUrl } from "@/lib/site-url";
 
-const BASE_URL = "https://nexgigs.com";
+// The site that sent the email: nexgigs.com, or the preview on staging.
+const BASE_URL = siteUrl();
 const TEXT = "color:#a1a1aa;font-size:15px;line-height:1.6;margin:0 0 16px;";
 const SMALL = "color:#71717a;font-size:13px;line-height:1.6;margin:16px 0 0;";
 const LINK = "color:#FF4D00;text-decoration:underline;";

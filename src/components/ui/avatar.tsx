@@ -39,7 +39,7 @@ export function Avatar({
         src={src}
         alt={firstName ? `${firstName} ${lastInitial ?? ""}.` : "Avatar"}
         className={cn(
-          "rounded-full object-cover bg-zinc-700",
+          "shrink-0 rounded-full bg-surface-hover object-cover",
           SIZES[size],
           className
         )}
@@ -51,7 +51,7 @@ export function Avatar({
     return (
       <div
         className={cn(
-          "rounded-full bg-zinc-700 flex items-center justify-center font-black text-zinc-400",
+          "flex shrink-0 items-center justify-center rounded-full bg-surface-hover font-semibold text-fg-muted",
           SIZES[size],
           className
         )}
@@ -65,12 +65,12 @@ export function Avatar({
   return (
     <div
       className={cn(
-        "rounded-full bg-zinc-700 flex items-center justify-center",
+        "flex shrink-0 items-center justify-center rounded-full bg-surface-hover",
         SIZES[size],
         className
       )}
     >
-      <User className={cn("text-zinc-400", ICON_SIZES[size])} />
+      <User className={cn("text-fg-muted", ICON_SIZES[size])} />
     </div>
   );
 }

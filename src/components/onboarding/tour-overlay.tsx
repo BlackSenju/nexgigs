@@ -150,7 +150,7 @@ export function TourOverlay() {
       aria-modal="true"
       aria-labelledby="tour-title"
     >
-      <div className="max-w-md w-full bg-card border border-brand-orange/30 rounded-2xl shadow-2xl overflow-hidden">
+      <div className="max-w-md w-full bg-card border border-brand-orange/30 rounded-card shadow-2xl overflow-hidden">
         {/* Progress bar */}
         <div className="h-1 bg-zinc-800" aria-hidden="true">
           <div
@@ -165,7 +165,7 @@ export function TourOverlay() {
             type="button"
             onClick={handleClose}
             aria-label="Close tour"
-            className="absolute top-3 right-3 p-1 text-zinc-500 hover:text-white z-10"
+            className="absolute top-3 right-3 p-1 text-zinc-500 hover:text-foreground z-10"
           >
             <X className="w-5 h-5" />
           </button>
@@ -173,7 +173,7 @@ export function TourOverlay() {
 
         <div className="p-6 pt-8">
           {/* Step indicator */}
-          <div className="text-[10px] text-zinc-500 font-medium uppercase tracking-wider mb-2">
+          <div className="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-2">
             Step {step + 1} of {TOUR_STEPS.length}
           </div>
 
@@ -183,7 +183,7 @@ export function TourOverlay() {
           </div>
 
           {/* Title */}
-          <h2 id="tour-title" className="text-xl font-black text-white mb-2">
+          <h2 id="tour-title" className="text-xl font-bold text-foreground mb-2">
             {current.title}
           </h2>
 
@@ -237,7 +237,7 @@ export function TourOverlay() {
             <button
               type="button"
               onClick={handleClose}
-              className="mt-4 text-[11px] text-zinc-600 hover:text-zinc-400 transition-colors w-full text-center"
+              className="mt-4 text-xs text-zinc-600 hover:text-zinc-400 transition-colors w-full text-center"
             >
               Skip tour
             </button>

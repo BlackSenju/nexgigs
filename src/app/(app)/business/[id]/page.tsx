@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackButton } from "@/components/ui/back-button";
+import { ProfileBanner } from "@/components/profile/profile-banner";
+import { BusinessLogo } from "@/components/profile/business-logo";
 import { SERVICE_CATEGORIES } from "@/lib/constants";
 import { getBusinessProfile, getBusinessListings } from "@/lib/actions/business";
 
@@ -51,6 +53,7 @@ interface BusinessProfile {
   business_description: string | null;
   business_website: string | null;
   business_logo_url: string | null;
+  business_banner_url: string | null;
   business_verified: boolean;
   hiring_categories: string[];
   team_size: string | null;
@@ -168,29 +171,18 @@ export default function BusinessProfilePage() {
       <BackButton fallbackHref="/jobs" />
 
       {/* Header */}
-      <div className="p-5 rounded-xl border border-zinc-800 bg-card mb-4">
-        <div className="flex items-start gap-4">
-          {/* Logo placeholder */}
-          <div className="w-16 h-16 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center flex-shrink-0">
-            {profile.business_logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={profile.business_logo_url}
-                alt={displayName}
-                className="w-full h-full rounded-xl object-cover"
-              />
-            ) : (
-              <Building2 className="w-8 h-8 text-zinc-500" />
-            )}
-          </div>
+      <div className="rounded-xl border border-line bg-card mb-4 overflow-hidden">
+        <ProfileBanner url={profile.business_banner_url} />
+        <div className="px-5 pb-5 flex items-start gap-4">
+          <BusinessLogo url={profile.business_logo_url} name={displayName} size="md" className="-mt-8 ring-4 ring-card" />
 
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 pt-3">
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-white truncate">
+              <h1 className="text-xl font-bold text-foreground truncate">
                 {displayName}
               </h1>
               {profile.business_verified && (
-                <BadgeCheck className="w-5 h-5 text-brand-orange flex-shrink-0" />
+                <BadgeCheck className="w-5 h-5 text-accent-ink flex-shrink-0" />
               )}
             </div>
 
@@ -213,7 +205,7 @@ export default function BusinessProfilePage() {
                   href={websiteHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sm text-brand-orange hover:underline mt-1"
+                  className="inline-flex items-center gap-1 text-sm text-accent-ink hover:underline mt-1"
                 >
                   <Globe className="w-3.5 h-3.5" />
                   Website
@@ -233,16 +225,16 @@ export default function BusinessProfilePage() {
 
       {/* Hiring Categories */}
       {categoryNames.length > 0 && (
-        <div className="p-4 rounded-xl border border-zinc-800 bg-card mb-4">
-          <h2 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
-            <Briefcase className="w-4 h-4 text-brand-orange" />
+        <div className="p-4 rounded-xl border border-line bg-card mb-4">
+          <h2 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+            <Briefcase className="w-4 h-4 text-accent-ink" />
             Hiring For
           </h2>
           <div className="flex flex-wrap gap-2">
             {categoryNames.map((name) => (
               <span
                 key={name}
-                className="px-3 py-1 rounded-full bg-brand-orange/10 border border-brand-orange/20 text-xs font-medium text-brand-orange"
+                className="px-3 py-1 rounded-full bg-brand-orange/10 border border-brand-orange/20 text-xs font-medium text-accent-ink"
               >
                 {name}
               </span>
@@ -253,13 +245,13 @@ export default function BusinessProfilePage() {
 
       {/* Active Job Listings */}
       <div className="mb-4">
-        <h2 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-          <Briefcase className="w-4 h-4 text-brand-orange" />
+        <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+          <Briefcase className="w-4 h-4 text-accent-ink" />
           Active Listings ({jobs.length})
         </h2>
 
         {jobs.length === 0 ? (
-          <div className="p-6 rounded-xl border border-zinc-800 bg-card text-center">
+          <div className="p-6 rounded-xl border border-line bg-card text-center">
             <p className="text-sm text-zinc-500">No active listings right now.</p>
           </div>
         ) : (
@@ -268,16 +260,16 @@ export default function BusinessProfilePage() {
               <Link
                 key={job.id}
                 href={`/jobs/${job.id}`}
-                className="block p-4 rounded-xl border border-zinc-800 bg-card hover:border-zinc-700 transition-colors"
+                className="block p-4 rounded-xl border border-line bg-card hover:border-line-strong transition-colors"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-white truncate">
+                      <h3 className="text-sm font-bold text-foreground truncate">
                         {job.title}
                       </h3>
                       {job.is_urgent && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-900/40 text-red-400 border border-red-800/50">
+                        <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-red-900/40 text-red-400 border border-red-800/50">
                           URGENT
                         </span>
                       )}
@@ -294,7 +286,7 @@ export default function BusinessProfilePage() {
                       </span>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-brand-orange whitespace-nowrap flex items-center gap-0.5">
+                  <span className="text-sm font-bold text-accent-ink whitespace-nowrap flex items-center gap-0.5">
                     <DollarSign className="w-3.5 h-3.5" />
                     {formatPrice(job).replace("$", "")}
                   </span>
@@ -307,7 +299,7 @@ export default function BusinessProfilePage() {
 
       {/* CTA */}
       <div className="p-5 rounded-xl border border-brand-orange/30 bg-brand-orange/5 text-center">
-        <h3 className="text-lg font-bold text-white mb-1">
+        <h3 className="text-lg font-bold text-foreground mb-1">
           Want to work with {displayName}?
         </h3>
         <p className="text-sm text-zinc-400 mb-3">
@@ -319,9 +311,9 @@ export default function BusinessProfilePage() {
       </div>
 
       {/* Reviews Placeholder */}
-      <div className="mt-4 p-5 rounded-xl border border-zinc-800 bg-card">
-        <h2 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-          <Star className="w-4 h-4 text-brand-orange" />
+      <div className="mt-4 p-5 rounded-xl border border-line bg-card">
+        <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+          <Star className="w-4 h-4 text-accent-ink" />
           Reviews
         </h2>
         <div className="text-center py-4">

@@ -1,39 +1,100 @@
 "use client";
 
+import { SafetyActions } from "@/components/safety/safety-actions";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/client";
+import { Bookmark, Briefcase, Calendar, Clock, Share2, Trash2, Zap } from "lucide-react";
+import { gigPayLabel } from "@/components/jobs/gig-card";
+import { Avatar } from "@/components/ui/avatar";
+import { BackButton } from "@/components/ui/back-button";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DistanceBand } from "@/components/ui/distance-band";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
+import { formatDollars } from "@/components/ui/price";
+import { Rating } from "@/components/ui/rating";
+import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
+import { isJobSaved, toggleSaveJob, trackJobView, trackViewDuration } from "@/lib/actions/analytics";
 import { applyToJob, deleteJob } from "@/lib/actions/jobs";
-import { trackJobView, trackViewDuration, toggleSaveJob, isJobSaved } from "@/lib/actions/analytics";
-import { Disclaimer } from "@/components/ui/disclaimer";
-import { CurrencyInput } from "@/components/ui/currency-input";
 import { DISCLAIMERS } from "@/lib/legal";
-import {
-  MapPin,
-  Clock,
-  User,
-  Star,
-  Zap,
-  Calendar,
-  Users,
-  Shield,
-  MessageSquare,
-  ArrowLeft,
-  Share2,
-  Bookmark,
-  CheckCircle,
-  Loader2,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+import { BidForm } from "./bid-form";
+import { GIG_PUBLIC_COLUMNS } from "@/lib/gig-feed";
+
+type Row = Record<string, unknown>;
+
+const text = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() ? value.trim() : null;
+
+const num = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** "Dec 5, 2026". A date with no time is read as that calendar day, not as UTC midnight. */
+function formatDay(value: string): string {
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+// The server actions answer with a short reason. Reasons we know are reworded
+// here; anything else (database errors) is logged and shown as a plain sentence.
+const APPLY_FALLBACK = "We couldn't send your bid. Try again.";
+const APPLY_MESSAGES: Record<string, string> = {
+  "You already applied to this job": "You've already applied to this gig.",
+  "Not authenticated": "Sign in to place a bid.",
+};
+
+const DELETE_FALLBACK = "We couldn't delete this gig. Try again.";
+const DELETE_MESSAGES: Record<string, string> = {
+  "You can't delete a job someone has already been hired for. Use the dispute flow to cancel a hired gig.":
+    "You can't delete a gig someone has already been hired for. To cancel a hired gig, open a dispute.",
+  "Job is already deleted": "This gig has already been deleted.",
+  "You can only delete your own jobs": "You can only delete your own gigs.",
+  "Job not found": "This gig is no longer available.",
+  "Not authenticated": "Sign in to delete this gig.",
+};
+
+const SAVE_FALLBACK = "Couldn't update your saved gigs. Try again.";
+
+function GigSkeleton() {
+  return (
+    <SkeletonGroup label="Loading gig" className="mx-auto grid max-w-page gap-x-10 gap-y-6 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="space-y-4">
+        <Skeleton className="h-5 w-28 rounded-full" />
+        <Skeleton className="h-8 w-4/5" />
+        <Skeleton className="h-4 w-2/3" />
+      </div>
+      <div className="space-y-4 lg:row-span-2">
+        <Skeleton className="h-9 w-32" />
+        <Skeleton className="h-16 w-full rounded-card" />
+        <Skeleton className="h-28 w-full rounded-card" />
+      </div>
+      <div className="space-y-3">
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/4" />
+      </div>
+    </SkeletonGroup>
+  );
+}
 
 export default function JobDetailPage() {
-  const { id } = useParams();
+  const id = String(useParams().id);
   const router = useRouter();
-  const [job, setJob] = useState<Record<string, unknown> | null>(null);
+  const [job, setJob] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showApply, setShowApply] = useState(false);
   const [bidAmount, setBidAmount] = useState("");
 
@@ -41,28 +102,37 @@ export default function JobDetailPage() {
   const [appliedBid, setAppliedBid] = useState<number | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
   const [isOwner, setIsOwner] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const [viewStart] = useState(Date.now());
 
   async function handleDelete() {
     if (!id || deleting) return;
-    if (
-      !confirm(
-        "Delete this job posting? This removes it from the jobs board and rejects any pending applications."
-      )
-    ) {
-      return;
-    }
     setDeleting(true);
-    const result = await deleteJob(id as string);
-    if (result.error) {
-      alert(`Failed to delete: ${result.error}`);
+    setDeleteError(null);
+    try {
+      const result = await deleteJob(id as string);
+      if (result.error) {
+        console.error("[gig] delete failed:", result.error);
+        setDeleteError(DELETE_MESSAGES[result.error] ?? DELETE_FALLBACK);
+        setDeleting(false);
+        setConfirmingDelete(false);
+        return;
+      }
+      router.push("/gigs");
+    } catch (error) {
+      console.error("[gig] delete failed:", error);
+      setDeleteError(DELETE_FALLBACK);
       setDeleting(false);
-      return;
+      setConfirmingDelete(false);
     }
-    router.push("/gigs");
   }
 
   // Track view on mount
@@ -83,18 +153,50 @@ export default function JobDetailPage() {
   }, [id, viewStart]);
 
   async function handleToggleSave() {
-    if (!id) return;
-    const result = await toggleSaveJob(id as string);
-    if (!result.error) setSaved(result.saved);
+    if (!id || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const result = await toggleSaveJob(id as string);
+      if (!result.error) {
+        setSaved(result.saved);
+      } else {
+        console.error("[gig] save failed:", result.error);
+        setSaveError(result.error === "Not authenticated" ? "Sign in to save gigs." : SAVE_FALLBACK);
+      }
+    } catch (error) {
+      console.error("[gig] save failed:", error);
+      setSaveError(SAVE_FALLBACK);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleShare() {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: text(job?.title) ?? undefined, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareNote("Link copied");
+    } catch (error) {
+      // Closing the share sheet isn't a failure.
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setShareNote("Couldn't copy the link. Copy it from the address bar instead.");
+    }
+    setTimeout(() => setShareNote(null), 4000);
   }
 
   useEffect(() => {
     async function fetchJob() {
       const supabase = createClient();
-      const { data } = await supabase
+      // The column list is built at run time, so the row type is stated here.
+      const { data: row, error } = await supabase
         .from("nexgigs_jobs")
         .select(`
-          *,
+          ${GIG_PUBLIC_COLUMNS},
           poster:nexgigs_profiles!poster_id(
             id, first_name, last_initial, city, state, neighborhood,
             verification_tier, identity_verified, created_at
@@ -103,6 +205,7 @@ export default function JobDetailPage() {
         `)
         .eq("id", id)
         .single();
+      const data = row as unknown as (Record<string, unknown> & { poster_id: string }) | null;
 
       if (data) {
         // Get poster rating + xp
@@ -115,6 +218,7 @@ export default function JobDetailPage() {
         // Check if current user already applied or is the poster
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
+          setSignedIn(true);
           // Check if user is the job poster
           if (data.poster_id === user.id) {
             setIsOwner(true);
@@ -131,6 +235,10 @@ export default function JobDetailPage() {
             setAppliedBid(existing.bid_amount);
           }
         }
+      } else if (error && error.code !== "PGRST116") {
+        // PGRST116 is "no such row": the gig doesn't exist. Anything else is a failed load.
+        console.error("[gig] load failed:", error);
+        setLoadFailed(true);
       }
       setLoading(false);
     }
@@ -140,262 +248,278 @@ export default function JobDetailPage() {
   async function handleApply() {
     setSubmitting(true);
     setApplyError(null);
-    const result = await applyToJob(
-      id as string,
-      bidAmount ? Number(bidAmount) : null,
-      ""
-    );
-    if (result.error) {
-      setApplyError(result.error);
+    try {
+      const result = await applyToJob(
+        id as string,
+        bidAmount ? Number(bidAmount) : null,
+        ""
+      );
+      if (result.error) {
+        console.error("[gig] apply failed:", result.error);
+        setApplyError(APPLY_MESSAGES[result.error] ?? APPLY_FALLBACK);
+        setSubmitting(false);
+        return;
+      }
+      setApplied(true);
+      setAppliedBid(bidAmount ? Number(bidAmount) : null);
+      setShowApply(false);
       setSubmitting(false);
-      return;
+    } catch (error) {
+      console.error("[gig] apply failed:", error);
+      setApplyError(APPLY_FALLBACK);
+      setSubmitting(false);
     }
-    setApplied(true);
-    setAppliedBid(bidAmount ? Number(bidAmount) : null);
-    setShowApply(false);
-    setSubmitting(false);
   }
 
-  if (loading) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-20 flex justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-zinc-500" />
-      </div>
-    );
-  }
+  if (loading) return <GigSkeleton />;
 
   if (!job) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-        <p className="text-zinc-500">Job not found.</p>
-        <Link href="/jobs"><Button variant="outline" size="sm" className="mt-4">Back to Jobs</Button></Link>
-      </div>
+    return loadFailed ? (
+      <EmptyState
+        title="We couldn't load this gig"
+        description="Check your connection and try again."
+        action={<Button type="button" onClick={() => window.location.reload()}>Try again</Button>}
+        className="py-24"
+      />
+    ) : (
+      <EmptyState
+        icon={Briefcase}
+        title="This gig isn't available"
+        description="The link may be wrong, or the gig may have been taken down."
+        action={<ButtonLink href="/jobs">Browse gigs</ButtonLink>}
+        className="py-24"
+      />
     );
   }
 
-  const poster = job.poster as Record<string, unknown> | null;
-  const posterRating = job.poster_rating as Record<string, unknown> | null;
-  const posterXp = job.poster_xp as Record<string, unknown> | null;
-  const milestones = (job.milestones as Array<Record<string, unknown>>) ?? [];
+  const poster = job.poster as Row | null;
+  const posterRating = job.poster_rating as Row | null;
+  const posterXp = job.poster_xp as Row | null;
+  const milestones = (job.milestones as Row[] | null) ?? [];
 
-  function formatPrice() {
-    if (job!.hourly_rate) return `$${job!.hourly_rate}/hr`;
-    if (job!.price) return `$${job!.price}`;
-    if (job!.price_min && job!.price_max) return `$${job!.price_min}–$${job!.price_max}`;
-    return "Open bid";
-  }
+  const pay = gigPayLabel({
+    price: num(job.price),
+    priceMin: num(job.price_min),
+    priceMax: num(job.price_max),
+    hourlyRate: num(job.hourly_rate),
+  });
+  // Public place names only: the gig's neighbourhood, city and state.
+  const place = [text(job.neighborhood), text(job.city), text(job.state)].filter(Boolean).join(", ") || null;
+  const duration = text(job.duration_type);
+  const startDate = text(job.start_date);
+  const applicants = num(job.applications_count) ?? 0;
+  const views = num(job.views_count) ?? 0;
+  const teamSize = num(job.team_size_needed) ?? 1;
+
+  const posterName = poster
+    ? [text(poster.first_name), text(poster.last_initial) ? `${text(poster.last_initial)}.` : null].filter(Boolean).join(" ")
+    : "";
+  const posterLevel = text(posterXp?.level_title);
+  const posterJobs = posterXp ? num(posterXp.jobs_posted) : null;
+  const posterLine = [
+    posterLevel,
+    posterJobs !== null ? plural(posterJobs, "gig posted", "gigs posted") : null,
+  ].filter(Boolean).join(" · ");
+
+  const requirements: [string, string][] = [
+    ["People needed", String(teamSize)],
+    // No row for background checks: members can't get one yet (Checkr is Coming
+    // Soon in Settings), and posting never sets requires_background_check.
+    ["License", job.requires_license ? "Required" : "Not required"],
+  ];
+
+  // The bid bar is the one with a pay summary; the owner's bar holds two links.
+  const bidBarShown = !isOwner && !applied && !showApply;
+  const barShown = isOwner || bidBarShown;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4">
-      {/* Back + actions */}
-      <div className="flex items-center justify-between mb-4">
-        <Link href="/jobs" className="flex items-center gap-1 text-sm text-zinc-400 hover:text-white transition-colors">
-          <ArrowLeft className="w-4 h-4" /> Back to jobs
-        </Link>
+    // The bottom padding keeps the fixed action bar from covering the page on phones.
+    <div className={cn("mx-auto max-w-page px-4 py-4 sm:px-8 sm:py-8", barShown && "pb-28 sm:pb-8")}>
+      <div className="mb-2 flex items-start justify-between gap-3">
+        <BackButton fallbackHref="/jobs" />
         <div className="flex items-center gap-2">
-          <button className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-card transition-colors">
-            <Share2 className="w-4 h-4" />
-          </button>
-          <button
-            onClick={handleToggleSave}
-            className={`p-2 rounded-lg transition-colors ${saved ? "text-brand-orange bg-brand-orange/10" : "text-zinc-400 hover:text-white hover:bg-card"}`}
-          >
-            <Bookmark className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
-          </button>
+          <Button type="button" variant="outline" size="sm" onClick={handleShare}>
+            <Share2 aria-hidden="true" className="h-4 w-4" /> Share
+          </Button>
+          <Button type="button" variant="outline" size="sm" aria-pressed={saved} onClick={handleToggleSave} disabled={saving}>
+            <Bookmark aria-hidden="true" className={cn("h-4 w-4", saved && "fill-current")} />
+            {saved ? "Saved" : "Save"}
+          </Button>
         </div>
       </div>
-
-      {/* Header */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-brand-orange bg-brand-orange/10 px-2 py-0.5 rounded-full">
-            {job.category as string}
-          </span>
-          {Boolean(job.is_urgent) && (
-            <span className="flex items-center gap-1 text-xs font-medium text-brand-red bg-brand-red/10 px-2 py-0.5 rounded-full">
-              <Zap className="w-3 h-3" /> Urgent
-            </span>
-          )}
-        </div>
-        <h1 className="text-2xl font-black text-white">{job.title as string}</h1>
-        <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-400">
-          <span className="flex items-center gap-1">
-            <MapPin className="w-4 h-4" />
-            {job.neighborhood ? `${job.neighborhood as string}, ` : ""}{job.city as string}, {job.state as string}
-          </span>
-          <span className="flex items-center gap-1">
-            <Clock className="w-4 h-4" /> {job.duration_type as string}
-          </span>
-          {Boolean(job.start_date) && (
-            <span className="flex items-center gap-1">
-              <Calendar className="w-4 h-4" /> {job.start_date as string}
-            </span>
-          )}
-        </div>
+      <div aria-live="polite">
+        {shareNote && <Notice className="mb-4">{shareNote}</Notice>}
+        {saveError && <Notice tone="danger" className="mb-4">{saveError}</Notice>}
       </div>
 
-      {/* Price card */}
-      <div className="mt-6 p-4 rounded-xl bg-card border border-zinc-800">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-sm text-zinc-400">Budget</div>
-            <div className="text-3xl font-black text-white">{formatPrice()}</div>
-          </div>
-          <div className="text-right text-sm text-zinc-400">
-            <div>{job.views_count as number ?? 0} views</div>
-            <div>{job.applications_count as number ?? 0} applicants</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Description */}
-      <div className="mt-6">
-        <h2 className="text-lg font-bold text-white mb-2">About this job</h2>
-        <div className="text-sm text-zinc-300 leading-relaxed whitespace-pre-line">
-          {job.description as string}
-        </div>
-      </div>
-
-      {/* Requirements */}
-      <div className="mt-6">
-        <h2 className="text-lg font-bold text-white mb-3">Requirements</h2>
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm text-zinc-300">
-            <Users className="w-4 h-4 text-zinc-500" />
-            <span>{job.team_size_needed as number ?? 1} person needed</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-zinc-300">
-            <Shield className="w-4 h-4 text-zinc-500" />
-            <span>{job.requires_background_check ? "Background check required" : "No background check required"}</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-zinc-300">
-            <CheckCircle className="w-4 h-4 text-zinc-500" />
-            <span>{job.requires_license ? "License required" : "No license required"}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Milestones */}
-      {milestones.length > 0 && (
-        <div className="mt-6">
-          <h2 className="text-lg font-bold text-white mb-3">Milestones</h2>
-          <div className="space-y-2">
-            {milestones.map((m) => (
-              <div key={m.id as string} className="flex items-center justify-between p-3 rounded-lg bg-card border border-zinc-800">
-                <div className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-full bg-brand-orange/10 text-brand-orange text-xs font-bold flex items-center justify-center">
-                    {m.milestone_number as number}
-                  </div>
-                  <span className="text-sm text-zinc-300">{m.title as string}</span>
-                </div>
-                {Number(m.amount) > 0 && <span className="text-sm font-bold text-white">${Number(m.amount)}</span>}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Poster info */}
-      {poster && (
-        <div className="mt-6 p-4 rounded-xl bg-card border border-zinc-800">
-          <h2 className="text-lg font-bold text-white mb-3">Posted by</h2>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-zinc-700 flex items-center justify-center">
-              <User className="w-6 h-6 text-zinc-400" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-white">
-                  {poster.first_name as string} {poster.last_initial as string}.
-                </span>
-                {posterRating && Number(posterRating.average_rating) > 0 && (
-                  <span className="flex items-center gap-0.5 text-sm text-brand-orange">
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    {Number(posterRating.average_rating).toFixed(1)}
-                  </span>
-                )}
-              </div>
-              <div className="text-xs text-zinc-400">
-                {posterXp ? `${posterXp.level_title}` : "New member"} &middot;{" "}
-                {posterXp ? `${posterXp.jobs_posted} jobs posted` : ""}
-              </div>
-            </div>
-          </div>
-          <Link href={`/profile/${poster.id}`}>
-            <Button variant="ghost" size="sm" className="mt-3 w-full">View Profile</Button>
-          </Link>
-        </div>
-      )}
-
-      {/* Disclaimer */}
-      <Disclaimer text={DISCLAIMERS.hiringGeneral} className="mt-6" />
-
-      {/* Apply section */}
-      <div className="mt-6 sticky bottom-20 sm:bottom-4">
-        {isOwner ? (
-          <div className="p-4 rounded-xl bg-card border border-zinc-800 text-center space-y-3">
-            <p className="text-sm text-zinc-400">This is your job posting</p>
-            <Link href={`/jobs/${id}/instant-match`}>
-              <Button size="lg" className="w-full bg-gradient-to-r from-brand-orange to-orange-600 hover:from-brand-orange/90 hover:to-orange-600/90">
-                <Sparkles className="w-4 h-4 mr-2" /> Find Me Someone Now
-              </Button>
-            </Link>
-            <Link href={`/gigs/applicants?jobId=${id}`}>
-              <Button variant="outline" size="sm" className="w-full">
-                View Applicants
-              </Button>
-            </Link>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full text-brand-red border-red-900 hover:bg-brand-red/10"
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              {deleting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Deleting...
-                </>
-              ) : (
-                <>
-                  <Trash2 className="w-4 h-4 mr-2" /> Delete Job
-                </>
-              )}
-            </Button>
-          </div>
-        ) : applied ? (
-          <div className="p-4 rounded-xl bg-green-900/30 border border-green-700/50 text-center">
-            <CheckCircle className="w-6 h-6 text-green-400 mx-auto" />
-            <p className="mt-2 text-sm font-medium text-green-300">Application submitted!</p>
-            {appliedBid && <p className="text-xs text-green-400/70 mt-1">Your bid: ${appliedBid}</p>}
-            <p className="text-xs text-zinc-500 mt-1">The poster will review your profile and bid.</p>
-          </div>
-        ) : showApply ? (
-          <div className="p-4 rounded-xl bg-card border border-zinc-700 space-y-3">
-            <h3 className="font-bold text-white">Place your bid</h3>
-            {applyError && (
-              <div className="p-2 rounded-lg bg-brand-red/10 text-brand-red text-sm">{applyError}</div>
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <header className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            {text(job.category) && <Badge>{text(job.category)}</Badge>}
+            {Boolean(job.is_urgent) && (
+              <Badge tone="accent"><Zap aria-hidden="true" className="h-3 w-3" /> Needed soon</Badge>
             )}
-            <CurrencyInput
-              label="Your bid"
+          </div>
+          <h1 className="page-title mt-3 leading-tight">{text(job.title)}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-fg-muted">
+            <DistanceBand miles={null} place={place} className="text-sm" />
+            {duration && (
+              <span className="inline-flex items-center gap-1">
+                <Clock aria-hidden="true" className="h-4 w-4" /> {duration}
+              </span>
+            )}
+            {startDate && (
+              <span className="inline-flex items-center gap-1">
+                <Calendar aria-hidden="true" className="h-4 w-4" /> Starts {formatDay(startDate)}
+              </span>
+            )}
+          </div>
+        </header>
+
+        {/* Pay and the action: second on phones, pinned alongside on desktop. */}
+        <div className="space-y-4 lg:sticky lg:top-24 lg:row-span-2 lg:self-start">
+          {/* From tablet up the bid bar below is a card that already shows the pay. */}
+          <div className={cn(bidBarShown && "sm:hidden")}>
+            <p className="eyebrow">Budget</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-foreground">{pay}</p>
+          </div>
+
+          {isOwner ? (
+            <>
+              <Notice title="This is your gig" />
+              {deleteError && <Notice tone="danger">{deleteError}</Notice>}
+              <StickyActionBar>
+                <ButtonLink href={`/gigs/applicants?jobId=${id}`} variant="outline">View applicants</ButtonLink>
+                <ButtonLink href={`/jobs/${id}/instant-match`}>Find someone now</ButtonLink>
+              </StickyActionBar>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full text-danger hover:text-danger"
+                onClick={() => setConfirmingDelete(true)}
+              >
+                <Trash2 aria-hidden="true" className="h-4 w-4" /> Delete gig
+              </Button>
+              <ConfirmDialog
+                open={confirmingDelete}
+                title="Delete this gig?"
+                description="It comes off the gigs board, and any pending applications are rejected."
+                confirmLabel="Delete gig"
+                confirmVariant="danger"
+                busy={deleting}
+                onConfirm={handleDelete}
+                onCancel={() => setConfirmingDelete(false)}
+              />
+            </>
+          ) : applied ? (
+            <Notice tone="success" title="Application sent">
+              {appliedBid !== null && appliedBid > 0 && <>Your bid: {formatDollars(appliedBid)}. </>}
+              The poster will review your profile and bid.
+            </Notice>
+          ) : showApply ? (
+            <BidForm
               value={bidAmount}
               onChange={setBidAmount}
               placeholder={job.price ? String(job.price) : "0.00"}
-              min={10}
+              error={applyError}
+              submitting={submitting}
+              onSubmit={handleApply}
+              onCancel={() => setShowApply(false)}
             />
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="flex-1" onClick={() => setShowApply(false)} disabled={submitting}>Cancel</Button>
-              <Button size="sm" className="flex-1" onClick={handleApply} disabled={submitting}>
-                {submitting ? "Submitting..." : "Submit Bid"}
+          ) : (
+            <StickyActionBar
+              summary={(
+                <>
+                  <p className="text-xs text-fg-muted">Budget</p>
+                  <p className="text-xl font-bold tabular-nums tracking-tight text-foreground sm:text-2xl">{pay}</p>
+                </>
+              )}
+            >
+              <Button type="button" size="lg" className="min-w-32" onClick={() => setShowApply(true)}>
+                Bid now
               </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex gap-3">
-            <Button size="lg" className="flex-1" onClick={() => setShowApply(true)}>Bid Now</Button>
-            <Button variant="outline" size="lg"><MessageSquare className="w-4 h-4" /></Button>
-          </div>
-        )}
+            </StickyActionBar>
+          )}
+
+          <p className="text-sm text-fg-muted">
+            {plural(applicants, "applicant", "applicants")} · {plural(views, "view", "views")}
+          </p>
+
+          {poster && (
+            <section aria-labelledby="gig-poster" className="rounded-card border border-line bg-card p-4 shadow-card">
+              <h2 id="gig-poster" className="eyebrow">Posted by</h2>
+              <div className="mt-3 flex items-center gap-3">
+                <Avatar
+                  firstName={text(poster.first_name) ?? undefined}
+                  lastInitial={text(poster.last_initial) ?? undefined}
+                  size="md"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground">
+                    <span>{posterName}</span>
+                    <Rating average={num(posterRating?.average_rating)} count={num(posterRating?.total_ratings)} />
+                  </p>
+                  {posterLine && <p className="text-xs text-fg-muted">{posterLine}</p>}
+                </div>
+              </div>
+              <ButtonLink href={`/profile/${poster.id}`} variant="outline" size="sm" className="mt-4 w-full">
+                View profile
+              </ButtonLink>
+              {signedIn && !isOwner && (
+                <SafetyActions
+                  target={{ type: "gig", id: String(job.id) }}
+                  member={{ id: String(poster.id), name: posterName || "this member" }}
+                  className="mt-3 -ml-2"
+                />
+              )}
+            </section>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-8">
+          <section aria-labelledby="gig-about">
+            <h2 id="gig-about" className="section-title">About this gig</h2>
+            <p className="mt-3 whitespace-pre-line text-base leading-7 text-fg-muted">{text(job.description)}</p>
+          </section>
+
+          <section aria-labelledby="gig-requirements">
+            <h2 id="gig-requirements" className="section-title">Requirements</h2>
+            <dl className="mt-3 divide-y divide-line rounded-card border border-line bg-card">
+              {requirements.map(([label, value]) => (
+                <div key={label} className="flex items-baseline justify-between gap-6 px-4 py-3 text-sm">
+                  <dt className="text-fg-muted">{label}</dt>
+                  <dd className="text-right font-medium text-foreground">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          {milestones.length > 0 && (
+            <section aria-labelledby="gig-milestones">
+              <h2 id="gig-milestones" className="section-title">Milestones</h2>
+              <ol className="mt-3 divide-y divide-line rounded-card border border-line bg-card">
+                {milestones.map((m) => (
+                  <li key={m.id as string} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-raised text-xs font-semibold text-fg-muted"
+                      >
+                        {num(m.milestone_number)}
+                      </span>
+                      <span className="text-foreground">{text(m.title)}</span>
+                    </span>
+                    {Number(m.amount) > 0 && (
+                      <span className="font-semibold tabular-nums text-foreground">{formatDollars(Number(m.amount))}</span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          <p className="text-xs leading-5 text-fg-subtle">{DISCLAIMERS.hiringGeneral}</p>
+        </div>
       </div>
     </div>
   );

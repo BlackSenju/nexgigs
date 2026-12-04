@@ -1,6 +1,6 @@
 import * as Lucide from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 /**
  * Renders the storefront logo. Two modes:
@@ -26,18 +26,18 @@ export function StorefrontLogo({
   if (kind === "image" && value) {
     return (
       <div
-        className={
-          "rounded-2xl overflow-hidden bg-white/5 ring-1 ring-white/10 " +
-          (className ?? "")
-        }
+        className={cn("overflow-hidden rounded-card border border-line bg-surface-raised", className)}
         style={{ width: size, height: size }}
       >
-        <Image
+        {/* A plain img: uploads are already cropped to size, and the image
+            optimizer isn't set up for Supabase storage, so it refuses them. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={value}
           alt={`${businessName} logo`}
           width={size}
           height={size}
-          className="w-full h-full object-cover"
+          className="h-full w-full object-cover"
         />
       </div>
     );
@@ -50,15 +50,16 @@ export function StorefrontLogo({
 
   return (
     <div
-      className={
-        "rounded-2xl flex items-center justify-center ring-1 ring-black/10 " +
-        "bg-[color:var(--sf-brand)] text-[color:var(--sf-on-brand)] " +
-        (className ?? "")
-      }
-      style={{ width: size, height: size }}
+      role="img"
       aria-label={`${businessName} logo`}
+      className={cn(
+        "flex items-center justify-center rounded-card border border-line",
+        "bg-[color:var(--sf-brand)] text-[color:var(--sf-on-brand)]",
+        className,
+      )}
+      style={{ width: size, height: size }}
     >
-      <Icon size={glyphSize} strokeWidth={2.25} />
+      <Icon aria-hidden="true" size={glyphSize} strokeWidth={2.25} />
     </div>
   );
 }

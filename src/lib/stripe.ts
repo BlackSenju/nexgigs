@@ -21,15 +21,25 @@ export const stripe = new Proxy({} as Stripe, {
   },
 });
 
+/** Where Stripe's hosted onboarding sends a seller back to, on this site. */
+function onboardingReturnUrls(origin: string) {
+  return {
+    refresh_url: `${origin}/profile/me?stripe=refresh`,
+    return_url: `${origin}/profile/me?stripe=success`,
+  };
+}
+
 /**
  * Create a Stripe Connect Express account for a gigger.
  * Express accounts let Stripe handle onboarding, KYC, and the dashboard.
+ * `origin` is the site to come back to (see stripeReturnOrigin).
  */
 export async function createConnectAccount(
   userId: string,
   email: string,
   firstName: string,
-  lastName: string
+  lastName: string,
+  origin: string
 ): Promise<{ accountId: string; onboardingUrl: string }> {
   const account = await stripe.accounts.create({
     type: "express",
@@ -52,8 +62,7 @@ export async function createConnectAccount(
 
   const accountLink = await stripe.accountLinks.create({
     account: account.id,
-    refresh_url: "https://nexgigs.com/profile/me?stripe=refresh",
-    return_url: "https://nexgigs.com/profile/me?stripe=success",
+    ...onboardingReturnUrls(origin),
     type: "account_onboarding",
   });
 
@@ -65,12 +74,12 @@ export async function createConnectAccount(
  * (if previous link expired or user needs to complete onboarding).
  */
 export async function createOnboardingLink(
-  accountId: string
+  accountId: string,
+  origin: string
 ): Promise<string> {
   const link = await stripe.accountLinks.create({
     account: accountId,
-    refresh_url: "https://nexgigs.com/profile/me?stripe=refresh",
-    return_url: "https://nexgigs.com/profile/me?stripe=success",
+    ...onboardingReturnUrls(origin),
     type: "account_onboarding",
   });
   return link.url;
@@ -88,6 +97,42 @@ export async function checkAccountStatus(
     detailsSubmitted: account.details_submitted ?? false,
     chargesEnabled: account.charges_enabled ?? false,
   };
+}
+
+/**
+ * True when Stripe says a saved id isn't there for this key. That is what a
+ * payout account or customer made under the old (NexPaths) Stripe account
+ * looks like once NexGigs runs on its own account.
+ */
+export function isMissingStripeObject(error: unknown): boolean {
+  const e = error as { type?: unknown; code?: unknown; message?: unknown } | null;
+  if (!e || typeof e.type !== "string" || !e.type.startsWith("Stripe")) return false;
+  if (e.code === "resource_missing" || e.code === "account_invalid") return true;
+  return typeof e.message === "string"
+    && /No such (account|customer)|does not have access to account/.test(e.message);
+}
+
+/** Like checkAccountStatus, but null when the saved account isn't on this Stripe account. */
+export async function knownAccountStatus(
+  accountId: string
+): Promise<Awaited<ReturnType<typeof checkAccountStatus>> | null> {
+  try {
+    return await checkAccountStatus(accountId);
+  } catch (error) {
+    if (isMissingStripeObject(error)) return null;
+    throw error;
+  }
+}
+
+/** False when the saved customer isn't on this Stripe account (or was deleted). */
+export async function customerExists(customerId: string): Promise<boolean> {
+  try {
+    const customer = await stripe.customers.retrieve(customerId);
+    return !("deleted" in customer && customer.deleted);
+  } catch (error) {
+    if (isMissingStripeObject(error)) return false;
+    throw error;
+  }
 }
 
 /**

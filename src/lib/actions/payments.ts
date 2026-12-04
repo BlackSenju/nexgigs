@@ -11,6 +11,10 @@ import { calculateFees } from "@/lib/constants";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
 import { awardXP, checkMilestones } from "@/lib/actions/xp";
+import { safeError } from "@/lib/safe-error";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { SUSPENDED_MESSAGE } from "@/lib/safety";
+import { legacyGigStepClosed } from "@/lib/gig-payments";
 
 /**
  * Hire a gigger for a job — creates hired_job record and authorizes payment.
@@ -20,6 +24,8 @@ export async function hireGigger(input: {
   giggerId: string;
   agreedPrice: number;
 }) {
+  const closed = legacyGigStepClosed();
+  if (closed) return closed;
   const supabase = createClient();
   const {
     data: { user },
@@ -54,21 +60,37 @@ export async function hireGigger(input: {
   if (job.poster_id !== user.id) return { error: "You can only hire on your own jobs" };
   if (job.status !== "open") return { error: "Job is not available to hire on" };
 
+  // Before Stripe, like the checks above: a suspended poster can't hire, and
+  // nobody hires someone they're blocked with (either way).
+  const [suspended, blocked] = await Promise.all([
+    supabase.rpc("nexgigs_is_suspended", { p_user_id: user.id }),
+    supabase.rpc("nexgigs_has_block_with", { p_other: input.giggerId }),
+  ]);
+  if (suspended.error || blocked.error) {
+    return { error: safeError("payments.hire.safety", suspended.error ?? blocked.error, "We couldn't check this hire. Please try again.") };
+  }
+  if (suspended.data) return { error: SUSPENDED_MESSAGE };
+  if (blocked.data) return { error: "You can't hire this member" };
+
   // Get poster profile (for Stripe customer)
-  const { data: poster } = await supabase
-    .from("nexgigs_profiles")
-    .select("first_name, last_initial, stripe_customer_id")
-    .eq("id", user.id)
-    .single();
+  const { data: poster } = await supabase.rpc("nexgigs_my_profile").maybeSingle();
 
   if (!poster) return { error: "Profile not found" };
 
-  // Get gigger profile (for Stripe Connect account)
-  const { data: gigger } = await supabase
+  // Get gigger profile (for Stripe Connect account). Someone else's payout
+  // account id is a private column, so only the service role can read it. It
+  // stays on the server: the caller learns only whether payouts are set up.
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (err) {
+    return { error: safeError("payments.hire.admin", err, "Payments are unavailable right now. Please try again.") };
+  }
+  const { data: gigger } = await admin
     .from("nexgigs_profiles")
     .select("first_name, last_initial, stripe_connect_account_id")
     .eq("id", input.giggerId)
-    .single();
+    .maybeSingle();
 
   if (!gigger) return { error: "Gigger not found" };
 
@@ -85,7 +107,8 @@ export async function hireGigger(input: {
         user.id,
         `${poster.first_name} ${poster.last_initial}.`
       );
-      await supabase
+      // Billing details are written by the server only.
+      await createAdminClient()
         .from("nexgigs_profiles")
         .update({ stripe_customer_id: customerI })
         .eq("id", user.id);
@@ -125,7 +148,7 @@ export async function hireGigger(input: {
       .select()
       .single();
 
-    if (hireError) return { error: hireError.message };
+    if (hireError) return { error: safeError("payments.hireGigger", hireError, "We couldn't save that. Please try again.") };
 
     // Update job status
     await supabase
@@ -171,8 +194,7 @@ export async function hireGigger(input: {
 
     return { hiredJob };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Payment failed";
-    return { error: message };
+    return { error: safeError("payments.hireGigger.stripe", error, "The payment couldn't be authorised. No charge was made. Check the card and try again.") };
   }
 }
 
@@ -180,6 +202,8 @@ export async function hireGigger(input: {
  * Complete a job — poster confirms and releases payment to gigger.
  */
 export async function completeJob(hiredJobId: string) {
+  const closed = legacyGigStepClosed();
+  if (closed) return closed;
   const supabase = createClient();
   const {
     data: { user },
@@ -197,6 +221,8 @@ export async function completeJob(hiredJobId: string) {
   if (!hiredJob) return { error: "Job not found or not authorized" };
   if (hiredJob.status !== "active") return { error: "Job is not active" };
   if (!hiredJob.escrow_payment_intent_id) return { error: "No payment to release" };
+  const { job_id: jobId, gigger_id: giggerId } = hiredJob;
+  if (!jobId || !giggerId) return { error: "This gig record is incomplete. Contact support." };
 
   try {
     // Capture the held payment (releases to gigger)
@@ -216,19 +242,19 @@ export async function completeJob(hiredJobId: string) {
     await supabase
       .from("nexgigs_jobs")
       .update({ status: "completed" })
-      .eq("id", hiredJob.job_id);
+      .eq("id", jobId);
 
     const jobTitle = (hiredJob.job as Record<string, unknown>)?.title ?? "Unknown";
 
     // Award XP to gigger for completing the gig
-    awardXP(hiredJob.gigger_id, "gig_complete", hiredJob.job_id).catch(() => {});
-    checkMilestones(hiredJob.gigger_id).catch(() => {});
+    awardXP(giggerId, "gig_complete", jobId).catch(() => {});
+    checkMilestones(giggerId).catch(() => {});
 
     // Update gigger earnings
     const { data: currentXp } = await supabase
       .from("nexgigs_user_xp")
       .select("total_earned")
-      .eq("user_id", hiredJob.gigger_id)
+      .eq("user_id", giggerId)
       .single();
 
     await supabase
@@ -236,12 +262,12 @@ export async function completeJob(hiredJobId: string) {
       .update({
         total_earned: (Number(currentXp?.total_earned) || 0) + Number(hiredJob.agreed_price),
       })
-      .eq("user_id", hiredJob.gigger_id);
+      .eq("user_id", giggerId);
 
     Promise.all([
       notifyDiscord("job_completed", {
         jobTitle: String(jobTitle),
-        gigger: hiredJob.gigger_id,
+        gigger: giggerId,
         amount: hiredJob.agreed_price,
       }),
       logAuditEvent(user.id, "job.completed", "hired_job", hiredJobId, {
@@ -251,8 +277,7 @@ export async function completeJob(hiredJobId: string) {
 
     return { success: true };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to release payment";
-    return { error: message };
+    return { error: safeError("payments.release", error, "We couldn't release the payment. Nothing has changed. Please try again.") };
   }
 }
 
@@ -260,6 +285,8 @@ export async function completeJob(hiredJobId: string) {
  * Cancel a job — refund the held payment to poster.
  */
 export async function cancelJob(hiredJobId: string) {
+  const closed = legacyGigStepClosed();
+  if (closed) return closed;
   const supabase = createClient();
   const {
     data: { user },
@@ -287,16 +314,17 @@ export async function cancelJob(hiredJobId: string) {
       .update({ status: "cancelled" })
       .eq("id", hiredJobId);
 
-    await supabase
-      .from("nexgigs_jobs")
-      .update({ status: "open" })
-      .eq("id", hiredJob.job_id);
+    if (hiredJob.job_id) {
+      await supabase
+        .from("nexgigs_jobs")
+        .update({ status: "open" })
+        .eq("id", hiredJob.job_id);
+    }
 
     await logAuditEvent(user.id, "job.cancelled", "hired_job", hiredJobId);
 
     return { success: true };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to cancel";
-    return { error: message };
+    return { error: safeError("payments.cancel", error, "We couldn't cancel that. Nothing has changed. Please try again.") };
   }
 }

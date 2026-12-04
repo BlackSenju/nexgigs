@@ -36,6 +36,13 @@ yarn-error.log*
 next-env.d.ts
 .claude/settings.local.json
 
+# Supabase CLI working files
+supabase/.temp/
+
+# Playwright
+e2e/.results/
+playwright-report/
+
 # Android signing key and build output: never commit
 *.keystore
 *.jks

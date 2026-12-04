@@ -7,6 +7,18 @@
     {
       "path": "/api/cron/reengagement",
       "schedule": "0 15 * * 3"
+    },
+    {
+      "path": "/api/cron/account-deletions",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/founder-perks",
+      "schedule": "30 9 * * *"
+    },
+    {
+      "path": "/api/cron/gig-payments",
+      "schedule": "0 16 * * *"
     }
   ]
 }

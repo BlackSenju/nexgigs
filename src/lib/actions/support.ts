@@ -2,7 +2,8 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendNotification } from "@/lib/actions/notifications";
+import { sendNotification } from "@/lib/notifications";
+import { safeError } from "@/lib/safe-error";
 
 const TIER_PRIORITY: Record<string, string> = {
   enterprise: "vip",
@@ -61,7 +62,7 @@ export async function createTicket(input: {
     .select()
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("support.createTicket", error, "We couldn't save that. Please try again.") };
 
   return { ticket, responseTime: TIER_RESPONSE_TIME[priority] ?? "48 hours" };
 }
@@ -156,10 +157,10 @@ export async function respondToTicket(ticketId: string, response: string) {
     .select("user_id, subject")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("support.respondToTicket", error) };
 
   if (ticket) {
-    sendNotification({
+    await sendNotification({
       userId: ticket.user_id,
       type: "system",
       title: "Support ticket resolved",

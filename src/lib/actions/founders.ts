@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { unstable_noStore as noStore } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { clientAddress, withinLimit } from "@/lib/request-limits";
 import { sendEmail } from "@/lib/email";
 import { notifyDiscord } from "@/lib/discord";
 import { founderWelcomeEmail } from "@/lib/emails/founders";
@@ -24,19 +24,8 @@ export interface FounderJoined {
   device: FounderDevice;
 }
 
-/**
- * Sign-ups allowed from one address per 15 minutes. Higher than the sign-in
- * limit on purpose: at a market or a meetup, many people share one Wi-Fi.
- */
-const SIGNUPS_PER_ADDRESS = 20;
-
 const TRY_AGAIN = "Something went wrong on our side. Please try again in a minute.";
 const TOO_MANY = "That's a lot of sign-ups from one place. Wait a few minutes, then try again.";
-
-function clientAddress(): string {
-  const h = headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim() || "unknown";
-}
 
 /** Logs the detail on the server and hands back a plain sentence. */
 function failed(scope: string, error: unknown): Fail {
@@ -71,7 +60,7 @@ export async function joinFounders(input: FounderSignupInput & { website?: strin
     // Looks fine to a bot, stores nothing.
     return { ok: true, alreadyJoined: false, standing: "waitlist_area", position: 0, referralCode: "", device: data.device };
   }
-  if (!checkRateLimit(`founders:${clientAddress()}`, SIGNUPS_PER_ADDRESS).allowed) return { ok: false, error: TOO_MANY };
+  if (!(await withinLimit("founderSignupPerIp", clientAddress(headers())))) return { ok: false, error: TOO_MANY };
 
   const admin = createAdminClient();
   const { data: existing, error: existingError } = await admin

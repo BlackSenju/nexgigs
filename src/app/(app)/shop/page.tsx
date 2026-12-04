@@ -1,177 +1,298 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Search, ShoppingBag, Loader2, FileText, Package, BookOpen, Calendar, Repeat } from "lucide-react";
-import Link from "next/link";
-import { BackButton } from "@/components/ui/back-button";
-import { Button } from "@/components/ui/button";
-import { getShopListings } from "@/lib/actions/shop";
-import { cn } from "@/lib/utils";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Bookmark, Loader2, LocateFixed, MapPin, Plus, Search, SearchX, ShoppingBag } from "lucide-react";
+import { ListingCard, ListingGrid } from "@/components/shop/listing-card";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { ChipGroup } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageContainer, PageHeader } from "@/components/ui/page-header";
+import { ListingGridSkeleton } from "@/components/ui/skeleton";
+import { searchShop, type ShopResult, type ShopSearchInput } from "@/lib/actions/shop-discovery";
+import {
+  DEFAULT_RADIUS,
+  FULFILLMENT_FILTERS,
+  RADIUS_OPTIONS,
+  isRadius,
+  type FulfillmentFilter,
+} from "@/lib/shop-discovery";
+import { HOME_CITY } from "@/lib/constants";
+import { toListingCard } from "@/lib/shop-card";
 
 const TYPE_FILTERS = [
   { key: "", label: "All" },
-  { key: "digital", label: "Digital", icon: FileText },
-  { key: "product", label: "Products", icon: Package },
-  { key: "service", label: "Services", icon: BookOpen },
-  { key: "experience", label: "Experiences", icon: Calendar },
-  { key: "subscription", label: "Subscriptions", icon: Repeat },
-];
+  { key: "product", label: "Products" },
+  { key: "service", label: "Services" },
+  { key: "digital", label: "Digital" },
+  { key: "experience", label: "Experiences" },
+  { key: "subscription", label: "Subscriptions" },
+] as const;
+type TypeKey = (typeof TYPE_FILTERS)[number]["key"];
 
-type ShopItem = {
-  id: string;
-  title: string;
-  price: number;
-  listing_type: string;
-  category: string;
-  total_sold: number;
-  created_at: string;
-  seller: { id: string; first_name: string; last_initial: string; avatar_url: string | null; city: string; state: string } | null;
+const FULFILLMENT_LABELS: Record<FulfillmentFilter, string> = {
+  any: "Any way",
+  local: "Pickup & in person",
+  ships: "Shipping",
+  online: "Online & digital",
 };
 
+type Coords = { latitude: number; longitude: number };
+
 export default function ShopPage() {
-  const [items, setItems] = useState<ShopItem[]>([]);
+  return (
+    <Suspense fallback={<PageContainer><ListingGridSkeleton /></PageContainer>}>
+      <ShopBrowser />
+    </Suspense>
+  );
+}
+
+function ShopBrowser() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+
+  // URL is the source of truth for filters, so Back/Forward and shared links
+  // work. Browser coordinates never go in the URL: `loc=here` only marks that
+  // this tab is searching near the coordinates it holds in memory.
+  const q = params.get("q") ?? "";
+  const type = params.get("type") ?? "";
+  const near = params.get("near") ?? "";
+  const nearHere = params.get("loc") === "here";
+  const radiusParam = Number(params.get("radius"));
+  const radius = isRadius(radiusParam) ? radiusParam : DEFAULT_RADIUS;
+  const getParam = params.get("get") as FulfillmentFilter | null;
+  const fulfillment: FulfillmentFilter = getParam && FULFILLMENT_FILTERS.includes(getParam) ? getParam : "any";
+
+  const [coords, setCoords] = useState<Coords | null>(null);
+  const [searchText, setSearchText] = useState(q);
+  const [nearText, setNearText] = useState(near);
+  const [items, setItems] = useState<ShopResult[]>([]);
+  const [originLabel, setOriginLabel] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [activeType, setActiveType] = useState("");
-  const [searching, setSearching] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const requestId = useRef(0);
+
+  const activeCoords = nearHere ? coords : null;
+  const hasLocation = Boolean(activeCoords || near);
+
+  // Keep the text boxes in step with the URL (Back/Forward, pasted links).
+  useEffect(() => setSearchText(q), [q]);
+  useEffect(() => setNearText(near), [near]);
+
+  const updateParams = useCallback((changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(params.toString());
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [params, pathname, router]);
 
   useEffect(() => {
-    async function load() {
-      const data = await getShopListings();
-      setItems(data as ShopItem[]);
+    const id = ++requestId.current;
+    const input: ShopSearchInput = {
+      search: q || undefined,
+      listingType: (type || undefined) as ShopSearchInput["listingType"],
+      near: activeCoords ? undefined : near || undefined,
+      coords: activeCoords ?? undefined,
+      radius,
+      fulfillment,
+    };
+    setLoading(true);
+    searchShop(input).then((result) => {
+      if (id !== requestId.current) return; // a newer search started
+      setItems(result.items);
+      setOriginLabel(result.origin?.label ?? null);
+      const lostLocation = nearHere && !activeCoords
+        ? "Tap “Use my location” to search near you again."
+        : null;
+      setMessage(result.error ?? ([lostLocation, result.notice].filter(Boolean).join(" ") || null));
       setLoading(false);
+    }, () => {
+      if (id !== requestId.current) return;
+      setItems([]);
+      setMessage("We couldn't load listings. Try again.");
+      setLoading(false);
+    });
+  }, [q, type, near, radius, fulfillment, activeCoords, nearHere]);
+
+  function submitSearch(event: React.FormEvent) {
+    event.preventDefault();
+    const nextNear = nearText.trim();
+    updateParams({
+      q: searchText.trim() || null,
+      ...(nextNear ? { near: nextNear, loc: null } : nearHere ? {} : { near: null }),
+    });
+  }
+
+  function useMyLocation() {
+    if (!("geolocation" in navigator)) {
+      setMessage("Location isn't available on this device. Enter a city or ZIP instead.");
+      return;
     }
-    load();
-  }, []);
-
-  async function handleSearch() {
-    setSearching(true);
-    const data = await getShopListings({
-      search: search || undefined,
-      listingType: (activeType as "digital" | "product" | "service" | "experience" | "subscription") || undefined,
-    });
-    setItems(data as ShopItem[]);
-    setSearching(false);
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        // The search runs once, when the URL gains loc=here; setting coords
+        // alone doesn't change activeCoords until then.
+        setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        updateParams({ near: null, loc: "here" });
+        setLocating(false);
+      },
+      () => {
+        setMessage("We couldn't get your location. Enter a city or ZIP instead.");
+        setLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 10 * 60 * 1000 },
+    );
   }
 
-  async function handleTypeFilter(type: string) {
-    setActiveType(type);
-    setSearching(true);
-    const data = await getShopListings({
-      search: search || undefined,
-      listingType: (type as "digital" | "product" | "service" | "experience" | "subscription") || undefined,
-    });
-    setItems(data as ShopItem[]);
-    setSearching(false);
+  function clearLocation() {
+    setCoords(null);
+    updateParams({ near: null, radius: null, loc: null });
   }
 
-  function getTypeLabel(type: string) {
-    const match = TYPE_FILTERS.find((t) => t.key === type);
-    return match?.label ?? type;
-  }
+  const filtered = Boolean(q || type || hasLocation || fulfillment !== "any");
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4">
-      <BackButton fallbackHref="/dashboard" />
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-black text-white">Shop</h1>
-        <Link href="/shop/sell" className="text-sm text-brand-orange hover:underline">
-          + Sell Something
-        </Link>
+    <PageContainer>
+      <PageHeader
+        title="Shop local"
+        description="Products, services, and experiences from NexGigs sellers near you, plus items that ship."
+        actions={(
+          <>
+            <ButtonLink href="/saved" variant="outline"><Bookmark aria-hidden="true" className="h-4 w-4" /> Saved</ButtonLink>
+            <ButtonLink href="/shop/sell" variant="outline"><Plus aria-hidden="true" className="h-4 w-4" /> Create listing</ButtonLink>
+          </>
+        )}
+      />
+
+      <form
+        role="search"
+        onSubmit={submitSearch}
+        className="mb-4 flex flex-col gap-2 rounded-card border border-line bg-card p-2 shadow-card sm:flex-row sm:items-center"
+      >
+        <label className="relative flex-1">
+          <span className="sr-only">What are you looking for?</span>
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-fg-subtle" />
+          <input
+            type="search"
+            placeholder="Cookies, candles, lessons…"
+            value={searchText}
+            maxLength={100}
+            onChange={(e) => setSearchText(e.target.value)}
+            className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          />
+        </label>
+        <label className="relative border-t border-line sm:w-56 sm:border-l sm:border-t-0">
+          <span className="sr-only">Near city or ZIP code</span>
+          <MapPin aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-fg-subtle" />
+          <input
+            type="text"
+            placeholder={activeCoords ? "Using your location" : "City or ZIP"}
+            value={nearText}
+            maxLength={80}
+            onChange={(e) => setNearText(e.target.value)}
+            className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          />
+        </label>
+        <Button type="submit" size="lg" className="sm:px-7">Search</Button>
+      </form>
+
+      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <Button type="button" variant="outline" size="sm" onClick={useMyLocation} disabled={locating}>
+          {locating
+            ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+            : <LocateFixed aria-hidden="true" className="h-4 w-4" />}
+          Use my location
+        </Button>
+        <label className="inline-flex items-center gap-2 text-fg-muted">
+          Within
+          <select
+            value={radius}
+            disabled={!hasLocation}
+            onChange={(e) => updateParams({ radius: String(e.target.value) === String(DEFAULT_RADIUS) ? null : e.target.value })}
+            className="min-h-9 rounded-control border border-line-strong bg-card px-2 text-sm text-foreground disabled:opacity-50"
+          >
+            {RADIUS_OPTIONS.map((miles) => <option key={miles} value={miles}>{miles} miles</option>)}
+          </select>
+        </label>
+        {hasLocation && (
+          <button type="button" onClick={clearLocation} className="rounded text-fg-muted underline-offset-2 hover:text-foreground hover:underline">
+            Clear location
+          </button>
+        )}
       </div>
 
-      <p className="text-sm text-zinc-400 mb-4">
-        Buy and sell digital products, services, experiences, and more from the community.
-      </p>
-
-      {/* Search */}
-      <div className="relative mb-3">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-        <input
-          type="text"
-          placeholder="Search shop..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") handleSearch(); }}
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-zinc-800 text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+      <div className="mb-6 space-y-3 border-b border-line pb-5">
+        <ChipGroup
+          label="Listing type"
+          options={TYPE_FILTERS}
+          active={type as TypeKey}
+          onSelect={(key) => updateParams({ type: key || null })}
+        />
+        <ChipGroup
+          label="How you get it"
+          options={FULFILLMENT_FILTERS.map((key) => ({ key, label: FULFILLMENT_LABELS[key] }))}
+          active={fulfillment}
+          onSelect={(key) => updateParams({ get: key === "any" ? null : key })}
         />
       </div>
 
-      {/* Type Filters */}
-      <div className="flex gap-1.5 overflow-x-auto pb-3 mb-4 scrollbar-hide">
-        {TYPE_FILTERS.map((filter) => (
-          <button
-            key={filter.key}
-            onClick={() => handleTypeFilter(filter.key)}
-            className={cn(
-              "flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
-              activeType === filter.key
-                ? "border-brand-orange bg-brand-orange/10 text-white"
-                : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
-            )}
-          >
-            {filter.label}
-          </button>
-        ))}
+      {/* Always mounted so screen readers announce changes to it. */}
+      <div role="status" aria-live="polite" className="mb-4 space-y-1 text-sm">
+        {message && <p className="text-fg-muted">{message}</p>}
+        {!loading && items.length > 0 && (
+          <p className="text-fg-subtle">{resultsHeading(items.length, fulfillment, originLabel, radius)}</p>
+        )}
       </div>
 
-      {/* Loading */}
-      {(loading || searching) && (
-        <div className="py-12 flex justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-zinc-500" />
-        </div>
+      {loading ? <ListingGridSkeleton /> : items.length > 0 ? (
+        <ListingGrid>
+          {items.map((item) => <ListingCard key={item.id} listing={toListingCard(item)} />)}
+        </ListingGrid>
+      ) : filtered ? (
+        <EmptyState
+          icon={SearchX}
+          title="No matching listings"
+          description={emptyHint(fulfillment, hasLocation)}
+          action={<Button variant="outline" onClick={() => { setCoords(null); router.replace(pathname, { scroll: false }); }}>Clear search and filters</Button>}
+        />
+      ) : (
+        <EmptyState
+          icon={ShoppingBag}
+          title="No listings yet"
+          description={`The shop opens with our ${HOME_CITY} founders. Be one of the first to sell here.`}
+          action={<ButtonLink href="/shop/sell"><Plus aria-hidden="true" className="h-4 w-4" /> Create a listing</ButtonLink>}
+        />
       )}
-
-      {/* Items grid */}
-      {!loading && !searching && items.length > 0 && (
-        <div className="grid grid-cols-2 gap-3">
-          {items.map((item) => (
-            <Link key={item.id} href={`/shop/${item.id}`}>
-              <div className="rounded-xl border border-zinc-800 bg-card overflow-hidden hover:border-zinc-600 transition-colors">
-                <div className="aspect-[4/3] bg-zinc-800 flex flex-col items-center justify-center gap-1">
-                  <ShoppingBag className="w-8 h-8 text-zinc-600" />
-                  <span className="text-[10px] text-zinc-600 font-medium">{getTypeLabel(item.listing_type)}</span>
-                </div>
-                <div className="p-3">
-                  <h3 className="text-sm font-bold text-white leading-tight line-clamp-2">
-                    {item.title}
-                  </h3>
-                  {item.seller && (
-                    <p className="text-xs text-zinc-500 mt-0.5">
-                      <span
-                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); window.location.href = `/shop/seller/${item.seller!.id}`; }}
-                        className="hover:text-brand-orange transition-colors cursor-pointer"
-                      >
-                        {item.seller.first_name} {item.seller.last_initial}.
-                      </span>
-                      {item.seller.city ? ` · ${item.seller.city}` : ""}
-                    </p>
-                  )}
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-base font-black text-white">${item.price}</span>
-                    {item.total_sold > 0 && (
-                      <span className="text-xs text-zinc-500">{item.total_sold} sold</span>
-                    )}
-                  </div>
-                  <span className="text-[10px] text-zinc-600">{item.category}</span>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!loading && !searching && items.length === 0 && (
-        <div className="py-16 text-center">
-          <ShoppingBag className="w-10 h-10 text-zinc-700 mx-auto" />
-          <h3 className="mt-3 text-base font-bold text-white">No listings yet</h3>
-          <p className="mt-1 text-sm text-zinc-500">The shop opens with our Milwaukee founders. Be one of the first to sell here.</p>
-          <Link href="/shop/sell">
-            <Button className="mt-4" size="sm">List Something for Sale</Button>
-          </Link>
-        </div>
-      )}
-    </div>
+    </PageContainer>
   );
+}
+
+/**
+ * Results count, worded to match what is actually shown: only the local
+ * filter is bounded by distance; shipping and online results are not.
+ */
+function resultsHeading(count: number, fulfillment: FulfillmentFilter, originLabel: string | null, radius: number): string {
+  const n = `${count} ${count === 1 ? "listing" : "listings"}`;
+  const within = originLabel ? ` within ${radius} mi of ${originLabel}` : "";
+  switch (fulfillment) {
+    case "local": return `${n} for pickup, delivery or in person${within}`;
+    case "ships": return `${n} that ship`;
+    case "online": return `${n} online or digital`;
+    default: return originLabel ? `${n}: pickup and in person${within}, plus items that ship or are online` : n;
+  }
+}
+
+function emptyHint(fulfillment: FulfillmentFilter, hasLocation: boolean): string {
+  if (hasLocation && (fulfillment === "any" || fulfillment === "local")) {
+    return fulfillment === "local"
+      ? "Try a larger distance, another place, or include shipping."
+      : "Try a larger distance or another place.";
+  }
+  return "Try another search or filter.";
 }

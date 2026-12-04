@@ -5,14 +5,120 @@
 @import "mapbox-gl/dist/mapbox-gl.css";
 
 @layer base {
+  /*
+   * Design tokens, as space-separated RGB so Tailwind can apply opacity
+   * (`bg-accent/10`). Names and rules are documented in tailwind.config.ts.
+   *
+   * Two looks share the same names. Off-white is the default (`:root`);
+   * dark applies when <html data-theme="dark">. The choice is set before
+   * first paint by the script in components/theme/theme-script.tsx.
+   * Every text token passes 4.5:1 on `bg` and `surface` in both looks;
+   * run `node scripts/check-theme-contrast.cjs` after changing one.
+   */
+  :root,
+  [data-theme="light"] {
+    color-scheme: light;
+
+    /* Surfaces: page, card, raised (menus, sticky bars), hover */
+    --bg: 250 248 245; /* #FAF8F5 off-white */
+    --surface: 255 255 255; /* #FFFFFF */
+    --surface-raised: 244 240 234; /* #F4F0EA */
+    --surface-hover: 236 230 222; /* #ECE6DE */
+
+    /* Hairlines (line-strong is 3:1 on white, for field borders) */
+    --line: 230 224 216; /* #E6E0D8 */
+    --line-strong: 148 139 128; /* #948B80 */
+
+    /* Text: primary, secondary, tertiary */
+    --fg: 23 20 15; /* #17140F */
+    --fg-muted: 95 90 84; /* #5F5A54 */
+    --fg-subtle: 111 105 98; /* #6F6962 */
+
+    /* The single accent, with its hover and pressed steps. Fills only:
+       #FF4D00 is 3.1:1 on off-white, too light for small text. */
+    --accent: 255 77 0; /* #FF4D00 */
+    --accent-hover: 255 106 38; /* #FF6A26 */
+    --accent-press: 230 69 0; /* #E64500 */
+    --on-accent: 10 10 10; /* near-black text on orange: 6.0:1 */
+    /* Orange for text, links and icons: 5.0:1 on off-white */
+    --accent-ink: 194 60 0; /* #C23C00 */
+    --accent-ink-hover: 163 51 0; /* #A33300 */
+    --focus: 194 60 0; /* #C23C00 */
+
+    /* Status */
+    --success: 21 128 61; /* #15803D */
+    --warning: 180 83 9; /* #B45309 */
+    --danger: 185 28 28; /* #B91C1C, for text and borders */
+    --danger-solid: 220 38 38; /* #DC2626, for filled buttons */
+    --brand-red: 200 30 30; /* #C81E1E */
+
+    /* Greys (zinc-*), used across older screens */
+    --zinc-50: 23 20 15; --zinc-100: 31 27 22; --zinc-200: 43 38 32; --zinc-300: 58 53 47; --zinc-400: 95 90 84; --zinc-500: 111 105 98; --zinc-600: 119 113 106; --zinc-700: 207 200 190; --zinc-800: 238 233 226; --zinc-900: 255 255 255; --zinc-950: 250 248 245;
+    /* Status palettes (green-*, red-*, ...) */
+    --red-50: 69 10 10; --red-100: 127 29 29; --red-200: 153 27 27; --red-300: 153 27 27; --red-400: 185 28 28; --red-500: 220 38 38; --red-600: 185 28 28; --red-700: 252 165 165; --red-800: 254 202 202; --red-900: 254 226 226; --red-950: 254 242 242;
+    --green-50: 5 46 22; --green-100: 20 83 45; --green-200: 22 101 52; --green-300: 22 101 52; --green-400: 21 128 61; --green-500: 22 163 74; --green-600: 21 128 61; --green-700: 134 239 172; --green-800: 187 247 208; --green-900: 220 252 231; --green-950: 240 253 244;
+    --blue-50: 23 37 84; --blue-100: 30 58 138; --blue-200: 30 64 175; --blue-300: 30 64 175; --blue-400: 29 78 216; --blue-500: 37 99 235; --blue-600: 29 78 216; --blue-700: 147 197 253; --blue-800: 191 219 254; --blue-900: 219 234 254; --blue-950: 239 246 255;
+    --yellow-50: 66 32 6; --yellow-100: 113 63 18; --yellow-200: 133 77 14; --yellow-300: 133 77 14; --yellow-400: 161 98 7; --yellow-500: 202 138 4; --yellow-600: 161 98 7; --yellow-700: 253 224 71; --yellow-800: 254 240 138; --yellow-900: 254 249 195; --yellow-950: 254 252 232;
+    --amber-50: 69 26 3; --amber-100: 120 53 15; --amber-200: 146 64 14; --amber-300: 146 64 14; --amber-400: 180 83 9; --amber-500: 217 119 6; --amber-600: 180 83 9; --amber-700: 252 211 77; --amber-800: 253 230 138; --amber-900: 254 243 199; --amber-950: 255 251 235;
+    --emerald-50: 2 44 34; --emerald-100: 6 78 59; --emerald-200: 6 95 70; --emerald-300: 6 95 70; --emerald-400: 4 120 87; --emerald-500: 5 150 105; --emerald-600: 4 120 87; --emerald-700: 110 231 183; --emerald-800: 167 243 208; --emerald-900: 209 250 229; --emerald-950: 236 253 245;
+    --orange-50: 67 20 7; --orange-100: 124 45 18; --orange-200: 154 52 18; --orange-300: 154 52 18; --orange-400: 194 65 12; --orange-500: 234 88 12; --orange-600: 194 65 12; --orange-700: 253 186 116; --orange-800: 254 215 170; --orange-900: 255 237 213; --orange-950: 255 247 237;
+
+    --shadow-card: 0 1px 2px 0 rgb(23 20 15 / 0.06), 0 0 0 1px rgb(23 20 15 / 0.04);
+    --shadow-pop: 0 12px 40px -8px rgb(23 20 15 / 0.18), 0 0 0 1px rgb(23 20 15 / 0.06);
+
+    /* Height of the mobile tab bar (components/layout/mobile-nav.tsx),
+       so fixed bars can sit just above it. */
+    --tabbar-h: 57px;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg: 10 10 10; /* #0a0a0a */
+    --surface: 20 20 20; /* #141414 */
+    --surface-raised: 28 28 28; /* #1c1c1c */
+    --surface-hover: 38 38 38; /* #262626 */
+
+    --line: 42 42 42; /* #2a2a2a */
+    --line-strong: 64 64 64; /* #404040 */
+
+    --fg: 250 250 250; /* #fafafa */
+    --fg-muted: 168 168 168; /* #a8a8a8 */
+    --fg-subtle: 138 138 138; /* #8a8a8a */
+
+    --accent: 255 77 0; /* #FF4D00 */
+    --accent-hover: 255 106 38; /* #FF6A26 */
+    --accent-press: 230 69 0; /* #E64500 */
+    --on-accent: 10 10 10; /* 6.0:1 */
+    --accent-ink: 255 77 0; /* #FF4D00, 6.0:1 on #0a0a0a */
+    --accent-ink-hover: 255 106 38; /* #FF6A26 */
+    --focus: 255 106 38; /* #FF6A26 */
+
+    --success: 74 222 128; /* #4ade80 */
+    --warning: 251 191 36; /* #fbbf24 */
+    --danger: 248 113 113; /* #f87171 */
+    --danger-solid: 220 38 38; /* #dc2626 */
+    --brand-red: 255 26 26; /* #FF1A1A */
+
+    /* Greys (zinc-*), used across older screens */
+    --zinc-50: 250 250 250; --zinc-100: 245 245 245; --zinc-200: 229 229 229; --zinc-300: 212 212 212; --zinc-400: 168 168 168; --zinc-500: 138 138 138; --zinc-600: 127 127 127; --zinc-700: 64 64 64; --zinc-800: 42 42 42; --zinc-900: 23 23 23; --zinc-950: 10 10 10;
+    /* Status palettes (green-*, red-*, ...) */
+    --red-50: 254 242 242; --red-100: 254 226 226; --red-200: 254 202 202; --red-300: 252 165 165; --red-400: 248 113 113; --red-500: 239 68 68; --red-600: 220 38 38; --red-700: 185 28 28; --red-800: 153 27 27; --red-900: 127 29 29; --red-950: 69 10 10;
+    --green-50: 240 253 244; --green-100: 220 252 231; --green-200: 187 247 208; --green-300: 134 239 172; --green-400: 74 222 128; --green-500: 34 197 94; --green-600: 22 163 74; --green-700: 21 128 61; --green-800: 22 101 52; --green-900: 20 83 45; --green-950: 5 46 22;
+    --blue-50: 239 246 255; --blue-100: 219 234 254; --blue-200: 191 219 254; --blue-300: 147 197 253; --blue-400: 96 165 250; --blue-500: 59 130 246; --blue-600: 37 99 235; --blue-700: 29 78 216; --blue-800: 30 64 175; --blue-900: 30 58 138; --blue-950: 23 37 84;
+    --yellow-50: 254 252 232; --yellow-100: 254 249 195; --yellow-200: 254 240 138; --yellow-300: 253 224 71; --yellow-400: 250 204 21; --yellow-500: 234 179 8; --yellow-600: 202 138 4; --yellow-700: 161 98 7; --yellow-800: 133 77 14; --yellow-900: 113 63 18; --yellow-950: 66 32 6;
+    --amber-50: 255 251 235; --amber-100: 254 243 199; --amber-200: 253 230 138; --amber-300: 252 211 77; --amber-400: 251 191 36; --amber-500: 245 158 11; --amber-600: 217 119 6; --amber-700: 180 83 9; --amber-800: 146 64 14; --amber-900: 120 53 15; --amber-950: 69 26 3;
+    --emerald-50: 236 253 245; --emerald-100: 209 250 229; --emerald-200: 167 243 208; --emerald-300: 110 231 183; --emerald-400: 52 211 153; --emerald-500: 16 185 129; --emerald-600: 5 150 105; --emerald-700: 4 120 87; --emerald-800: 6 95 70; --emerald-900: 6 78 59; --emerald-950: 2 44 34;
+    --orange-50: 255 247 237; --orange-100: 255 237 213; --orange-200: 254 215 170; --orange-300: 253 186 116; --orange-400: 251 146 60; --orange-500: 249 115 22; --orange-600: 234 88 12; --orange-700: 194 65 12; --orange-800: 154 52 18; --orange-900: 124 45 18; --orange-950: 67 20 7;
+
+    --shadow-card: inset 0 1px 0 0 rgb(255 255 255 / 0.03), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+    --shadow-pop: 0 12px 40px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+
   * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-  }
-
-  html {
-    scroll-behavior: smooth;
   }
 
   body {
@@ -20,8 +126,60 @@
   }
 
   ::selection {
-    background-color: rgba(255, 77, 0, 0.3);
-    color: white;
+    background-color: rgb(var(--accent) / 0.3);
+    color: rgb(var(--fg));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--focus));
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Type scale. One display, three headings, body, caption. */
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-foreground sm:text-3xl;
+  }
+
+  .section-title {
+    @apply text-lg font-semibold tracking-tight text-foreground sm:text-xl;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.08em] text-fg-subtle;
+  }
+
+  .auth-title {
+    @apply text-3xl font-bold tracking-tight text-foreground sm:text-4xl;
+  }
+
+  .auth-error {
+    @apply rounded-control border border-danger/40 bg-danger-solid/15 px-4 py-3 text-sm text-red-200;
+  }
+
+  .auth-divider {
+    @apply flex items-center gap-3 text-xs text-fg-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line;
+  }
+
+  /* Text fields share one look; see components/ui/input.tsx. */
+  .field {
+    @apply min-h-11 w-full rounded-control border border-line-strong bg-card px-3.5 py-2.5 text-base text-foreground transition-colors placeholder:text-fg-subtle focus:border-focus focus:outline-none focus:ring-1 focus:ring-focus disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm;
+  }
+
+  .field-label {
+    @apply block text-sm font-medium text-fg-muted;
   }
 }
 
@@ -31,5 +189,18 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+
+  /* Horizontal chip rows scroll without showing a scrollbar. */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Keeps fixed bottom bars clear of the phone's home indicator. */
+  .pb-safe {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { Faq } from "@/lib/actions/storefronts";
+import { cn } from "@/lib/utils";
 
 export interface FaqsSectionProps {
   faqs: Faq[] | null;
@@ -13,43 +14,39 @@ export function FaqsSection({ faqs }: FaqsSectionProps) {
   if (!faqs || faqs.length === 0) return null;
 
   return (
-    <section className="py-12" aria-label="Frequently asked questions">
-      <div className="px-6 sm:px-10 max-w-3xl">
-        <h2 className="text-2xl sm:text-3xl font-black text-white mb-6">
-          Common questions
-        </h2>
+    <section aria-labelledby="store-faqs-heading" className="max-w-3xl">
+      <h2 id="store-faqs-heading" className="section-title">Common questions</h2>
 
-        <ul className="divide-y divide-zinc-800 ring-1 ring-zinc-800 rounded-2xl bg-card">
-          {faqs.map((faq, i) => {
-            const isOpen = openIndex === i;
-            return (
-              <li key={i}>
+      <ul className="mt-4 divide-y divide-line rounded-card border border-line bg-card shadow-card">
+        {faqs.map((faq, i) => {
+          const isOpen = openIndex === i;
+          const answerId = `store-faq-answer-${i}`;
+          return (
+            <li key={i}>
+              <h3>
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? null : i)}
-                  className="w-full flex items-start justify-between gap-3 px-5 py-4 text-left hover:bg-zinc-900/40"
+                  className="flex min-h-12 w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-surface-raised focus-visible:outline-offset-[-2px] sm:px-6"
                   aria-expanded={isOpen}
+                  aria-controls={answerId}
                 >
-                  <span className="text-sm sm:text-base font-semibold text-white">
-                    {faq.q}
-                  </span>
+                  <span className="text-base font-semibold text-foreground">{faq.q}</span>
                   <ChevronDown
-                    className={
-                      "w-5 h-5 text-zinc-500 mt-0.5 shrink-0 transition-transform " +
-                      (isOpen ? "rotate-180" : "")
-                    }
+                    aria-hidden="true"
+                    className={cn("mt-0.5 h-5 w-5 shrink-0 text-fg-subtle transition-transform", isOpen && "rotate-180")}
                   />
                 </button>
-                {isOpen && (
-                  <div className="px-5 pb-5 -mt-1 text-sm text-zinc-300 leading-relaxed">
-                    {faq.a}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+              </h3>
+              {isOpen && (
+                <div id={answerId} className="px-4 pb-4 text-sm leading-6 text-fg-muted sm:px-6">
+                  {faq.a}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

@@ -1,293 +1,252 @@
 "use client";
 
-import { useState, useEffect, useCallback, lazy, Suspense, useMemo } from "react";
-import { JobCard, type JobCardData } from "@/components/jobs/job-card";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Bookmark, BriefcaseBusiness, List, Loader2, LocateFixed, Map as MapIcon, Plus, Search, SearchX } from "lucide-react";
+import { GigCard, gigPayLabel } from "@/components/jobs/gig-card";
 import { JobFilters } from "@/components/jobs/job-filters";
-import { MapPin, Search, Loader2, List, Map as MapIcon, Navigation } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import type { MapGig } from "@/components/jobs/job-map";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
+import { PageContainer, PageHeader } from "@/components/ui/page-header";
+import { GigListSkeleton, Skeleton } from "@/components/ui/skeleton";
+import { searchGigs, type GigFeedItem } from "@/lib/actions/gig-feed";
+import { HOME_CITY, SERVICE_CATEGORIES } from "@/lib/constants";
+import { tidyPlace } from "@/lib/shop-card";
 import { cn } from "@/lib/utils";
-import { calculateDistance } from "@/lib/distance";
-import { DemandAlerts } from "@/components/jobs/demand-alerts";
 
-const JobMap = lazy(() =>
-  import("@/components/jobs/job-map").then((mod) => ({ default: mod.JobMap }))
-);
+const JobMap = lazy(() => import("@/components/jobs/job-map").then((mod) => ({ default: mod.JobMap })));
 
-export default function JobFeedPage() {
-  const [selectedCategory, setSelectedCategory] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [jobs, setJobs] = useState<JobCardData[]>([]);
+type Coords = { latitude: number; longitude: number };
+const isCategory = (value: string) => SERVICE_CATEGORIES.some(({ name }) => name === value);
+
+export default function GigFeedPage() {
+  return (
+    <Suspense fallback={<PageContainer><GigListSkeleton /></PageContainer>}>
+      <GigFeed />
+    </Suspense>
+  );
+}
+
+function GigFeed() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+
+  // The URL holds the filters, so Back/Forward and shared links work. The
+  // visitor's coordinates never go in the URL: `sort=near` only marks that
+  // this tab is sorting by the location it holds in memory.
+  const q = params.get("q") ?? "";
+  const categoryParam = params.get("category") ?? "";
+  const category = isCategory(categoryParam) ? categoryParam : "All";
+  const wantsNear = params.get("sort") === "near";
+  const view: "list" | "map" = params.get("view") === "map" ? "map" : "list";
+
+  const [coords, setCoords] = useState<Coords | null>(null);
+  const [searchText, setSearchText] = useState(q);
+  const [gigs, setGigs] = useState<GigFeedItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [userCity, setUserCity] = useState("Milwaukee");
-  const [userState, setUserState] = useState("WI");
-  const [viewMode, setViewMode] = useState<"list" | "map">("list");
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [sortNearMe, setSortNearMe] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationNote, setLocationNote] = useState<string | null>(null);
+  const requestId = useRef(0);
+  // Bumped by "Try again" so the search below runs again with the same filters.
+  const [attempt, setAttempt] = useState(0);
 
-  const fetchJobs = useCallback(async () => {
+  const nearest = wantsNear && coords !== null;
+  useEffect(() => setSearchText(q), [q]);
+
+  const updateParams = useCallback((changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(params.toString());
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [params, pathname, router]);
+
+  useEffect(() => {
+    const id = ++requestId.current;
     setLoading(true);
-    const supabase = createClient();
-
-    let query = supabase
-      .from("nexgigs_jobs")
-      .select(`
-        id, title, description, category, city, neighborhood,
-        price, price_min, price_max, hourly_rate, duration_type,
-        is_urgent, is_remote, applications_count, created_at,
-        latitude, longitude,
-        poster_id,
-        poster:nexgigs_profiles!poster_id(first_name, last_initial)
-      `)
-      .eq("status", "open")
-      .order("created_at", { ascending: false })
-      .limit(50);
-
-    if (selectedCategory !== "All") {
-      query = query.eq("category", selectedCategory);
-    }
-    if (searchQuery) {
-      query = query.or(
-        `title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`
-      );
-    }
-
-    const { data } = await query;
-
-    // Fetch subscription tiers for all poster IDs in one query
-    const posterIds = Array.from(new Set((data ?? []).map((j: Record<string, unknown>) => j.poster_id as string).filter(Boolean)));
-    const tierMap: Record<string, string> = {};
-    if (posterIds.length > 0) {
-      const { data: subs } = await supabase
-        .from("nexgigs_subscriptions")
-        .select("user_id, tier")
-        .in("user_id", posterIds)
-        .eq("status", "active");
-      for (const sub of subs ?? []) {
-        tierMap[sub.user_id] = sub.tier;
-      }
-    }
-
-    const mapped: JobCardData[] = (data ?? []).map((job: Record<string, unknown>) => {
-      const poster = job.poster as Record<string, string> | null;
-      return {
-        id: job.id as string,
-        title: job.title as string,
-        category: job.category as string,
-        description: job.description as string,
-        city: job.city as string,
-        neighborhood: job.neighborhood as string | undefined,
-        price: job.price as number | undefined,
-        price_min: job.price_min as number | undefined,
-        price_max: job.price_max as number | undefined,
-        hourly_rate: job.hourly_rate as number | undefined,
-        duration_type: job.duration_type as string,
-        is_urgent: job.is_urgent as boolean | undefined,
-        is_remote: job.is_remote as boolean | undefined,
-        latitude: job.latitude as number | undefined,
-        longitude: job.longitude as number | undefined,
-        poster_name: poster
-          ? `${poster.first_name} ${poster.last_initial}.`
-          : "Anonymous",
-        poster_tier: tierMap[job.poster_id as string] ?? "free",
-        created_at: job.created_at as string,
-        applications_count: (job.applications_count as number) ?? 0,
-      };
+    searchGigs({
+      search: q || undefined,
+      category: category === "All" ? undefined : category,
+      coords: nearest && coords ? coords : undefined,
+      nearest,
+    }).then((result) => {
+      if (id !== requestId.current) return; // a newer search started
+      setGigs(result.items);
+      setError(result.error ?? null);
+      setLoading(false);
+    }, () => {
+      if (id !== requestId.current) return;
+      setGigs([]);
+      setError("We couldn't load gigs. Try again.");
+      setLoading(false);
     });
+  }, [q, category, nearest, coords, attempt]);
 
-    // Priority search placement: Pro/Elite/Business jobs appear first
-    const tierOrder: Record<string, number> = {
-      elite: 0, enterprise: 0, business_growth: 0,
-      pro: 1, business_starter: 1,
-      free: 2,
-    };
-    const sortedJobs = [...mapped].sort((a, b) => {
-      const aOrder = tierOrder[a.poster_tier ?? "free"] ?? 2;
-      const bOrder = tierOrder[b.poster_tier ?? "free"] ?? 2;
-      if (aOrder !== bOrder) return aOrder - bOrder;
-      return 0; // maintain existing date order within same tier
-    });
+  function submitSearch(event: React.FormEvent) {
+    event.preventDefault();
+    updateParams({ q: searchText.trim() || null });
+  }
 
-    setJobs(sortedJobs);
-    setLoading(false);
-  }, [selectedCategory, searchQuery]);
-
-  useEffect(() => {
-    fetchJobs();
-  }, [fetchJobs]);
-
-  // Load user's city from profile
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) {
-        supabase
-          .from("nexgigs_profiles")
-          .select("city, state")
-          .eq("id", data.user.id)
-          .single()
-          .then(({ data: profile }) => {
-            if (profile) {
-              setUserCity(profile.city);
-              setUserState(profile.state);
-            }
-          });
-      }
-    });
-  }, []);
-
-  // Get user's geolocation for distance calculations
-  useEffect(() => {
-    if (!navigator.geolocation) return;
+  function toggleNear() {
+    setLocationNote(null);
+    if (wantsNear) {
+      updateParams({ sort: null });
+      return;
+    }
+    if (coords) {
+      updateParams({ sort: "near" });
+      return;
+    }
+    if (!("geolocation" in navigator)) {
+      setLocationNote("Location isn't available on this device. You can still browse every gig.");
+      return;
+    }
+    setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setUserLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
+        setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        updateParams({ sort: "near" });
+        setLocating(false);
       },
       () => {
-        // User denied or geolocation unavailable — silently continue without distance
+        setLocationNote("We couldn't get your location. You can still browse every gig.");
+        setLocating(false);
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 5 * 60 * 1000 },
     );
-  }, []);
+  }
 
-  // Sort jobs by distance when "Near Me" is active
-  const displayJobs = useMemo(() => {
-    if (!sortNearMe || !userLocation) return jobs;
-    return [...jobs].sort((a, b) => {
-      const distA =
-        a.latitude != null && a.longitude != null
-          ? calculateDistance(userLocation.lat, userLocation.lng, a.latitude, a.longitude)
-          : Infinity;
-      const distB =
-        b.latitude != null && b.longitude != null
-          ? calculateDistance(userLocation.lat, userLocation.lng, b.latitude, b.longitude)
-          : Infinity;
-      return distA - distB;
-    });
-  }, [jobs, sortNearMe, userLocation]);
+  const mapGigs = useMemo<MapGig[]>(() => gigs.flatMap((gig) => (gig.area ? [{
+    id: gig.id,
+    title: gig.title,
+    category: gig.category,
+    place: [gig.neighborhood, tidyPlace(gig.city)].filter(Boolean).join(", ") || null,
+    pay: gigPayLabel(gig),
+    urgent: gig.isUrgent,
+    area: gig.area,
+  }] : [])), [gigs]);
+  const openGig = useCallback((id: string) => router.push(`/jobs/${id}`), [router]);
+
+  const filtered = Boolean(q || category !== "All");
+  const lostLocation = wantsNear && !coords && !locating;
 
   return (
-    <div className="px-4 py-4 max-w-2xl mx-auto">
-      {/* Location header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-brand-orange" />
-          <span className="text-sm font-semibold text-white">
-            {userCity}, {userState}
-          </span>
-          <span className="text-xs text-zinc-500">10 mi</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-500">
-            {loading ? "..." : `${jobs.length} gigs`}
-          </span>
-          {userLocation && (
+    <PageContainer>
+      <PageHeader
+        title="Browse gigs"
+        description="Paid work posted by people and businesses near you."
+        actions={(
+          <>
+            <ButtonLink href="/saved" variant="outline"><Bookmark aria-hidden="true" className="h-4 w-4" /> Saved</ButtonLink>
+            <ButtonLink href="/jobs/post" variant="outline"><Plus aria-hidden="true" className="h-4 w-4" /> Post a gig</ButtonLink>
+          </>
+        )}
+      />
+
+      <form
+        role="search"
+        onSubmit={submitSearch}
+        className="mb-4 flex flex-col gap-2 rounded-card border border-line bg-card p-2 shadow-card sm:flex-row sm:items-center"
+      >
+        <label className="relative flex-1">
+          <span className="sr-only">What kind of work?</span>
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-fg-subtle" />
+          <input
+            type="search"
+            placeholder="Lawn care, moving help, photography…"
+            value={searchText}
+            maxLength={100}
+            onChange={(e) => setSearchText(e.target.value)}
+            className="min-h-12 w-full rounded-control bg-transparent pl-11 pr-3 text-base text-foreground placeholder:text-fg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          />
+        </label>
+        <Button type="submit" size="lg" className="sm:px-7">Search</Button>
+      </form>
+
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <Button type="button" variant="outline" size="sm" aria-pressed={nearest} onClick={toggleNear} disabled={locating}
+          className={cn(nearest && "border-foreground bg-surface-raised")}>
+          {locating
+            ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+            : <LocateFixed aria-hidden="true" className="h-4 w-4" />}
+          {nearest ? "Nearest first" : "Near me"}
+        </Button>
+        <div role="group" aria-label="View" className="inline-flex rounded-full border border-line bg-card p-1">
+          {([["list", "List", List], ["map", "Map", MapIcon]] as const).map(([key, label, Icon]) => (
             <button
-              onClick={() => setSortNearMe((prev) => !prev)}
+              key={key}
+              type="button"
+              aria-pressed={view === key}
+              onClick={() => updateParams({ view: key === "map" ? "map" : null })}
               className={cn(
-                "flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors border",
-                sortNearMe
-                  ? "bg-brand-orange/10 text-brand-orange border-brand-orange/30"
-                  : "text-zinc-400 border-zinc-700 hover:text-white hover:border-zinc-500"
+                "inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-offset-0",
+                view === key ? "bg-foreground text-background" : "text-fg-muted hover:text-foreground",
               )}
             >
-              <Navigation className="w-3 h-3" />
-              Near Me
+              <Icon aria-hidden="true" className="h-4 w-4" /> {label}
             </button>
-          )}
-          <div className="flex rounded-lg border border-zinc-700 overflow-hidden">
-            <button
-              onClick={() => setViewMode("list")}
-              className={cn(
-                "p-1.5 transition-colors",
-                viewMode === "list" ? "bg-brand-orange text-white" : "text-zinc-400 hover:text-white"
-              )}
-            >
-              <List className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => setViewMode("map")}
-              className={cn(
-                "p-1.5 transition-colors",
-                viewMode === "map" ? "bg-brand-orange text-white" : "text-zinc-400 hover:text-white"
-              )}
-            >
-              <MapIcon className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Search bar */}
-      <div className="relative mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-        <input
-          type="text"
-          placeholder="Search gigs..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-zinc-800 text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50 focus:ring-1 focus:ring-brand-orange/50"
-        />
-      </div>
-
-      {/* Category filters */}
-      <div className="mb-4">
-        <JobFilters selected={selectedCategory} onSelect={setSelectedCategory} />
-      </div>
-
-      {/* High Demand Alerts */}
-      <DemandAlerts onCategorySelect={(category) => setSelectedCategory(category)} />
-
-      {/* Map view */}
-      {viewMode === "map" && (
-        <div className="mb-4 h-80 sm:h-96">
-          <Suspense
-            fallback={
-              <div className="w-full h-full rounded-xl bg-card border border-zinc-800 flex items-center justify-center">
-                <Loader2 className="w-6 h-6 animate-spin text-zinc-500" />
-              </div>
-            }
-          >
-            <JobMap
-              jobs={jobs}
-              onJobClick={(id) => {
-                window.location.href = `/jobs/${id}`;
-              }}
-            />
-          </Suspense>
-        </div>
-      )}
-
-      {/* Job list */}
-      {loading ? (
-        <div className="py-20 flex flex-col items-center text-zinc-500">
-          <Loader2 className="w-6 h-6 animate-spin" />
-          <span className="mt-2 text-sm">Loading gigs...</span>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {displayJobs.map((job) => (
-            <JobCard
-              key={job.id}
-              job={job}
-              userLat={userLocation?.lat}
-              userLon={userLocation?.lng}
-            />
           ))}
+        </div>
+      </div>
 
-          {displayJobs.length === 0 && (
-            <div className="py-12 text-center">
-              <p className="text-zinc-500">
-                {searchQuery || selectedCategory !== "All"
-                  ? "No gigs found. Try a different filter."
-                  : "No gigs yet. NexGigs is opening in Milwaukee first, so check back soon or post the first job."}
-              </p>
-            </div>
-          )}
+      <div className="mb-6 border-b border-line pb-5">
+        <JobFilters selected={category} onSelect={(name) => updateParams({ category: name === "All" ? null : name })} />
+      </div>
+
+      {/* Always mounted so screen readers announce changes to it. */}
+      <div role="status" aria-live="polite" className="mb-4 space-y-1 text-sm">
+        {locationNote && <p className="text-fg-muted">{locationNote}</p>}
+        {lostLocation && <p className="text-fg-muted">Tap “Near me” to sort by distance again.</p>}
+        {!loading && !error && gigs.length > 0 && (
+          <p className="text-fg-subtle">
+            {gigs.length} {gigs.length === 1 ? "gig" : "gigs"}{nearest ? ", nearest first" : ""}
+          </p>
+        )}
+      </div>
+
+      {view === "map" && !loading && !error && gigs.length > 0 && (
+        <div className="mb-6">
+          <div className="h-80 sm:h-96">
+            <Suspense fallback={<Skeleton className="h-full w-full rounded-card" />}>
+              <JobMap gigs={mapGigs} onGigClick={openGig} />
+            </Suspense>
+          </div>
+          <p className="mt-2 text-xs text-fg-subtle">
+            Pins show the general area of each gig, not an address.
+            {mapGigs.length < gigs.length && ` ${gigs.length - mapGigs.length} without a location are in the list only.`}
+          </p>
         </div>
       )}
-    </div>
+
+      {loading ? <GigListSkeleton /> : error ? (
+        <Notice tone="danger" action={<Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}>
+          {error}
+        </Notice>
+      ) : gigs.length > 0 ? (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {gigs.map((gig) => <GigCard key={gig.id} gig={gig} />)}
+        </div>
+      ) : filtered ? (
+        <EmptyState
+          icon={SearchX}
+          title="No matching gigs"
+          description="Try another search or category."
+          action={<Button variant="outline" onClick={() => router.replace(pathname, { scroll: false })}>Clear search and filters</Button>}
+        />
+      ) : (
+        <EmptyState
+          icon={BriefcaseBusiness}
+          title={`Post the first gig in ${HOME_CITY}`}
+          description={`No gigs yet. NexGigs is opening in ${HOME_CITY} first, so check back soon or post the first job.`}
+          action={<ButtonLink href="/jobs/post"><Plus aria-hidden="true" className="h-4 w-4" /> Post a gig</ButtonLink>}
+        />
+      )}
+    </PageContainer>
   );
 }

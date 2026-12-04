@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
 import { awardXP } from "@/lib/actions/xp";
+import { safeError } from "@/lib/safe-error";
+import { legacyGigStepClosed } from "@/lib/gig-payments";
 
 export async function submitRating(input: {
   hiredJobId: string;
@@ -14,6 +16,8 @@ export async function submitRating(input: {
   wouldHireAgain: boolean;
   reviewText?: string;
 }) {
+  const closed = legacyGigStepClosed();
+  if (closed) return closed;
   const supabase = createClient();
   const {
     data: { user },
@@ -59,7 +63,7 @@ export async function submitRating(input: {
     review_text: input.reviewText,
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeError("ratings.submitRating", error, "We couldn't save that. Please try again.") };
 
   // Update aggregate ratings
   await updateUserRatings(input.rateeId);

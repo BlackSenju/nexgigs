@@ -3,22 +3,30 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Search, Send, ArrowLeft, User, Loader2, Sparkles } from "lucide-react";
+import { SafetyActions } from "@/components/safety/safety-actions";
+import { ReportDialog } from "@/components/safety/report-dialog";
 import { ContentChecker } from "@/components/ui/ai-assist";
+import { Notice } from "@/components/ui/notice";
+import { FounderBadge } from "@/components/ui/founder-badge";
+import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import {
+  findConversationWith,
   getConversations,
   getMessages,
+  openOrderConversation,
   sendMessage,
+  startConversation,
 } from "@/lib/actions/messages";
-import { withMessage } from "@/lib/messages-thread";
+import { readMessagesLink, withMessage, type MessagesLink } from "@/lib/messages-thread";
 
 interface Conversation {
   id: string;
   otherUser: { id: string; first_name: string; last_initial: string } | null;
   jobTitle: string | null;
   lastMessage: string | null;
-  lastMessageAt: string;
-  unread: number;
+  lastMessageAt: string | null;
+  unread: number | null;
 }
 
 interface Message {
@@ -26,6 +34,35 @@ interface Message {
   sender_id: string;
   content: string;
   created_at: string;
+}
+
+interface LinkTarget {
+  id?: string;
+  draft?: string;
+  /** A member you have no conversation with yet: one is made only when you choose to start it. */
+  recipient?: { id: string; name: string };
+  error?: string;
+}
+
+/** Finds the conversation a link asks for, and any first line for it. */
+async function openFromLink(params: MessagesLink): Promise<LinkTarget> {
+  try {
+    if (params.order) {
+      // Only the buyer and seller of a paid order can open this one.
+      const result = await openOrderConversation(params.order);
+      return { id: result.conversationId, draft: result.draft, error: result.error };
+    }
+    if (params.to) {
+      const result = await findConversationWith(params.to);
+      if (result.error) return { error: result.error };
+      if (result.conversationId) return { id: result.conversationId };
+      return { recipient: { id: params.to, name: result.otherName ?? "this member" } };
+    }
+    if (params.conversation) return { id: params.conversation };
+    return {};
+  } catch {
+    return { error: "We couldn't open that conversation. Refresh the page to try again." };
+  }
 }
 
 export default function MessagesPage() {
@@ -39,15 +76,41 @@ export default function MessagesPage() {
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [suggestingReply, setSuggestingReply] = useState(false);
   const [isElite, setIsElite] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [recipient, setRecipient] = useState<LinkTarget["recipient"] | null>(null);
+  const [starting, setStarting] = useState(false);
+  // One report form for the whole chat, opened for whichever message.
+  const [reportingMessageId, setReportingMessageId] = useState<string | null>(null);
+  // The first line an order link fills in; sending only that says nothing.
+  const [draft, setDraft] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const suggestionsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Load conversations and check subscription tier
   useEffect(() => {
     async function load() {
-      const result = await getConversations();
+      // Open the linked conversation first, so a new one is in the list.
+      // The link comes from the address: this page is prerendered, so a
+      // searchParams prop would be frozen to {} on deploy.
+      const linked = await openFromLink(readMessagesLink(window.location.search));
+      let result: Awaited<ReturnType<typeof getConversations>> = { conversations: [] };
+      try {
+        result = await getConversations();
+      } catch {
+        setNotice("We couldn't load your messages. Refresh the page to try again.");
+      }
       setConversations(result.conversations);
       setUserId(result.userId ?? "");
+      if (linked.error) setNotice(linked.error);
+      if (linked.recipient) setRecipient(linked.recipient);
+      if (linked.id) {
+        if (result.conversations.some((c) => c.id === linked.id)) {
+          setSelectedConvo(linked.id);
+          if (linked.draft) { setNewMessage(linked.draft); setDraft(linked.draft); }
+        } else if (!linked.error) {
+          setNotice("That conversation isn't in your messages.");
+        }
+      }
       setLoading(false);
 
       // Check if user is Elite tier
@@ -67,6 +130,8 @@ export default function MessagesPage() {
       }
     }
     load();
+    // Links are read once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Load messages for selected conversation
@@ -179,15 +244,42 @@ export default function MessagesPage() {
     }
   }
 
+  async function handleStart() {
+    if (!recipient || starting) return;
+    setStarting(true);
+    setNotice(null);
+    try {
+      const started = await startConversation(recipient.id);
+      if (started.error || !started.conversationId) {
+        setNotice(started.error ?? "We couldn't start that conversation. Try again.");
+        return;
+      }
+      const result = await getConversations();
+      setConversations(result.conversations);
+      setRecipient(null);
+      setSelectedConvo(started.conversationId);
+    } catch {
+      setNotice("We couldn't start that conversation. Try again.");
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  const onlyDraft = draft !== "" && newMessage.trim() === draft.trim();
+
   async function handleSend() {
-    if (!newMessage.trim() || !selectedConvo || sendingMsg) return;
+    if (!newMessage.trim() || onlyDraft || !selectedConvo || sendingMsg) return;
     setSendingMsg(true);
 
     const result = await sendMessage(selectedConvo, newMessage);
-    if (!result.error) {
+    if (result.error) {
+      setNotice(result.error);
+    } else {
       // Shown straight away; Realtime may send the same row again, or not at all.
       if (result.message) setMessages((prev) => withMessage(prev, result.message as Message));
       setNewMessage("");
+      setDraft("");
+      setNotice(null);
     }
     setSendingMsg(false);
   }
@@ -219,14 +311,25 @@ export default function MessagesPage() {
   if (!selectedConvo) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-4">
-        <h1 className="text-xl font-black text-white mb-4">Messages</h1>
+        <h1 className="text-xl font-bold text-foreground mb-4">Messages</h1>
+        {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
+        {recipient && (
+          <Notice
+            tone="info"
+            className="mb-4"
+            title={`Message ${recipient.name}`}
+            action={<Button size="sm" loading={starting} onClick={handleStart}>Start conversation</Button>}
+          >
+            You don&apos;t have a conversation with {recipient.name} yet.
+          </Notice>
+        )}
 
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           <input
             type="text"
             placeholder="Search messages..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-zinc-800 text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-line text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
           />
         </div>
 
@@ -250,13 +353,16 @@ export default function MessagesPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-white">
-                      {convo.otherUser
-                        ? `${convo.otherUser.first_name} ${convo.otherUser.last_initial}.`
-                        : "Unknown"}
+                    <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground">
+                      <span className="truncate">
+                        {convo.otherUser
+                          ? `${convo.otherUser.first_name} ${convo.otherUser.last_initial}.`
+                          : "Unknown"}
+                      </span>
+                      <FounderBadge userId={convo.otherUser?.id} />
                     </span>
-                    <span className="text-xs text-zinc-500">
-                      {formatTime(convo.lastMessageAt)}
+                    <span className="shrink-0 pl-2 text-xs text-zinc-500">
+                      {convo.lastMessageAt ? formatTime(convo.lastMessageAt) : ""}
                     </span>
                   </div>
                   {convo.jobTitle && (
@@ -269,7 +375,7 @@ export default function MessagesPage() {
                   </p>
                 </div>
                 {Number(convo.unread) > 0 && (
-                  <div className="w-5 h-5 rounded-full bg-brand-orange text-white text-xs flex items-center justify-center flex-shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-brand-orange text-accent-fg text-xs flex items-center justify-center flex-shrink-0">
                     {convo.unread}
                   </div>
                 )}
@@ -285,26 +391,40 @@ export default function MessagesPage() {
   return (
     <div className="max-w-2xl mx-auto flex flex-col h-[calc(100vh-8rem)]">
       {/* Thread header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-zinc-800">
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-line">
         <button
           onClick={() => setSelectedConvo(null)}
-          className="text-zinc-400 hover:text-white transition-colors"
+          className="shrink-0 text-zinc-400 hover:text-foreground transition-colors"
+          aria-label="Back to conversations"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="w-9 h-9 rounded-full bg-zinc-700 flex items-center justify-center">
+        <div className="w-9 h-9 shrink-0 rounded-full bg-zinc-700 flex items-center justify-center">
           <User className="w-4 h-4 text-zinc-400" />
         </div>
-        <div>
-          <div className="text-sm font-semibold text-white">
-            {activeConvo?.otherUser
-              ? `${activeConvo.otherUser.first_name} ${activeConvo.otherUser.last_initial}.`
-              : "Unknown"}
+        {/* min-w-0 lets a long name or gig title shorten with "…" on phones instead of wrapping. */}
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground">
+            <span className="truncate">
+              {activeConvo?.otherUser
+                ? `${activeConvo.otherUser.first_name} ${activeConvo.otherUser.last_initial}.`
+                : "Unknown"}
+            </span>
+            <FounderBadge userId={activeConvo?.otherUser?.id} className="shrink-0" />
           </div>
           {activeConvo?.jobTitle && (
-            <div className="text-xs text-zinc-500">{activeConvo.jobTitle}</div>
+            <div className="text-xs text-zinc-500 truncate">{activeConvo.jobTitle}</div>
           )}
         </div>
+        {activeConvo?.otherUser && (
+          <SafetyActions
+            key={activeConvo.otherUser.id}
+            target={{ type: "member", id: activeConvo.otherUser.id }}
+            member={{ id: activeConvo.otherUser.id, name: `${activeConvo.otherUser.first_name} ${activeConvo.otherUser.last_initial}.` }}
+            compact
+            className="ml-auto shrink-0"
+          />
+        )}
       </div>
 
       {/* Messages */}
@@ -323,24 +443,33 @@ export default function MessagesPage() {
             >
               <div
                 className={cn(
-                  "px-3 py-2 rounded-2xl text-sm",
+                  "px-3 py-2 rounded-card text-sm",
                   isMe
-                    ? "bg-brand-orange text-white rounded-br-md"
-                    : "bg-card text-zinc-200 border border-zinc-800 rounded-bl-md"
+                    ? "bg-brand-orange text-accent-fg rounded-br-md"
+                    : "bg-card text-zinc-200 border border-line rounded-bl-md"
                 )}
               >
                 {msg.content}
               </div>
               <span
                 className={cn(
-                  "text-xs text-zinc-600 mt-0.5 block",
-                  isMe ? "text-right" : ""
+                  "text-xs text-zinc-600 mt-0.5 flex items-center gap-2",
+                  isMe ? "justify-end" : ""
                 )}
               >
                 {new Date(msg.created_at).toLocaleTimeString([], {
                   hour: "numeric",
                   minute: "2-digit",
                 })}
+                {!isMe && (
+                  <button
+                    type="button"
+                    onClick={() => setReportingMessageId(msg.id)}
+                    className="rounded text-zinc-600 underline-offset-2 hover:text-zinc-300 hover:underline"
+                  >
+                    Report
+                  </button>
+                )}
               </span>
             </div>
           );
@@ -349,20 +478,21 @@ export default function MessagesPage() {
       </div>
 
       {/* Message input */}
-      <div className="px-4 py-3 border-t border-zinc-800">
+      <div className="px-4 py-3 border-t border-line">
+        {notice && <Notice tone="danger" className="mb-2">{notice}</Notice>}
         <ContentChecker content={newMessage} className="mb-1" />
 
         {/* AI Suggestion pills */}
         {aiSuggestions.length > 0 && (
           <div className="flex flex-col gap-1.5 mb-2">
-            <span className="text-[10px] text-zinc-500 font-medium flex items-center gap-1">
+            <span className="text-xs text-zinc-500 font-medium flex items-center gap-1">
               <Sparkles className="w-3 h-3" /> AI Suggestions — tap to use
             </span>
             {aiSuggestions.map((suggestion, i) => (
               <button
                 key={i}
                 onClick={() => handleSelectSuggestion(suggestion)}
-                className="text-left text-xs px-3 py-2 rounded-lg bg-zinc-800/60 border border-zinc-700/50 text-zinc-300 hover:bg-zinc-700/60 hover:border-brand-orange/30 transition-colors line-clamp-2"
+                className="text-left text-xs px-3 py-2 rounded-lg bg-zinc-800/60 border border-line-strong/50 text-zinc-300 hover:bg-zinc-700/60 hover:border-brand-orange/30 transition-colors line-clamp-2"
               >
                 {suggestion}
               </button>
@@ -376,7 +506,7 @@ export default function MessagesPage() {
               onClick={handleAiSuggest}
               disabled={suggestingReply || messages.length === 0}
               title="AI Suggest Reply"
-              className="w-10 h-10 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-400 hover:text-brand-orange hover:border-brand-orange/50 transition-colors disabled:opacity-50"
+              className="w-10 h-10 rounded-xl bg-zinc-800 border border-line-strong flex items-center justify-center text-zinc-400 hover:text-accent-ink-hover hover:border-brand-orange/50 transition-colors disabled:opacity-50"
             >
               {suggestingReply ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -391,17 +521,24 @@ export default function MessagesPage() {
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
             placeholder="Type a message..."
-            className="flex-1 px-4 py-2.5 rounded-xl bg-card border border-zinc-800 text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
+            className="flex-1 px-4 py-2.5 rounded-xl bg-card border border-line text-foreground text-sm placeholder:text-zinc-500 focus:outline-none focus:border-brand-orange/50"
           />
           <button
             onClick={handleSend}
-            disabled={sendingMsg || !newMessage.trim()}
-            className="w-10 h-10 rounded-xl bg-brand-orange flex items-center justify-center text-white hover:bg-orange-600 transition-colors disabled:opacity-50"
+            disabled={sendingMsg || !newMessage.trim() || onlyDraft}
+            className="w-10 h-10 rounded-xl bg-brand-orange flex items-center justify-center text-accent-fg hover:bg-orange-600 transition-colors disabled:opacity-50"
           >
             <Send className="w-4 h-4" />
           </button>
         </div>
       </div>
+
+      <ReportDialog
+        open={reportingMessageId !== null}
+        targetType="message"
+        targetId={reportingMessageId ?? ""}
+        onClose={() => setReportingMessageId(null)}
+      />
     </div>
   );
 }

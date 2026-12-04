@@ -12,8 +12,8 @@ interface JobMatch {
   hourly_rate: number | null;
   city: string | null;
   state: string | null;
-  status: string;
-  created_at: string;
+  status: string | null;
+  created_at: string | null;
   applications_count: number | null;
   poster: { first_name: string; last_initial: string } | null;
   matchScore: number;
@@ -67,7 +67,7 @@ export async function getAIJobMatches(): Promise<JobMatchResult> {
   const [{ data: skills }, { data: profile }] = await Promise.all([
     supabase
       .from("nexgigs_skills")
-      .select("skill_name, skill_category")
+      .select("skill_name, category")
       .eq("user_id", user.id),
     supabase
       .from("nexgigs_profiles")
@@ -78,7 +78,7 @@ export async function getAIJobMatches(): Promise<JobMatchResult> {
 
   const userSkills = (skills ?? []).map((s) => s.skill_name);
   const userCategories = Array.from(
-    new Set((skills ?? []).map((s) => s.skill_category))
+    new Set((skills ?? []).map((s) => s.category))
   );
   const userCity = profile?.city ?? "";
   const userState = profile?.state ?? "";
@@ -131,9 +131,10 @@ export async function getAIJobMatches(): Promise<JobMatchResult> {
     if ((job.applications_count ?? 0) === 0) score += 10;
 
     // Recent jobs preferred
-    const daysOld =
-      (Date.now() - new Date(job.created_at).getTime()) /
-      (1000 * 60 * 60 * 24);
+    // No posting date on record: not treated as recent.
+    const daysOld = job.created_at
+      ? (Date.now() - new Date(job.created_at).getTime()) / (1000 * 60 * 60 * 24)
+      : Number.POSITIVE_INFINITY;
     if (daysOld < 1) score += 15;
     else if (daysOld < 3) score += 10;
     else if (daysOld < 7) score += 5;
@@ -166,9 +167,9 @@ export async function getAIJobMatches(): Promise<JobMatchResult> {
       reasons.push("in your city");
     if ((job.applications_count ?? 0) < 3)
       reasons.push("few applicants \u2014 great opportunity");
-    const daysOld =
-      (Date.now() - new Date(job.created_at).getTime()) /
-      (1000 * 60 * 60 * 24);
+    const daysOld = job.created_at
+      ? (Date.now() - new Date(job.created_at).getTime()) / (1000 * 60 * 60 * 24)
+      : Number.POSITIVE_INFINITY;
     if (daysOld < 1) reasons.push("just posted");
     return {
       jobId: job.id,

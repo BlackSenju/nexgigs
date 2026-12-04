@@ -12,6 +12,8 @@
 
 import { sendEmail } from "@/lib/email";
 import { notifyDiscord } from "@/lib/discord";
+import { adminAlertsMuted } from "@/lib/admin-alerts";
+import { siteUrl } from "@/lib/site-url";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "";
 
@@ -23,6 +25,7 @@ export interface AdminNotification {
     | "payment_received"
     | "payment_failed"
     | "ghost_reported"
+    | "report_submitted"
     | "support_ticket"
     | "security_alert"
     | "account_deleted"
@@ -89,6 +92,7 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
     payment_received: "payment_received",
     payment_failed: "security_alert",
     ghost_reported: "ghost_report",
+    report_submitted: "security_alert",
     support_ticket: "security_alert",
     security_alert: "security_alert",
     account_deleted: "security_alert",
@@ -118,6 +122,10 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
 }
 
 async function sendAdminEmail(n: AdminNotification): Promise<void> {
+  if (adminAlertsMuted()) {
+    console.info(`[admin-notify] ADMIN_ALERTS=off, not emailing "${n.eventType}"`);
+    return;
+  }
   if (!ADMIN_EMAIL) {
     throw new Error("ADMIN_EMAIL env var not set");
   }
@@ -152,7 +160,7 @@ async function sendAdminEmail(n: AdminNotification): Promise<void> {
       </p>
     </div>
     <p style="text-align:center;color:#3f3f46;font-size:11px;margin-top:16px;">
-      <a href="https://nexgigs.com/admin" style="color:#FF4D00;text-decoration:underline;">Open Admin Dashboard</a>
+      <a href="${siteUrl()}/admin" style="color:#FF4D00;text-decoration:underline;">Open Admin Dashboard</a>
     </p>
   </div>
 </body>

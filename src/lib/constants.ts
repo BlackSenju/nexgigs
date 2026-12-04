@@ -6,6 +6,9 @@ export const BRAND = {
   red: "#FF1A1A",
 } as const;
 
+/** The city NexGigs launched in; used where a visitor's own city isn't known. */
+export const HOME_CITY = "Milwaukee";
+
 export const SERVICE_CATEGORIES = [
   { name: "Home & Yard", slug: "home-yard", icon: "Home" },
   { name: "Personal Errands", slug: "personal-errands", icon: "ShoppingBag" },
@@ -52,16 +55,20 @@ export const LEVELS = [
 
 export const PRICING_TIERS = {
   gigger: {
-    free: { name: "Free Gigger", price: 0, commission: 0.05 },
-    pro: { name: "Pro Gigger", price: 7.99, commission: 0.03 },
-    elite: { name: "Elite Gigger", price: 14.99, commission: 0.01 },
+    // Giggers pay no commission on any plan (docs/plans/fees.md).
+    free: { name: "Free Gigger", price: 0, commission: 0 },
+    pro: { name: "Pro Gigger", price: 7.99, commission: 0 },
+    elite: { name: "Elite Gigger", price: 14.99, commission: 0 },
   },
   poster: {
-    free: { name: "Free", fee: 0.07 },
+    // 10% with a $3 minimum on free (src/lib/gig-payments.ts has the live rule).
+    free: { name: "Free", fee: 0.10 },
     premium: { name: "Premium", fee: 0.05 },
     enterprise: { name: "Enterprise", fee: 0.03 },
   },
 } as const;
+
+const MIN_POSTER_FEE_DOLLARS = 3;
 
 export function calculateFees(
   amount: number,
@@ -70,9 +77,10 @@ export function calculateFees(
 ) {
   const giggerCommission = PRICING_TIERS.gigger[giggerTier].commission;
   const posterServiceFee = PRICING_TIERS.poster[posterTier].fee;
-  const posterPays = amount * (1 + posterServiceFee);
+  const serviceFee = Math.max(amount * posterServiceFee, MIN_POSTER_FEE_DOLLARS);
+  const posterPays = amount + serviceFee;
   const giggerReceives = amount * (1 - giggerCommission);
-  const platformEarns = amount * posterServiceFee + amount * giggerCommission;
+  const platformEarns = serviceFee + amount * giggerCommission;
   return { posterPays, giggerReceives, platformEarns };
 }
 
