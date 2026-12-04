@@ -276,3 +276,17 @@ test("no plan sells a gigger commission, since giggers pay none", () => {
   assert.match(terms, /Giggers pay no commission and keep 100% of the agreed gig price\./);
   assert.doesNotMatch(terms, /5% free, 3% pro, 1% elite/);
 });
+
+test("hirer fee copy says 10% with a $3 minimum, and plan savings are against 10%", () => {
+  const read = (path) => readFileSync(resolve(__dirname, "..", path), "utf8");
+  const terms = read("src/app/(app)/terms/page.tsx");
+  assert.match(terms, /10% without a business plan, 7% on Business Starter, 5% on Business Growth and 3% on Enterprise, with a \$3 minimum per hire\./);
+  assert.doesNotMatch(terms, /7% free/);
+  for (const path of ["src/app/(app)/subscription/page.tsx", "src/app/(app)/business/page.tsx"]) {
+    const page = read(path);
+    assert.match(page, /7% service fee[^"]*\(save 30%\)/, path);
+    assert.match(page, /5% service fee \(save 50%\)/, path);
+    assert.match(page, /3% service fee \(save 70%\)/, path);
+    assert.doesNotMatch(page, /save 29%|save 57%/, path);
+  }
+});

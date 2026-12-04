@@ -26,18 +26,36 @@ const pay = load("src/lib/gig-payments.ts");
 const events = load("src/lib/gig-hire-events.ts");
 
 // ── Fees ────────────────────────────────────────────────────────────────────
-test("hirer fees come from the best matching plan, defaulting to 7%; giggers pay nothing", () => {
-  assert.equal(pay.posterFeeRate([]), 0.07);
+test("hirer fees come from the best matching plan, defaulting to 10%; giggers pay nothing", () => {
+  assert.equal(pay.posterFeeRate([]), 0.10);
+  assert.equal(pay.posterFeeRate([{ tier: "business_starter" }]), 0.07);
   assert.equal(pay.giggerCommissionRate(), 0, "giggers keep 100% (docs/plans/fees.md)");
   assert.equal(pay.GIGGER_COMMISSION, 0);
   assert.equal(pay.posterFeeRate([{ tier: "business_growth" }]), 0.05);
   assert.equal(pay.posterFeeRate([{ tier: "enterprise" }]), 0.03);
   // A gigger plan says nothing about hiring fees, and the reverse.
-  assert.equal(pay.posterFeeRate([{ tier: "elite" }]), 0.07);
-  assert.equal(pay.posterFeeRate([{ tier: "made_up" }, { tier: null }]), 0.07);
+  assert.equal(pay.posterFeeRate([{ tier: "elite" }]), 0.10);
+  assert.equal(pay.posterFeeRate([{ tier: "made_up" }, { tier: null }]), 0.10);
   // With no commission, the gigger gets the whole price and NexGigs only the hirer's fee.
-  const q = pay.quoteGigHire(6000, 0.07, pay.giggerCommissionRate());
-  assert.deepEqual([q.giggerPayoutCents, q.commissionCents, q.platformFeeCents, q.hirerTotalCents], [6000, 0, 420, 6420]);
+  const q = pay.quoteGigHire(6000, 0.10, pay.giggerCommissionRate());
+  assert.deepEqual([q.giggerPayoutCents, q.commissionCents, q.platformFeeCents, q.hirerTotalCents], [6000, 0, 600, 6600]);
+});
+
+test("the hirer's fee is at least $3, on every plan (owner: Yes, $3 minimum)", () => {
+  assert.equal(pay.MIN_POSTER_FEE_CENTS, 300);
+  const small = pay.quoteGigHire(1000, 0.10, 0);
+  assert.deepEqual([small.posterFeeCents, small.hirerTotalCents, small.giggerPayoutCents], [300, 1300, 1000]);
+  assert.equal(pay.quoteGigHire(3000, 0.10, 0).posterFeeCents, 300, "at $30 the two are equal");
+  assert.equal(pay.quoteGigHire(3010, 0.10, 0).posterFeeCents, 301, "above $30 the 10% takes over");
+  assert.equal(pay.quoteGigHire(5000, 0.03, 0).posterFeeCents, 300, "a business plan's lower rate keeps the minimum");
+  assert.equal(pay.quoteGigHire(50, 0.10, 0).hirerTotalCents, 350);
+  assert.equal(small.hirerTotalCents, small.giggerPayoutCents + small.platformFeeCents, "every cent is accounted for");
+
+  assert.equal(pay.serviceFeeLabel(1000, 0.10, 300), "Service fee ($3.00 minimum)");
+  assert.equal(pay.serviceFeeLabel(6000, 0.10, 600), "Service fee (10%)");
+  assert.equal(pay.serviceFeeLabel(3000, 0.10, 300), "Service fee (10%)");
+  // Hires made before the minimum, at 7%, still read as 7%.
+  assert.equal(pay.serviceFeeLabel(1000, 0.07, 70), "Service fee (7%)");
 });
 
 test("a quote adds the hirer's fee on top and takes the commission out of the gigger's share", () => {
@@ -47,9 +65,9 @@ test("a quote adds the hirer's fee on top and takes the commission out of the gi
     [700, 10700, 500, 9500, 1200],
   );
   assert.equal(q.hirerTotalCents, q.giggerPayoutCents + q.platformFeeCents, "every cent is accounted for");
-  const odd = pay.quoteGigHire(1235, 0.07, 0.03);
-  assert.equal(odd.posterFeeCents, 86, "86.45 rounds to 86");
-  assert.equal(odd.commissionCents, 37, "37.05 rounds to 37");
+  const odd = pay.quoteGigHire(12345, 0.07, 0.03);
+  assert.equal(odd.posterFeeCents, 864, "864.15 rounds to 864");
+  assert.equal(odd.commissionCents, 370, "370.35 rounds to 370");
   assert.equal(odd.hirerTotalCents, odd.giggerPayoutCents + odd.platformFeeCents);
   assert.throws(() => pay.quoteGigHire(49, 0.07, 0.05), RangeError);
   assert.throws(() => pay.quoteGigHire(10.5, 0.07, 0.05), RangeError);

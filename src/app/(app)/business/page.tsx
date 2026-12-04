@@ -56,7 +56,7 @@ const PRICING_TIERS = [
       "Unlimited job posting",
       "AI-powered job descriptions",
       "Full gigger messaging",
-      "7% service fee",
+      "7% service fee (save 30%)",
     ],
   },
   {
@@ -66,7 +66,7 @@ const PRICING_TIERS = [
     popular: true,
     features: [
       "Everything in Starter",
-      "5% service fee (save 29%)",
+      "5% service fee (save 50%)",
       "Unlimited AI features",
       "Talent pool (coming soon)",
       "Analytics dashboard (coming soon)",
@@ -78,7 +78,7 @@ const PRICING_TIERS = [
     tier: "enterprise",
     features: [
       "Everything in Growth",
-      "3% service fee (save 57%)",
+      "3% service fee (save 70%)",
       "Dedicated support (coming soon)",
       "ATS integration (coming soon)",
       "Custom branding (coming soon)",

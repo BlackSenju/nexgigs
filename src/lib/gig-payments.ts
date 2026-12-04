@@ -20,9 +20,12 @@ export const MAX_GIG_CENTS = 5_000_000;
 /**
  * Giggers keep 100% of the agreed price; only the hirer pays a fee
  * (docs/plans/fees.md, owner Dec 2; in 2.0 on the owner's yes, Dec 3).
+ * Hirers pay 10% with a $3 minimum, or their business plan's lower rate;
+ * the minimum holds on every plan so a small gig still covers Stripe's fee.
  */
 export const GIGGER_COMMISSION = 0;
-export const DEFAULT_POSTER_FEE = 0.07;
+export const DEFAULT_POSTER_FEE = 0.10;
+export const MIN_POSTER_FEE_CENTS = 300;
 
 export type GigStatus =
   | "awaiting_payment" | "active" | "done" | "problem" | "releasing" | "cancelling"
@@ -77,7 +80,7 @@ export function toCents(dollars: unknown): number | null {
   return Math.round(value * 100);
 }
 
-/** Fees round to the nearest cent, each on the gig price. */
+/** Fees round to the nearest cent, each on the gig price; the hirer's is at least $3. */
 export function quoteGigHire(priceCents: number, posterRate: number, giggerRate: number): GigQuote {
   if (!Number.isInteger(priceCents) || priceCents < MIN_GIG_CENTS || priceCents > MAX_GIG_CENTS) {
     throw new RangeError(`Gig price must be between ${MIN_GIG_CENTS} and ${MAX_GIG_CENTS} cents`);
@@ -85,7 +88,7 @@ export function quoteGigHire(priceCents: number, posterRate: number, giggerRate:
   if (!(posterRate >= 0 && posterRate < 1) || !(giggerRate >= 0 && giggerRate < 1)) {
     throw new RangeError("Fee rates must be between 0 and 1");
   }
-  const posterFeeCents = Math.round(priceCents * posterRate);
+  const posterFeeCents = Math.max(Math.round(priceCents * posterRate), MIN_POSTER_FEE_CENTS);
   const commissionCents = Math.round(priceCents * giggerRate);
   return {
     priceCents,
@@ -187,6 +190,14 @@ export function formatCents(cents: number): string {
 /** A rate as people read it: 0.07 is "7%", 0.035 is "3.5%". */
 export function formatRate(rate: number): string {
   return `${Math.round(rate * 1000) / 10}%`;
+}
+
+/** "Service fee (10%)", or "Service fee ($3 minimum)" when the minimum was charged. */
+export function serviceFeeLabel(priceCents: number, rate: number, feeCents: number): string {
+  const byRate = Math.round(priceCents * rate);
+  return feeCents > byRate
+    ? `Service fee (${formatCents(feeCents)} minimum)`
+    : `Service fee (${formatRate(rate)})`;
 }
 
 export interface GigStatusCopy {

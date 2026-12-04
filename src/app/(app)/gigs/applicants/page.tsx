@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { rejectApplication } from "@/lib/actions/applications";
 import { previewGigHire, startGigHire, type GigHirePreview } from "@/lib/actions/gig-hire";
-import { formatCents, formatRate } from "@/lib/gig-payments";
+import { formatCents, serviceFeeLabel } from "@/lib/gig-payments";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
@@ -418,7 +418,8 @@ function ApplicantManagementPageInner() {
           <>
             <span className="block">Gig price: {formatCents(hiring.preview.priceCents)}</span>
             <span className="block">
-              Service fee ({formatRate(hiring.preview.posterFeeRate)}): {formatCents(hiring.preview.posterFeeCents)}
+              {serviceFeeLabel(hiring.preview.priceCents, hiring.preview.posterFeeRate, hiring.preview.posterFeeCents)}:{" "}
+              {formatCents(hiring.preview.posterFeeCents)}
             </span>
             <span className="mt-1 block font-semibold text-foreground">
               You pay {formatCents(hiring.preview.hirerTotalCents)} now
