@@ -34,6 +34,9 @@ export default function ResetPasswordPage() {
   const [stage, setStage] = useState<Stage>("checking");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // The account the link signed in to. Shown on the form, so a link someone
+  // else sent (for their own account) can't quietly sign you in as them.
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
 
   const {
     register,
@@ -53,16 +56,21 @@ export default function ResetPasswordPage() {
 
     async function openLink() {
       try {
+        let email: string | undefined;
         if (tokenHash && params.get("type") === "recovery") {
-          const { error: verifyError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+          const { data, error: verifyError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
           if (verifyError) throw verifyError;
+          email = data.user?.email;
         } else if (code) {
-          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+          const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
           if (exchangeError) throw exchangeError;
+          email = data.user?.email;
         } else {
           setStage("expired");
           return;
         }
+        if (!email) throw new Error("reset link signed in to no account");
+        setAccountEmail(email);
         // Keep the one-time code out of the address bar and history.
         window.history.replaceState(null, "", window.location.pathname);
         setStage("ready");
@@ -133,7 +141,11 @@ export default function ResetPasswordPage() {
       <div>
         <h1 className="auth-title">Choose a new password</h1>
         <p className="mt-2 text-sm leading-6 text-fg-muted">
+          For the account <span className="font-semibold text-foreground">{accountEmail}</span>.
           At least 8 characters, with an uppercase letter and a number.
+        </p>
+        <p className="mt-2 text-sm leading-6 text-fg-muted">
+          Not your email? Don&apos;t continue. Close this page; someone may have sent you their link.
         </p>
       </div>
 
