@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { joinFounders, type FounderJoined } from "@/lib/actions/founders";
 import { DEVICES, LAUNCH_AREA_NAME, OFFERS, OFFER_LABELS, PLAY_TESTER_GROUP_URL, type FounderDevice, type FounderOffer } from "@/lib/founders";
+import { FOUNDERS_PREFILL_KEY, parseFoundersPrefill } from "@/lib/feature-requests";
 
 const DEVICE_LABELS: Record<FounderDevice, string> = { android: "Android", iphone: "iPhone", other: "Other" };
 const SITE = "https://nexgigs.com";
@@ -55,6 +56,21 @@ export function FoundersForm({ referralCode, source }: { referralCode?: string; 
   const [joined, setJoined] = useState<FounderJoined | null>(null);
 
   useEffect(() => { setDevice((d) => d ?? guessDevice()); }, []);
+  // Someone who just asked to be featured on /feature: fill in what they typed there (same tab only).
+  useEffect(() => {
+    let stored: string | null = null;
+    try {
+      stored = sessionStorage.getItem(FOUNDERS_PREFILL_KEY);
+      sessionStorage.removeItem(FOUNDERS_PREFILL_KEY);
+    } catch {
+      return;
+    }
+    const { firstName: first, email: mail, zipCode: zip, businessName: shop } = parseFoundersPrefill(stored);
+    if (first) setFirstName((v) => v || first);
+    if (mail) setEmail((v) => v || mail);
+    if (zip) setZipCode((v) => v || zip);
+    if (shop) setBusinessName((v) => v || shop);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
