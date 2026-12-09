@@ -611,6 +611,57 @@ export type Database = {
           },
         ]
       }
+      nexgigs_feature_requests: {
+        Row: {
+          business_name: string
+          consented_at: string
+          contact_name: string
+          contact_pref: string | null
+          created_at: string
+          email: string | null
+          id: string
+          in_launch_area: boolean
+          link: string | null
+          note: string | null
+          phone: string | null
+          signup_source: string | null
+          what_they_do: string
+          zip_code: string
+        }
+        Insert: {
+          business_name: string
+          consented_at: string
+          contact_name: string
+          contact_pref?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          in_launch_area: boolean
+          link?: string | null
+          note?: string | null
+          phone?: string | null
+          signup_source?: string | null
+          what_they_do: string
+          zip_code: string
+        }
+        Update: {
+          business_name?: string
+          consented_at?: string
+          contact_name?: string
+          contact_pref?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          in_launch_area?: boolean
+          link?: string | null
+          note?: string | null
+          phone?: string | null
+          signup_source?: string | null
+          what_they_do?: string
+          zip_code?: string
+        }
+        Relationships: []
+      }
       nexgigs_founders: {
         Row: {
           business_name: string | null

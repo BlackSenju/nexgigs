@@ -41,6 +41,7 @@ type NotificationEvent =
   | "subscription_upgraded"
   | "dispute_opened"
   | "storefront_published"
+  | "feature_request"
   | "security_alert";
 
 function getEmbedForEvent(
@@ -201,6 +202,21 @@ function getEmbedForEvent(
         timestamp,
       };
 
+    case "feature_request":
+      // No contact details here; the email to ADMIN_EMAIL and the admin Features tab have them.
+      return {
+        title: "Get featured: new request",
+        description: `**${data.business}** asked to be featured in Behind the Business`,
+        color: COLORS.orange,
+        fields: [
+          { name: "Zip", value: String(data.zip ?? "—"), inline: true },
+          { name: "Area", value: String(data.area ?? "—"), inline: true },
+          { name: "From", value: String(data.source ?? "no code"), inline: true },
+        ],
+        footer: { text: "NexGigs Behind the Business" },
+        timestamp,
+      };
+
     default:
       return {
         title: String(event),
@@ -233,6 +249,7 @@ const EVENT_CHANNEL_MAP: Record<NotificationEvent, WebhookChannel> = {
   subscription_upgraded: "payments",
   dispute_opened: "security",
   storefront_published: "signups",
+  feature_request: "signups",
   security_alert: "security",
 };
 

@@ -29,6 +29,7 @@ export interface AdminNotification {
     | "support_ticket"
     | "security_alert"
     | "account_deleted"
+    | "feature_request"
     | "manual";
   readonly title: string;
   readonly description?: string;
@@ -96,6 +97,7 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
     support_ticket: "security_alert",
     security_alert: "security_alert",
     account_deleted: "security_alert",
+    feature_request: "feature_request",
     manual: "security_alert",
   };
 
@@ -109,6 +111,17 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
       accountType: String(n.metadata?.accountType ?? "member"),
       city: String(n.metadata?.city ?? ""),
       state: String(n.metadata?.state ?? ""),
+    });
+    return;
+  }
+
+  if (n.eventType === "feature_request") {
+    // Business, zip and source only: contact details stay out of Discord.
+    await notifyDiscord("feature_request", {
+      business: String(n.metadata?.Business ?? n.title),
+      zip: String(n.metadata?.Zip ?? ""),
+      area: String(n.metadata?.Area ?? ""),
+      source: String(n.metadata?.From ?? "no code"),
     });
     return;
   }
