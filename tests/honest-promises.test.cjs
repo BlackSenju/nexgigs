@@ -98,9 +98,16 @@ test("plans list what they include, and the rest is in one Not available yet lis
   }
 });
 
-test("the Business page drops testimonials, team members and milestones until they exist", () => {
-  const page = source("src/app/(app)/business/page.tsx");
-  assert.doesNotMatch(page, /testimonial|what businesses say|team members|milestone/i);
+test("testimonials only come from the approved list; team members and milestones stay off until they exist", () => {
+  const business = source("src/app/(app)/business/page.tsx");
+  for (const page of [business, source("src/app/(app)/page.tsx")]) {
+    // Every mention is the section component, so nobody can type a quote into a page.
+    const rest = page.replace(/^import \{ TestimonialSection \}.*$/m, "").replace(/<TestimonialSection id="[a-z-]+" className="[^"]+" \/>/, "");
+    assert.doesNotMatch(rest, /testimonial|what (businesses|members) say/i);
+    assert.notEqual(rest, page);
+  }
+  const page = business;
+  assert.doesNotMatch(page, /team members|milestone/i);
   // One gig takes one hire, so bulk hiring means several gigs.
   assert.doesNotMatch(page, /several spots/i);
 });

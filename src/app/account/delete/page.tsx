@@ -85,7 +85,7 @@ export default function DeleteAccountInfoPage({ searchParams }: { searchParams: 
         <h2 className={H2}>What we erase</h2>
         <p className={P}>
           After {DELETION_GRACE_DAYS} days we erase your name, photos, bio, location, contact details, skills, portfolio,
-          saved gigs and favorites, alerts and notifications, your shop and its pickup spots, and your sign-in. Gigs
+          saved gigs and favorites, alerts and notifications, your testimonial if you wrote one, your shop and its pickup spots, and your sign-in. Gigs
           still looking for someone are closed and your listings are taken down.
         </p>
 

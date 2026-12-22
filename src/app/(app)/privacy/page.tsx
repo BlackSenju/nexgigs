@@ -37,6 +37,7 @@ export default function PrivacyPolicyPage() {
         <p>We do not sell your personal information. We share information with:</p>
         <ul className="list-disc pl-5 space-y-1">
           <li><strong className="text-foreground">Other Users:</strong> Your public profile (first name, last initial, city, skills, ratings) is visible to other users.</li>
+          <li><strong className="text-foreground">Testimonials:</strong> If you send us a testimonial and we approve it, anyone can see it with your stars, first name, last initial and role, and your profile photo if you agree. You can change or remove it in Settings.</li>
           <li><strong className="text-foreground">Service Providers:</strong> Stripe (payments), Persona (identity verification), Supabase (data storage), Mapbox (maps), Resend (email).</li>
           <li><strong className="text-foreground">Legal Requirements:</strong> When required by law or to protect rights and safety.</li>
         </ul>

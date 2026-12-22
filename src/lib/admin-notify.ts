@@ -30,6 +30,7 @@ export interface AdminNotification {
     | "security_alert"
     | "account_deleted"
     | "feature_request"
+    | "testimonial"
     | "manual";
   readonly title: string;
   readonly description?: string;
@@ -98,6 +99,7 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
     security_alert: "security_alert",
     account_deleted: "security_alert",
     feature_request: "feature_request",
+    testimonial: "testimonial",
     manual: "security_alert",
   };
 
@@ -122,6 +124,15 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
       zip: String(n.metadata?.Zip ?? ""),
       area: String(n.metadata?.Area ?? ""),
       source: String(n.metadata?.From ?? "no code"),
+    });
+    return;
+  }
+
+  if (n.eventType === "testimonial") {
+    // Stars and role only: the words are in the email and the admin tab.
+    await notifyDiscord("testimonial", {
+      stars: Number(n.metadata?.Stars ?? 0),
+      role: String(n.metadata?.Role ?? ""),
     });
     return;
   }

@@ -37,12 +37,13 @@ import { ReportsTab } from "./reports-tab";
 import { DeletionsTab } from "./deletions-tab";
 import { FoundersTab } from "./founders-tab";
 import { FeatureRequestsTab } from "./feature-requests-tab";
+import { TestimonialsTab } from "./testimonials-tab";
 import { GigProblemsTab } from "./gig-problems-tab";
 
 // Suspended the new way (suspended_at) or the old way (verification_tier).
 const isSuspended = (u: Record<string, unknown>) => Boolean(u.suspended_at) || u.verification_tier === "suspended";
 
-const TABS = ["Overview", "Founders", "Features", "Reports", "Gig problems", "Users", "Deletions", "Jobs", "Ghost Reports", "Support", "Audit Log"];
+const TABS = ["Overview", "Founders", "Features", "Testimonials", "Reports", "Gig problems", "Users", "Deletions", "Jobs", "Ghost Reports", "Support", "Audit Log"];
 
 export default function AdminPage() {
   const [loading, setLoading] = useState(true);
@@ -150,6 +151,7 @@ export default function AdminPage() {
       {/* Users */}
       {tab === "Founders" && <FoundersTab />}
       {tab === "Features" && <FeatureRequestsTab />}
+      {tab === "Testimonials" && <TestimonialsTab />}
 
       {tab === "Users" && (
         <UserManagement

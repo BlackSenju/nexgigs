@@ -9,6 +9,7 @@ import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
+import { TestimonialLink } from "@/components/testimonials/testimonial-link";
 import { submitGigRating } from "@/lib/actions/gig-hire";
 import { cn } from "@/lib/utils";
 
@@ -66,6 +67,7 @@ export function GigReviewForm({ hiredJobId, otherName, canWrite, existing }: Pro
         <p className="text-xs text-fg-subtle">
           {existing.visible ? "Your review is public." : `Hidden until ${otherName} leaves theirs, or 14 days after the job.`}
         </p>
+        <TestimonialLink />
       </section>
     );
   }
