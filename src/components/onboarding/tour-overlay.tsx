@@ -54,10 +54,10 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
     link: "/profile/me",
   },
   {
-    title: "XP & Rewards 🎁",
+    title: "XP & Levels ⚡",
     description:
-      "Earn XP for completing gigs, getting 5-star ratings, and milestones. Redeem XP for badges, boosts, and NexGigs credits.",
-    icon: "🎁",
+      "Earn XP when you write a review of more than 20 characters after a gig, and level up as you go.",
+    icon: "⚡",
     link: "/rewards",
   },
   {

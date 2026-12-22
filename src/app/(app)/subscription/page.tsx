@@ -14,120 +14,23 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackButton } from "@/components/ui/back-button";
+import { BUSINESS_PLANS, GIGGER_PLANS, NOT_AVAILABLE_YET } from "@/lib/plan-features";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
 import { Notice } from "@/components/ui/notice";
 
-// Features marked with ⚡ are coming soon
 const GIGGER_TIERS = [
-  {
-    key: "free",
-    name: "Free Gigger",
-    price: 0,
-    icon: Zap,
-    features: [
-      { text: "Unlimited job applications & posting", built: true },
-      { text: "Full messaging", built: true },
-      { text: "Portfolio & shop listings", built: true },
-      { text: "Keep 100% of what you earn on gigs", built: true },
-      { text: "AI Profile Builder", built: true },
-      { text: "3 AI assists per day", built: true },
-      { text: "1 AI rewrite per day", built: true },
-      { text: "Distance & Near Me sorting", built: true },
-      { text: "XP rewards & badges", built: true },
-    ],
-  },
-  {
-    key: "pro",
-    name: "Pro Gigger",
-    price: 7.99,
-    icon: Crown,
-    popular: true,
-    features: [
-      { text: "Everything in Free", built: true },
-      { text: "10 AI assists/day + unlimited rewrites", built: true },
-      { text: "AI Pricing Suggestions (3/day)", built: true },
-      { text: "Bundle deals & package tiers", built: true },
-      { text: "Pro badge on profile", built: true },
-      { text: "Listed ahead of free giggers when you apply", built: true },
-      { text: "A lift in Instant Match", built: true },
-      { text: "Instant job alerts", built: true },
-      { text: "AI Instant Match (5/day)", built: true },
-      { text: "Earnings Goals Tracker", built: true },
-      { text: "High Demand Alerts", built: true },
-      { text: "Open Today posts (1 a day)", built: false },
-    ],
-  },
-  {
-    key: "elite",
-    name: "Elite Gigger",
-    price: 14.99,
-    icon: Rocket,
-    features: [
-      { text: "Everything in Pro", built: true },
-      { text: "Unlimited AI features", built: true },
-      { text: "Elite badge on profile", built: true },
-      { text: "Listed first when you apply", built: true },
-      { text: "A bigger lift in Instant Match", built: true },
-      { text: "AI Conversation Assist", built: true },
-      { text: "AI Job Matching (5/day)", built: true },
-      { text: "Unlimited Open Today posts", built: false },
-      { text: "3 slow-day boosts a month", built: false },
-      { text: "Free instant payouts", built: false },
-      { text: "Yearly tax summary", built: false },
-      { text: "Priority customer support", built: false },
-    ],
-  },
+  { key: "free", name: "Free Gigger", price: 0, icon: Zap, popular: false, features: GIGGER_PLANS.free },
+  { key: "pro", name: "Pro Gigger", price: 7.99, icon: Crown, popular: true, features: GIGGER_PLANS.pro },
+  { key: "elite", name: "Elite Gigger", price: 14.99, icon: Rocket, popular: false, features: GIGGER_PLANS.elite },
 ];
 
 const BUSINESS_TIERS = [
-  {
-    key: "business_starter",
-    name: "Business Starter",
-    price: 29.99,
-    icon: Building2,
-    features: [
-      { text: "Company profile page", built: true },
-      { text: "Unlimited job posting", built: true },
-      { text: "Full messaging with giggers", built: true },
-      { text: "7% service fee on hires (save 30%)", built: true },
-      { text: "AI-powered job descriptions", built: true },
-      { text: "Business badge on listings", built: true },
-      { text: "Applicant management dashboard", built: true },
-      { text: "AI Instant Match", built: true },
-    ],
-  },
-  {
-    key: "business_growth",
-    name: "Business Growth",
-    price: 79.99,
-    icon: TrendingUp,
-    popular: true,
-    features: [
-      { text: "Everything in Starter", built: true },
-      { text: "5% service fee (save 50%)", built: true },
-      { text: "Unlimited AI features", built: true },
-      { text: "Talent pool (save giggers)", built: true },
-      { text: "Analytics dashboard", built: true },
-      { text: "Invoice generation", built: true },
-      { text: "Priority support", built: false },
-    ],
-  },
-  {
-    key: "enterprise",
-    name: "Enterprise",
-    price: 199.99,
-    icon: Gem,
-    features: [
-      { text: "Everything in Growth", built: true },
-      { text: "3% service fee (save 70%)", built: true },
-      { text: "Dedicated account manager", built: false },
-      { text: "Bulk hiring tools", built: true },
-      { text: "Custom branding", built: false },
-    ],
-  },
+  { key: "business_starter", name: "Business Starter", price: 29.99, icon: Building2, popular: false, features: BUSINESS_PLANS.business_starter },
+  { key: "business_growth", name: "Business Growth", price: 79.99, icon: TrendingUp, popular: true, features: BUSINESS_PLANS.business_growth },
+  { key: "enterprise", name: "Enterprise", price: 199.99, icon: Gem, popular: false, features: BUSINESS_PLANS.enterprise },
 ];
 
 function SubscriptionPageInner() {
@@ -271,10 +174,9 @@ function SubscriptionPageInner() {
               </div>
               <div className="mt-3 space-y-1.5">
                 {tier.features.map((f) => (
-                  <div key={f.text} className="flex items-center gap-2 text-sm">
-                    <CheckCircle className={cn("w-3.5 h-3.5 flex-shrink-0", f.built ? "text-accent-ink" : "text-zinc-600")} />
-                    <span className={f.built ? "text-zinc-300" : "text-zinc-500"}>{f.text}</span>
-                    {!f.built && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-zinc-800 text-zinc-500 font-medium">Soon</span>}
+                  <div key={f} className="flex items-center gap-2 text-sm">
+                    <CheckCircle className="w-3.5 h-3.5 flex-shrink-0 text-accent-ink" />
+                    <span className="text-zinc-300">{f}</span>
                   </div>
                 ))}
               </div>
@@ -298,6 +200,16 @@ function SubscriptionPageInner() {
           );
         })}
       </div>
+
+      <section aria-labelledby="not-available-yet" className="mt-8 border-t border-line pt-6">
+        <h2 id="not-available-yet" className="text-base font-bold text-foreground">Not available yet</h2>
+        <p className="mt-1 text-sm text-fg-muted">
+          We&apos;d like to add these, but they&apos;re not part of any plan today. Choose a plan for what it includes now.
+        </p>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-fg-muted">
+          {NOT_AVAILABLE_YET[tab].map((feature) => <li key={feature}>{feature}</li>)}
+        </ul>
+      </section>
     </div>
   );
 }

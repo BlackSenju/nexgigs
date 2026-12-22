@@ -323,8 +323,8 @@ export default function JobDetailPage() {
 
   const requirements: [string, string][] = [
     ["People needed", String(teamSize)],
-    // No row for background checks: members can't get one yet (Checkr is Coming
-    // Soon in Settings), and posting never sets requires_background_check.
+    // No row for background checks: members can't get one yet (Settings
+    // has no button for it), and posting never sets requires_background_check.
     ["License", job.requires_license ? "Required" : "Not required"],
   ];
 

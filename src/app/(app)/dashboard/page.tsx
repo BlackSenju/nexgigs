@@ -51,7 +51,7 @@ export default async function DashboardPage() {
   const stats = [
     { label: "Gigs completed", value: Number(xp?.gigs_completed ?? 0).toLocaleString("en-US") },
     { label: "Total earned", value: new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(xp?.total_earned ?? 0)) },
-    { label: "Reward points", value: Number(xp?.total_xp ?? 0).toLocaleString("en-US"), href: "/rewards" },
+    { label: "XP", value: Number(xp?.total_xp ?? 0).toLocaleString("en-US"), href: "/rewards" },
   ];
 
   const nextSteps = [

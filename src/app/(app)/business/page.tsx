@@ -13,10 +13,10 @@ import {
   Handshake,
   BarChart3,
   ArrowRight,
-  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackButton } from "@/components/ui/back-button";
+import { BUSINESS_PLANS } from "@/lib/plan-features";
 import { cn } from "@/lib/utils";
 
 const HOW_IT_WORKS = [
@@ -42,50 +42,15 @@ const HOW_IT_WORKS = [
     step: 4,
     icon: Handshake,
     title: "Hire & Pay",
-    description: "Hire your chosen gigger, track progress with milestones, and pay securely through NexGigs.",
+    description: "Choose your gigger and pay through Stripe when you hire. They are paid out when the job is done.",
   },
 ];
 
 const PRICING_TIERS = [
-  {
-    name: "Starter",
-    price: 29.99,
-    tier: "business_starter",
-    features: [
-      "Company profile page",
-      "Unlimited job posting",
-      "AI-powered job descriptions",
-      "Full gigger messaging",
-      "7% service fee (save 30%)",
-    ],
-  },
-  {
-    name: "Growth",
-    price: 79.99,
-    tier: "business_growth",
-    popular: true,
-    features: [
-      "Everything in Starter",
-      "5% service fee (save 50%)",
-      "Unlimited AI features",
-      "Talent pool (coming soon)",
-      "Analytics dashboard (coming soon)",
-    ],
-  },
-  {
-    name: "Enterprise",
-    price: 199.99,
-    tier: "enterprise",
-    features: [
-      "Everything in Growth",
-      "3% service fee (save 70%)",
-      "Dedicated support (coming soon)",
-      "ATS integration (coming soon)",
-      "Custom branding (coming soon)",
-    ],
-  },
+  { name: "Starter", price: 29.99, popular: false, features: BUSINESS_PLANS.business_starter },
+  { name: "Growth", price: 79.99, popular: true, features: BUSINESS_PLANS.business_growth },
+  { name: "Enterprise", price: 199.99, popular: false, features: BUSINESS_PLANS.enterprise },
 ];
-
 
 export default function BusinessPage() {
   return (
@@ -122,7 +87,7 @@ export default function BusinessPage() {
       <nav aria-label="Business tools" className="mb-8 grid gap-3 sm:grid-cols-2">
         {[
           { href: "/business/talent-pool", icon: Users, label: "Talent pool", desc: "People you've saved to hire again" },
-          { href: "/business/bulk-hiring", icon: ClipboardList, label: "Bulk hiring", desc: "Fill several spots on one gig" },
+          { href: "/business/bulk-hiring", icon: ClipboardList, label: "Bulk hiring", desc: "Post several gigs at once" },
           { href: "/business/analytics", icon: BarChart3, label: "Analytics", desc: "How your posted gigs are doing" },
           { href: "/business/invoices", icon: FileText, label: "Invoices", desc: "Records of what you've paid" },
         ].map(({ href, icon: Icon, label, desc }) => (
@@ -168,7 +133,7 @@ export default function BusinessPage() {
         <h2 className="text-lg font-bold text-foreground mb-4">Built for Businesses</h2>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { icon: Users, label: "Team Hiring", desc: "Add team members to help manage" },
+            { icon: Users, label: "Bulk Hiring", desc: "Post several gigs at once" },
             { icon: FileText, label: "Invoicing", desc: "Auto-generated invoices" },
             { icon: CreditCard, label: "Stripe Payments", desc: "Card payments for gigs" },
             { icon: TrendingUp, label: "Analytics", desc: "Track hiring performance" },
@@ -236,19 +201,6 @@ export default function BusinessPage() {
               </Link>
             </div>
           ))}
-        </div>
-      </div>
-
-      {/* What Businesses Say */}
-      <div className="mb-8">
-        <h2 className="text-lg font-bold text-foreground mb-4">
-          What Businesses Say
-        </h2>
-        <div className="p-6 rounded-xl bg-card border border-line text-center">
-          <Star className="w-6 h-6 text-zinc-600 mx-auto mb-2" />
-          <p className="text-sm text-zinc-400">
-            Testimonials coming soon — be one of our first business customers!
-          </p>
         </div>
       </div>
 

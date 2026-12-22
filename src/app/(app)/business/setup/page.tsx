@@ -10,7 +10,6 @@ import {
   Save,
   Loader2,
   CheckCircle,
-  ImagePlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackButton } from "@/components/ui/back-button";
@@ -259,20 +258,9 @@ export default function BusinessSetupPage() {
           </div>
         </div>
 
-        {/* Logo Upload Placeholder */}
-        <div>
-          <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-            Company Logo
-          </label>
-          <button
-            type="button"
-            disabled
-            className="w-full p-6 rounded-lg border border-dashed border-line-strong bg-card flex flex-col items-center gap-2 opacity-60 cursor-not-allowed"
-          >
-            <ImagePlus className="w-8 h-8 text-zinc-500" />
-            <span className="text-sm text-zinc-500">Coming Soon</span>
-          </button>
-        </div>
+        <p className="text-xs text-fg-muted">
+          Once this is saved, you can add your logo and banner in Settings.
+        </p>
 
         {/* Save Button */}
         <Button

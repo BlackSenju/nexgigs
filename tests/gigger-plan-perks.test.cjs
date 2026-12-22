@@ -69,16 +69,17 @@ test("Instant Match adds the plan lift and says so in the reason", () => {
   assert.match(match, /reasons\.push\(`\$\{planLabel\} gigger`\)/);
 });
 
-test("the plan page promises only what's built, and marks the rest Soon", () => {
-  const page = source("src/app/(app)/subscription/page.tsx");
-  assert.doesNotMatch(page, /search placement/i);
+test("the plans promise only what's built", () => {
+  const { GIGGER_PLANS } = load("src/lib/plan-features.ts");
+  const included = Object.values(GIGGER_PLANS).flat();
   for (const built of ["Listed ahead of free giggers when you apply", "Listed first when you apply", "A lift in Instant Match", "A bigger lift in Instant Match"]) {
-    assert.match(page, new RegExp(`text: "${built}", built: true`));
+    assert.ok(included.includes(built), built);
   }
-  for (const soon of ["Open Today posts \\(1 a day\\)", "Unlimited Open Today posts", "3 slow-day boosts a month", "Free instant payouts", "Yearly tax summary"]) {
-    assert.match(page, new RegExp(`text: "${soon}", built: false`));
+  // What isn't built is checked in tests/honest-promises.test.cjs.
+  for (const path of ["src/app/(app)/subscription/page.tsx", "src/lib/plan-features.ts"]) {
+    assert.doesNotMatch(source(path), /search placement/i);
+    // Giggers keep 100% on every plan, so no plan can promise to keep more.
+    assert.doesNotMatch(source(path), /keep more of what you make/);
   }
   assert.doesNotMatch(source("src/lib/subscription-config.ts"), /placement in|boosts? per month/);
-  // Giggers keep 100% on every plan, so no plan can promise to keep more.
-  assert.doesNotMatch(page, /keep more of what you make/);
 });

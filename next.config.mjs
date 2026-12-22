@@ -60,6 +60,16 @@ const nextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
   },
+  // Pages taken down on Dec 22, 2026 because the feature doesn't exist.
+  // Temporary, so an address can come back if its feature is built.
+  async redirects() {
+    return [
+      { source: "/guilds/:path*", destination: "/jobs", permanent: false },
+      { source: "/learn/:path*", destination: "/shop", permanent: false },
+      { source: "/insurance/:path*", destination: "/safety", permanent: false },
+      { source: "/ghost-wall/:path*", destination: "/safety", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

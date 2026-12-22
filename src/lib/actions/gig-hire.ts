@@ -111,7 +111,7 @@ export async function startGigHire(applicationId: string): Promise<Result<{ url:
 
   // Gig payments stay on Stripe test keys until the 2.0 launch is signed off.
   if (!/^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? "")) {
-    return { ok: false, error: "Paying for gigs on NexGigs is coming soon." };
+    return { ok: false, error: "You can't pay for gigs on NexGigs yet." };
   }
   const requestHeaders = headers();
   const allowed = await withinLimits([["checkoutPerUser", user.id], ["checkoutPerIp", clientAddress(requestHeaders)]]);

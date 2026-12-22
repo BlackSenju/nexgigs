@@ -184,8 +184,8 @@ export default function SettingsPage() {
             <div className="flex-1">
               <h3 className="text-sm font-bold text-foreground">Representing a Business?</h3>
               <p className="mt-0.5 text-xs text-zinc-400 leading-relaxed">
-                Set up a company profile to unlock business tools like bulk hiring, analytics,
-                talent pool, invoices, and more. Free to set up.
+                Set up a company profile for free. Paid business plans add tools like a talent pool,
+                analytics, invoices and bulk hiring.
               </p>
               <Link href="/business/setup">
                 <Button size="sm" className="mt-2 bg-green-500/20 hover:bg-green-500/30 border border-green-500/30 text-green-300">
@@ -276,12 +276,12 @@ export default function SettingsPage() {
               }}>Verify ID</Button>
             )}
           </div>
-          <div className="flex items-center justify-between">
-            <div><span className="text-sm text-zinc-300">Background Check</span><p className="text-xs text-zinc-500">Criminal + identity via Checkr</p></div>
-            {Boolean(profile.background_checked) ? (
+          {Boolean(profile.background_checked) && (
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-zinc-300">Background Check</span>
               <span className="text-xs text-green-400 flex items-center gap-1"><CheckCircle className="w-3 h-3" /> Checked</span>
-            ) : <span className="text-xs text-zinc-500 px-2 py-1 rounded bg-zinc-800">Coming Soon</span>}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -341,9 +341,6 @@ export default function SettingsPage() {
           </Link>
           <Link href="/subscription" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Award className="w-4 h-4" /> Subscription</span><ChevronRight className="w-4 h-4" />
-          </Link>
-          <Link href="/insurance" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
-            <span className="flex items-center gap-2"><Shield className="w-4 h-4" /> NexGigs Shield</span><ChevronRight className="w-4 h-4" />
           </Link>
           <Link href="/safety" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Bell className="w-4 h-4" /> Safety & Notifications</span><ChevronRight className="w-4 h-4" />

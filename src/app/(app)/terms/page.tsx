@@ -6,7 +6,7 @@ export default function TermsPage() {
       <BackButton fallbackHref="/" />
       <h1 className="text-2xl font-bold text-foreground mb-6">Terms of Service</h1>
       <div className="space-y-4 text-zinc-300 text-sm leading-relaxed">
-        <p className="text-zinc-400">Last updated: December 3, 2026</p>
+        <p className="text-zinc-400">Last updated: December 22, 2026</p>
 
         <h2 className="text-lg font-bold text-foreground mt-6">1. Agreement to Terms</h2>
         <p>By accessing or using NexGigs (&quot;the Platform&quot;), you agree to be bound by these Terms of Service. If you do not agree to these terms, do not use the Platform.</p>
@@ -47,8 +47,8 @@ export default function TermsPage() {
         <h2 className="text-lg font-bold text-foreground mt-6">8. Dispute Resolution</h2>
         <p>If a dispute arises between a Poster and a Gigger, users should first attempt to resolve it through in-app messaging. If unresolved, either party may request NexGigs mediation. NexGigs&apos; decision in mediation is final. For payment disputes, Stripe&apos;s dispute process applies.</p>
 
-        <h2 className="text-lg font-bold text-foreground mt-6">9. Ghost Wall Policy</h2>
-        <p>Users who no-show, abandon jobs, or stop responding may be reported. Three verified ghost reports within 90 days results in automatic placement on the public Ghost Wall of Shame. Ghost Wall placement is visible to all users and affects your reputation on the Platform.</p>
+        <h2 className="text-lg font-bold text-foreground mt-6">9. No-Shows and Reports</h2>
+        <p>Users who no-show, abandon jobs, or stop responding may be reported to NexGigs. We review reports privately and may suspend or terminate accounts that break these terms.</p>
 
         <h2 className="text-lg font-bold text-foreground mt-6">10. Limitation of Liability</h2>
         <p>NexGigs is a marketplace platform ONLY. We are NOT liable for:</p>
@@ -65,7 +65,7 @@ export default function TermsPage() {
         <p>Users retain ownership of content they create and upload (portfolio items, job descriptions, shop products). By posting content on NexGigs, you grant us a non-exclusive license to display that content on the Platform.</p>
 
         <h2 className="text-lg font-bold text-foreground mt-6">12. Account Termination</h2>
-        <p>NexGigs reserves the right to suspend or terminate accounts that violate these terms, engage in fraudulent activity, or receive excessive ghost reports. Users may delete their account at any time through Settings.</p>
+        <p>NexGigs reserves the right to suspend or terminate accounts that violate these terms, engage in fraudulent activity, or are repeatedly reported for no-shows or abandoned jobs. Users may delete their account at any time through Settings.</p>
 
         <h2 className="text-lg font-bold text-foreground mt-6">13. Modifications</h2>
         <p>We may update these terms at any time. Continued use of the Platform after changes constitutes acceptance. We will notify users of significant changes via email or in-app notification.</p>

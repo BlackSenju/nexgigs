@@ -7,7 +7,7 @@ export default function PrivacyPolicyPage() {
       <BackButton fallbackHref="/" />
       <h1 className="text-2xl font-bold text-foreground mb-6">Privacy Policy</h1>
       <div className="prose prose-invert prose-sm max-w-none space-y-4 text-zinc-300 text-sm leading-relaxed">
-        <p className="text-zinc-400">Last updated: April 3, 2026</p>
+        <p className="text-zinc-400">Last updated: December 22, 2026</p>
 
         <h2 className="text-lg font-bold text-foreground mt-6">1. Introduction</h2>
         <p>NexGigs (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) operates the NexGigs platform at nexgigs.com and the NexGigs mobile application. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform.</p>
@@ -17,7 +17,7 @@ export default function PrivacyPolicyPage() {
         <p><strong className="text-foreground">Profile Information:</strong> Skills, portfolio images/videos, bio, and profile photos you choose to upload.</p>
         <p><strong className="text-foreground">Identity Verification:</strong> If you choose to verify your identity, our partner Persona collects government ID images and selfie photos for verification purposes only.</p>
         <p><strong className="text-foreground">Payment Information:</strong> Payment processing is handled by Stripe. We do not store your credit card numbers. Stripe collects payment details in accordance with their privacy policy.</p>
-        <p><strong className="text-foreground">Location Data:</strong> We collect city and zip code at signup. During active jobs, GPS location may be shared between the poster and gigger with consent. Location data is used to show nearby jobs and for safety features.</p>
+        <p><strong className="text-foreground">Location Data:</strong> We collect city and zip code at signup. If you allow it, we also use your device&apos;s location to sort gigs and shop listings by distance. If you turn on nearby gig alerts, we save your device&apos;s location until you turn them off. Location data is used to show nearby jobs and for safety features.</p>
         <p><strong className="text-foreground">Camera Access:</strong> The app may request camera access for uploading profile photos, portfolio images, and identity verification selfies. Camera access is only used when you initiate these actions.</p>
         <p><strong className="text-foreground">Usage Data:</strong> We collect information about how you use the platform, including pages visited, jobs viewed, and interactions.</p>
 
