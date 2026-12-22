@@ -96,6 +96,17 @@ export async function keepOneCheckout(customerId: string, sessionId: string): Pr
 }
 
 /**
+ * Makes the card that pays a plan's next bill the plan's own card. Without
+ * this, paying a late bill with a new card leaves the old one on the plan,
+ * and next month fails again.
+ */
+export async function keepPayingCard(subscriptionId: string): Promise<void> {
+  await stripe.subscriptions.update(subscriptionId, {
+    payment_settings: { save_default_payment_method: "on_subscription" },
+  });
+}
+
+/**
  * Ends a plan. Paid up: at the end of the month already paid for. Behind on
  * payment: now, and the unpaid bill is dropped, so someone who cancelled is
  * never charged for a month they didn't want.

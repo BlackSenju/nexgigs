@@ -420,7 +420,7 @@ test("the emails give the date to fix it by, and link to the plan page", () => {
 
 const fakeResponse = { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } };
 
-function portalRoute({ user = { id: "u1" }, customer = "cus_1", allowed = true, opened = [] } = {}) {
+function portalRoute({ user = { id: "u1" }, customer = "cus_1", allowed = true, opened = [], plan = {}, keepCard = async () => {} } = {}) {
   return load("src/app/api/stripe/portal/route.ts", {
     "next/server": fakeResponse,
     "@/lib/supabase/server": { createClient: () => ({
@@ -429,7 +429,8 @@ function portalRoute({ user = { id: "u1" }, customer = "cus_1", allowed = true, 
     }) },
     "@/lib/supabase/admin": { createAdminClient: () => ({}) },
     "@/lib/request-limits": { withinLimits: async () => allowed },
-    "@/lib/plan-store": { readPlanRow: async () => row(), planCustomer: async () => customer },
+    "@/lib/plan-store": { readPlanRow: async () => row(plan), planCustomer: async () => customer },
+    "@/lib/stripe-plans": { keepPayingCard: keepCard },
     "@/lib/billing-portal": { billingPortalUrl: async (...args) => { opened.push(args); return "https://billing.stripe.com/x"; } },
   });
 }
@@ -443,6 +444,24 @@ test("the billing page opens for the signed-in member's own customer only", asyn
   assert.equal((await portalRoute({ allowed: false, opened }).POST(ask({}))).status, 429);
   assert.equal((await portalRoute({ customer: null, opened }).POST(ask({}))).status, 404);
   assert.equal(opened.length, 1);
+});
+
+test("someone fixing a late payment keeps the card they pay with for next month", async () => {
+  const updates = [];
+  await stripePlans({ subscriptions: { update: async (...args) => { updates.push(args); } } }).keepPayingCard("sub_1");
+  assert.deepEqual(updates, [["sub_1", { payment_settings: { save_default_payment_method: "on_subscription" } }]]);
+
+  const steps = [];
+  const opened = { push: () => steps.push("open") };
+  const keepCard = async (id) => { steps.push(id); };
+  await portalRoute({ plan: { stripe_status: "past_due" }, opened, keepCard }).POST(ask({}));
+  assert.deepEqual(steps, ["sub_1", "open"], "set before they can pay");
+  await portalRoute({ plan: { stripe_status: "active" }, opened, keepCard }).POST(ask({}));
+  await portalRoute({ customer: null, plan: { stripe_status: "past_due" }, opened, keepCard }).POST(ask({}));
+  assert.deepEqual(steps, ["sub_1", "open", "open"], "only for a late plan that has a billing page");
+
+  const broken = portalRoute({ plan: { stripe_status: "unpaid" }, keepCard: async () => { throw new Error("Stripe is down"); } });
+  assert.equal((await broken.POST(ask({}))).status, 200, "paying matters more than remembering the card");
 });
 
 test("every plan event asks Stripe for the plan as it is now, and other products' are ignored", () => {
