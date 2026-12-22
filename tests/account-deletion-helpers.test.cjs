@@ -138,6 +138,8 @@ const erasure = loadWith("src/lib/account-erasure.ts", {
   "server-only": {},
   "@/lib/supabase/admin": { createAdminClient: () => { throw new Error("not in tests"); } },
   "@/lib/stripe": { stripe: {} },
+  "@/lib/notifications": {},
+  "@/lib/stripe-plans": {},
 });
 
 test("clean-up runs every step and reports none failed when all is well", async () => {

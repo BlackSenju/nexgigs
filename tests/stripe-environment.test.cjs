@@ -77,7 +77,10 @@ const fakeResponse = {
 };
 
 function fakeSupabase(profile) {
-  const query = { select: () => query, eq: () => query, single: async () => ({ data: profile }), update: () => query };
+  const query = {
+    select: () => query, eq: () => query, is: () => query, single: async () => ({ data: profile }), update: () => query,
+    then: (done) => done({ data: [{ id: "user-1" }], error: null }),
+  };
   return {
     auth: { getUser: async () => ({ data: { user: { id: "user-1", email: "a@example.com" } } }) },
     from: () => query,
@@ -86,7 +89,10 @@ function fakeSupabase(profile) {
   };
 }
 
-function loadSubscribe({ env = {}, createSession, overLimit = false, savedCustomerExists = true }) {
+const founderPerks = load("src/lib/founder-perks.ts");
+const planBilling = load("src/lib/plan-billing.ts", { "@/lib/subscription-config": config, "@/lib/founder-perks": founderPerks });
+
+function loadSubscribe({ env = {}, createSession, overLimit = false, savedCustomerExists = true, plans = [], calls = [], portal, otherTab = false }) {
   return load("src/app/api/stripe/subscribe/route.ts", {
     "next/server": fakeResponse,
     "@/lib/api-response": load("src/lib/api-response.ts", { "next/server": fakeResponse }),
@@ -98,8 +104,18 @@ function loadSubscribe({ env = {}, createSession, overLimit = false, savedCustom
     "@/lib/stripe": {
       stripe: { checkout: { sessions: { create: createSession } } },
       createCustomer: async () => "cus_new",
-      customerExists: async () => savedCustomerExists,
     },
+    "@/lib/plan-billing": planBilling,
+    "@/lib/plan-store": {
+      readPlanRow: async () => null,
+      planCustomer: async (_row, saved) => (saved && savedCustomerExists ? saved : null),
+    },
+    "@/lib/stripe-plans": {
+      closeOpenPlanCheckouts: async (customer) => { calls.push(`close ${customer}`); },
+      keepOneCheckout: async () => !otherTab,
+      listStripePlans: async (customer) => { calls.push(`list ${customer}`); return plans; },
+    },
+    "@/lib/billing-portal": { billingPortalUrl: async (...args) => { portal?.push(args); return "https://billing.stripe.com/p/1"; } },
     "@/lib/subscription-config": config,
     "@/lib/subscription-prices": {
       ...prices,
@@ -230,4 +246,59 @@ test("plan checkout is rate limited per account and never reaches Stripe when ov
   assert.equal(response.status, 429);
   assert.equal(response.body.code, "rate_limited");
   assert.equal(reached, false);
+});
+
+// ── One plan per member ─────────────────────────────────────────
+
+const paidPlan = (overrides = {}) => ({
+  id: "sub_1", status: "active", created: 1, itemId: "si_1", priceId: "price_pro", price: 7.99, tier: "pro",
+  userId: "user-1", periodEnd: new Date("2027-01-20T00:00:00Z"), cancelAtPeriodEnd: false, nextTier: null, ...overrides,
+});
+const never = async () => { throw new Error("a second checkout must never open"); };
+
+test("someone who already pays for a plan switches it, and never gets a second checkout", async () => {
+  const portal = [];
+  const calls = [];
+  const route = loadSubscribe({ env: { STRIPE_PRICE_ELITE: "price_sandboxElite" }, createSession: never, plans: [paidPlan()], calls, portal });
+  const res = await route.POST(subscribeRequest("elite"));
+  assert.equal(res.status, 200);
+  assert.equal(res.body.url, "https://billing.stripe.com/p/1");
+  assert.deepEqual(calls, ["close cus_1", "list cus_1"], "old checkouts close before we look");
+  assert.deepEqual(portal, [["cus_1", "https://nexgigs-git-feat.vercel.app/subscription?billing=done", {
+    type: "subscription_update_confirm",
+    subscription_update_confirm: { subscription: "sub_1", items: [{ id: "si_1", price: "price_sandboxElite", quantity: 1 }] },
+  }]]);
+});
+
+test("a switch that can't start says what to do first, and opens nothing", async () => {
+  for (const [overrides, tier, message] of [
+    [{}, "pro", /already on this plan/],
+    [{ status: "past_due" }, "elite", /Update your card first/],
+    [{ status: "unpaid" }, "elite", /Update your card first/],
+    [{ cancelAtPeriodEnd: true }, "elite", /set to end/],
+    [{ tier: "elite", nextTier: "pro" }, "business_starter", /plan change coming up/],
+  ]) {
+    const portal = [];
+    const res = await loadSubscribe({ createSession: never, plans: [paidPlan(overrides)], portal }).POST(subscribeRequest(tier));
+    assert.equal(res.status, 409, JSON.stringify(overrides));
+    assert.match(res.body.error, message);
+    assert.equal(portal.length, 0);
+  }
+});
+
+test("a plan that ended, or whose first payment never went through, doesn't block a new one", async () => {
+  for (const status of ["canceled", "incomplete", "incomplete_expired"]) {
+    let opened = 0;
+    const route = loadSubscribe({ plans: [paidPlan({ status })], createSession: async () => { opened += 1; return { url: "https://checkout.stripe.com/c/3" }; } });
+    assert.equal((await route.POST(subscribeRequest("pro"))).status, 200, status);
+    assert.equal(opened, 1, status);
+  }
+});
+
+test("two tabs starting checkout together end with one that can be paid", async () => {
+  const route = loadSubscribe({ otherTab: true, createSession: async () => ({ id: "cs_2", url: "https://checkout.stripe.com/c/4" }) });
+  const res = await route.POST(subscribeRequest("pro"));
+  assert.equal(res.status, 409);
+  assert.equal(res.body.url, undefined);
+  assert.match(res.body.error, /another tab/);
 });

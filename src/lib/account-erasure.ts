@@ -2,6 +2,9 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
+import { sendNotification } from "@/lib/notifications";
+import { isLate, isStripePlanId, stillBills } from "@/lib/plan-billing";
+import { endStripePlan } from "@/lib/stripe-plans";
 import { safeError } from "@/lib/safe-error";
 
 /**
@@ -17,6 +20,11 @@ type Admin = ReturnType<typeof createAdminClient>;
 /** Clean-up steps after the database erase, in the order they run. Each can be retried on its own. */
 export const CLEANUP_STEPS = ["files", "plan", "founder", "signIn"] as const;
 export type CleanupStep = (typeof CLEANUP_STEPS)[number];
+
+/** Label on a Stripe plan that was ended by an account deletion request. */
+const ENDED_WITH_ACCOUNT = "nexgigs_ended_with_account";
+/** Its value when a switch to a cheaper plan was still to come. */
+const HAD_SWITCH = "had_switch";
 
 /** Storage folders a member's uploads live in (see lib/actions/uploads.ts and profile-images.ts). */
 const FOLDERS = (userId: string): Array<[bucket: string, folder: string]> => [
@@ -56,7 +64,9 @@ export async function markLeaving(userId: string, scheduledFor: string | null): 
 
 /**
  * A paid plan ends with the month already paid for when someone asks to
- * delete their account, and carries on if they keep it.
+ * delete their account, and carries on if they keep it. The plan is labelled
+ * when this ends it, so keeping the account never restarts a plan the member
+ * had already cancelled themselves. One behind on payment ends right away.
  */
 export async function endPaidPlanWithPeriod(userId: string, end: boolean): Promise<void> {
   try {
@@ -66,8 +76,27 @@ export async function endPaidPlanWithPeriod(userId: string, end: boolean): Promi
       .select("stripe_subscription_id, status")
       .eq("user_id", userId)
       .maybeSingle();
-    if (!plan?.stripe_subscription_id || plan.status !== "active") return;
-    await stripe.subscriptions.update(plan.stripe_subscription_id, { cancel_at_period_end: end });
+    if (!plan?.stripe_subscription_id || !stillBills(plan)) return;
+    const sub = await stripe.subscriptions.retrieve(plan.stripe_subscription_id);
+    const endedHere = Boolean(sub.metadata?.[ENDED_WITH_ACCOUNT]);
+    if (!end) {
+      if (endedHere) {
+        await stripe.subscriptions.update(sub.id, { cancel_at_period_end: false, metadata: { [ENDED_WITH_ACCOUNT]: "" } });
+        if (sub.metadata[ENDED_WITH_ACCOUNT] === HAD_SWITCH) {
+          await sendNotification({
+            userId,
+            type: "system",
+            title: "Choose your cheaper plan again",
+            body: "Your plan is back, but the switch you had coming up was dropped. Pick it again to pay less next month.",
+            link: "/subscription",
+          });
+        }
+      }
+      return;
+    }
+    const late = isLate(sub.status);
+    if (sub.status === "canceled" || (!late && (endedHere || sub.cancel_at_period_end || sub.cancel_at))) return;
+    await endStripePlan(sub, { [ENDED_WITH_ACCOUNT]: sub.schedule ? HAD_SWITCH : "1" });
   } catch (err) {
     safeError("account.paidPlan", err, "");
   }
@@ -124,8 +153,11 @@ async function cancelPaidPlan(admin: Admin, userId: string): Promise<void> {
     .maybeSingle();
   if (error) throw error;
   if (!plan?.stripe_subscription_id || plan.status === "cancelled") return;
-  const subscription = await stripe.subscriptions.retrieve(plan.stripe_subscription_id);
-  if (subscription.status !== "canceled") await stripe.subscriptions.cancel(plan.stripe_subscription_id);
+  // A plan an admin added has a marker here, not a Stripe id.
+  if (isStripePlanId(plan.stripe_subscription_id)) {
+    const subscription = await stripe.subscriptions.retrieve(plan.stripe_subscription_id);
+    if (subscription.status !== "canceled") await stripe.subscriptions.cancel(plan.stripe_subscription_id);
+  }
   const { error: updateError } = await admin.from("nexgigs_subscriptions").update({ status: "cancelled" }).eq("user_id", userId);
   if (updateError) throw updateError;
 }

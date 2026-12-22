@@ -6,6 +6,7 @@ import { logAuditEvent } from "@/lib/audit";
 import { sendNotification } from "@/lib/notifications";
 import { applyShopStripeEvent, type ShopEventDeps } from "@/lib/shop-order-events";
 import { applyShopRefundFailure, type RefundFailureDeps } from "@/lib/shop-refund-events";
+import { syncPlanFromStripe } from "@/lib/plan-store";
 import { applyGigStripeEvent, type GigEventDeps } from "@/lib/gig-hire-events";
 import type Stripe from "stripe";
 import { safeError } from "@/lib/safe-error";
@@ -208,55 +209,19 @@ export async function POST(request: NextRequest) {
         break;
       }
 
-      // Subscription created or renewed
+      // A plan started, renewed, changed, fell behind or ended. The event only
+      // says which customer to look at: Stripe is asked for their plan as it is
+      // now, so late or out-of-order events can't undo a newer one.
       case "customer.subscription.created":
-      case "customer.subscription.updated": {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const sub = event.data.object as any;
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+      case "customer.subscription.paused":
+      case "customer.subscription.resumed": {
+        const sub = event.data.object as Stripe.Subscription;
+        // Without our label it belongs to another product on this Stripe account.
         const userId = sub.metadata?.nexgigs_user_id;
-        const tier = sub.metadata?.nexgigs_tier;
-
-        if (userId && tier) {
-          await supabase.from("nexgigs_subscriptions").upsert({
-            user_id: userId,
-            tier,
-            stripe_subscription_id: sub.id,
-            // A paid plan replaces any Founding free months, so the daily
-            // founder-perks job never switches it off.
-            founder_perk: false,
-            status: sub.status === "active" ? "active" : sub.status,
-            price_monthly: (sub.items?.data?.[0]?.price?.unit_amount ?? 0) / 100,
-            current_period_end: sub.current_period_end
-              ? new Date(sub.current_period_end * 1000).toISOString()
-              : null,
-          }, { onConflict: "user_id" });
-
-          await notifyDiscord("subscription_upgraded", {
-            name: userId,
-            tier,
-            price: (sub.items?.data?.[0]?.price?.unit_amount ?? 0) / 100,
-          });
-        }
-        break;
-      }
-
-      // Subscription cancelled
-      case "customer.subscription.deleted": {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const subDel = event.data.object as any;
-        const userId = subDel.metadata?.nexgigs_user_id;
-
-        if (userId) {
-          await supabase
-            .from("nexgigs_subscriptions")
-            .update({ status: "cancelled" })
-            .eq("user_id", userId);
-
-          await notifyDiscord("security_alert", {
-            message: `Subscription cancelled for user ${userId}`,
-            user: userId,
-          });
-        }
+        if (!userId) break;
+        await syncPlanFromStripe(supabase, typeof sub.customer === "string" ? sub.customer : sub.customer.id, userId);
         break;
       }
 

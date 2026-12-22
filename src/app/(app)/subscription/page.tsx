@@ -17,9 +17,12 @@ import { BackButton } from "@/components/ui/back-button";
 import { BUSINESS_PLANS, GIGGER_PLANS, NOT_AVAILABLE_YET } from "@/lib/plan-features";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
 import { Notice } from "@/components/ui/notice";
+import { YourPlanCard } from "@/components/subscription/your-plan-card";
+import { getMyPlan, refreshMyPlan } from "@/lib/actions/plan";
+import { formatPlanDate, isPlanTier, switchBlockedReason, type MyPlan } from "@/lib/plan-billing";
+import { SUBSCRIPTION_TIERS } from "@/lib/subscription-config";
 
 const GIGGER_TIERS = [
   { key: "free", name: "Free Gigger", price: 0, icon: Zap, popular: false, features: GIGGER_PLANS.free },
@@ -33,47 +36,44 @@ const BUSINESS_TIERS = [
   { key: "enterprise", name: "Enterprise", price: 199.99, icon: Gem, popular: false, features: BUSINESS_PLANS.enterprise },
 ];
 
+const BUSINESS_KEYS = BUSINESS_TIERS.map((tier) => tier.key);
+
+/** What the button on another plan does, for someone who already pays for one. */
+function switchLabel(plan: MyPlan, next: string): { button: string; note: string } | null {
+  if (plan.kind !== "paid" || !isPlanTier(next) || !isPlanTier(plan.tier) || next === plan.tier) return null;
+  if (SUBSCRIPTION_TIERS[next].price > SUBSCRIPTION_TIERS[plan.tier].price) {
+    return { button: "Switch now", note: "Starts right away. You pay only the difference for the rest of this month." };
+  }
+  const start = plan.date ? ` on ${formatPlanDate(plan.date)}` : "";
+  return { button: "Switch to this plan", note: `Starts when the month you paid for ends${start}.` };
+}
+
 function SubscriptionPageInner() {
-  const [currentTier, setCurrentTier] = useState("free");
+  const [plan, setPlan] = useState<MyPlan | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [tab, setTab] = useState<"gigger" | "business">("gigger");
   const searchParams = useSearchParams();
+  const [tab, setTab] = useState<"gigger" | "business">(searchParams.get("tab") === "business" ? "business" : "gigger");
+
+  const justPaid = searchParams.get("success") === "true";
+  const fromStripe = justPaid || searchParams.get("billing") === "done";
 
   useEffect(() => {
-    if (searchParams.get("success") === "true") {
-      setSuccess(true);
-      const tier = searchParams.get("tier");
-      if (tier) setCurrentTier(tier);
-    }
+    let left = false;
+    (fromStripe ? refreshMyPlan() : getMyPlan())
+      .then((result) => {
+        if (left) return;
+        if (!result.ok) { setNotice(result.error); return; }
+        setPlan(result.plan);
+        if (BUSINESS_KEYS.includes(result.plan.tier)) setTab("business");
+      })
+      .catch(() => { if (!left) setNotice("We couldn't load your plan. Please refresh the page."); });
+    return () => { left = true; };
+  }, [fromStripe]);
 
-    if (searchParams.get("tab") === "business") {
-      setTab("business");
-    }
-
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      if (!data.user) return;
-      supabase
-        .from("nexgigs_subscriptions")
-        .select("tier, status")
-        .eq("user_id", data.user.id)
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .then(({ data: subs }) => {
-          if (subs && subs.length > 0) {
-            setCurrentTier(subs[0].tier);
-            // Auto-select the right tab based on current tier
-            const businessTierKeys = ["business_starter", "business_growth", "enterprise"];
-            if (businessTierKeys.includes(subs[0].tier)) {
-              setTab("business");
-            }
-          }
-        });
-    });
-  }, [searchParams]);
+  const currentTier = plan?.tier ?? null;
+  const switchBlocked = plan ? switchBlockedReason(plan) : null;
+  const planIsOn = plan !== null && plan.kind === "paid" && plan.state !== "paused";
 
   async function handleSubscribe(tier: string) {
     if (tier === "free" || tier === currentTier) return;
@@ -104,12 +104,17 @@ function SubscriptionPageInner() {
     <div className="max-w-2xl mx-auto px-4 py-4">
       <BackButton fallbackHref="/settings" />
       {notice && <Notice tone="danger" className="mb-4">{notice}</Notice>}
-      <h1 className="text-xl font-bold text-foreground mb-1">Upgrade Your Plan</h1>
+      <h1 className="text-xl font-bold text-foreground mb-1">{plan && plan.kind !== "free" ? "Plans and billing" : "Upgrade Your Plan"}</h1>
       <p className="text-sm text-zinc-400 mb-4">
         {tab === "gigger"
           ? "Get seen first, get booked more, and keep 100% of what you earn on every plan."
           : "Hire local talent at scale with powerful business tools."}
       </p>
+
+      {justPaid && plan && (planIsOn
+        ? <Notice tone="success" className="mb-4">Your plan is on. Thanks for subscribing!</Notice>
+        : <Notice className="mb-4">We&apos;re waiting for Stripe to confirm your payment. Refresh this page in a minute.</Notice>)}
+      {plan && <YourPlanCard plan={plan} onChange={setPlan} />}
 
       {/* Tab Toggle */}
       <div className="flex rounded-lg bg-zinc-900 border border-line p-1 mb-6">
@@ -137,16 +142,12 @@ function SubscriptionPageInner() {
         </button>
       </div>
 
-      {success && (
-        <div className="mb-4 p-3 rounded-xl bg-green-900/30 border border-green-700/50 text-center">
-          <CheckCircle className="w-5 h-5 text-green-400 mx-auto" />
-          <p className="mt-1 text-sm text-green-300">Subscription activated! Your plan is now active.</p>
-        </div>
-      )}
+      {switchBlocked && <p className="mb-4 text-sm text-fg-muted">{switchBlocked}</p>}
 
       <div className="space-y-4">
         {tiers.map((tier) => {
           const isCurrent = tier.key === currentTier;
+          const change = plan ? switchLabel(plan, tier.key) : null;
           return (
             <div
               key={tier.key}
@@ -183,7 +184,7 @@ function SubscriptionPageInner() {
               <Button
                 className="w-full mt-4"
                 variant={isCurrent ? "secondary" : tier.popular ? "primary" : "outline"}
-                disabled={isCurrent || loading === tier.key}
+                disabled={plan === null || isCurrent || tier.price === 0 || loading !== null || switchBlocked !== null}
                 onClick={() => handleSubscribe(tier.key)}
               >
                 {loading === tier.key ? (
@@ -193,9 +194,10 @@ function SubscriptionPageInner() {
                 ) : tier.price === 0 ? (
                   "Free"
                 ) : (
-                  "Subscribe Now"
+                  change?.button ?? "Subscribe Now"
                 )}
               </Button>
+              {change && !switchBlocked && <p className="mt-2 text-center text-xs text-fg-muted">{change.note}</p>}
             </div>
           );
         })}
