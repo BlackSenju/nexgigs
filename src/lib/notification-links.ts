@@ -22,6 +22,7 @@ export const NOTIFICATION_LINK_PREFIXES = [
   "/verify",
   "/settings",
   "/support",
+  "/subscription",
   "/saved",
 ] as const;
 

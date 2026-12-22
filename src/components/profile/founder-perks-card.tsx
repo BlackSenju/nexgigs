@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { BadgeCheck, Loader2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
@@ -122,8 +123,9 @@ export function FounderPerksCard() {
           </p>
           {perks.paidPlanKept && (
             <p className="mt-2 text-xs text-zinc-300">
-              You already pay for a plan, so we left it as it is. Your free plan is saved: cancel the paid one on the
-              Subscription page and the free one turns on by itself.
+              You already pay for a plan, so we left it as it is. Your free plan is saved: cancel the paid one on the{" "}
+              <Link href="/subscription" className="font-semibold text-accent-ink underline">Subscription page</Link> and
+              the free one turns on by itself, within a day of the paid month ending.
             </p>
           )}
         </>

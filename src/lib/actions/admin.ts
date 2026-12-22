@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeError } from "@/lib/safe-error";
 import { logAuditEvent } from "@/lib/audit";
+import { stillBills } from "@/lib/plan-billing";
 
 /**
  * Check if current user is admin.
@@ -256,6 +257,20 @@ export async function adminSetTier(userId: string, tier: string) {
     return { error: safeError("admin.setTier.table", tableCheck, "Plans can't be read right now. Check the server log for the database error.") };
   }
 
+  // A plan the member pays for has to end in Stripe first, or they'd be
+  // charged for a plan NexGigs no longer shows.
+  const { data: current, error: currentError } = await supabase
+    .from("nexgigs_subscriptions")
+    .select("stripe_subscription_id, status")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (currentError) {
+    return { error: safeError("admin.setTier.current", currentError, "We couldn't check that member's plan. Please try again.") };
+  }
+  if (stillBills(current)) {
+    return { error: "This member pays for their plan through Stripe. Cancel it in Stripe first, then set a plan here." };
+  }
+
   // Deactivate any existing active subscription
   await supabase
     .from("nexgigs_subscriptions")
@@ -275,6 +290,9 @@ export async function adminSetTier(userId: string, tier: string) {
       tier,
       status: "active",
       stripe_subscription_id: `admin_granted_${Date.now()}`,
+      // Not a Founding free plan, so the daily founder job leaves it alone.
+      founder_perk: false,
+      price_monthly: 0,
       current_period_end: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
     }, { onConflict: "user_id" })
     .select()

@@ -3015,34 +3015,49 @@ export type Database = {
       }
       nexgigs_subscriptions: {
         Row: {
+          cancel_at_period_end: boolean
           created_at: string | null
           current_period_end: string | null
           founder_perk: boolean
+          grace_ends_at: string | null
           id: string
+          next_tier: string | null
+          plan_synced_at: string | null
           price_monthly: number | null
           status: string | null
+          stripe_status: string | null
           stripe_subscription_id: string | null
           tier: string
           user_id: string | null
         }
         Insert: {
+          cancel_at_period_end?: boolean
           created_at?: string | null
           current_period_end?: string | null
           founder_perk?: boolean
+          grace_ends_at?: string | null
           id?: string
+          next_tier?: string | null
+          plan_synced_at?: string | null
           price_monthly?: number | null
           status?: string | null
+          stripe_status?: string | null
           stripe_subscription_id?: string | null
           tier: string
           user_id?: string | null
         }
         Update: {
+          cancel_at_period_end?: boolean
           created_at?: string | null
           current_period_end?: string | null
           founder_perk?: boolean
+          grace_ends_at?: string | null
           id?: string
+          next_tier?: string | null
+          plan_synced_at?: string | null
           price_monthly?: number | null
           status?: string | null
+          stripe_status?: string | null
           stripe_subscription_id?: string | null
           tier?: string
           user_id?: string | null

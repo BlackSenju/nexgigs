@@ -50,6 +50,8 @@ test("payout setup makes a new account when the saved one is gone", () => {
 
 test("plan checkout starts a fresh customer when the saved one is gone", () => {
   const route = source("src/app/api/stripe/subscribe/route.ts");
-  assert.match(route, /if \(!\(await customerExists\(customerId\)\)\) customerId = null;/);
-  assert.ok(route.indexOf("customerExists(customerId)") < route.indexOf("if (!customerId) {"));
+  // planCustomer gives null for a customer that isn't on this Stripe account.
+  assert.match(source("src/lib/plan-store.ts"), /savedCustomerId && \(await customerExists\(savedCustomerId\)\) \? savedCustomerId : null/);
+  assert.ok(route.indexOf("await planCustomer(") > 0);
+  assert.ok(route.indexOf("await planCustomer(") < route.indexOf("if (!customerId) {"));
 });

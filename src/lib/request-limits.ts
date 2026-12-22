@@ -61,6 +61,8 @@ export const LIMITS = {
   checkoutPerIp: { max: 40, windowSeconds: 10 * 60 },
   /** Plan checkouts started by one account. */
   subscribePerUser: { max: 6, windowSeconds: 10 * 60 },
+  /** Billing pages opened, and plan checks with Stripe on the way back, by one account. */
+  billingPortalPerUser: { max: 20, windowSeconds: 10 * 60 },
   /** Payout onboarding links requested by one account. */
   connectPerUser: { max: 10, windowSeconds: 10 * 60 },
   /** Refunds and cancellations asked for by one seller. Each one moves money. */
