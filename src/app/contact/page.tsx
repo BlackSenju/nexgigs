@@ -87,7 +87,7 @@ export default function ContactPage() {
           </h3>
           <p className="mt-2 text-zinc-300">Milwaukee, Wisconsin</p>
           <p className="mt-1 text-xs text-zinc-500">
-            NexGigs is a hyperlocal platform serving the Milwaukee metro area. Expanding nationwide soon.
+            NexGigs is a hyperlocal platform serving the Milwaukee metro area.
           </p>
         </div>
 

@@ -1,6 +1,6 @@
 // No screen or legal text suggests NexGigs runs background checks, tracks
 // GPS or has a panic button: none of those are available to members yet
-// (Checkr shows "Coming Soon" in Settings). Owner: "Fix the Terms and
+// (Settings has no button for one). Owner: "Fix the Terms and
 // background check field too" (Dec 3), after the Safety Center fix.
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
@@ -14,7 +14,7 @@ test("the Terms say NexGigs doesn't run background checks yet", () => {
   assert.doesNotMatch(terms, /background-checked/i);
   assert.match(terms, /NexGigs does not currently run background checks on Giggers\./);
   assert.match(terms, /We strongly recommend hiring ID-verified Giggers for in-person services\./);
-  assert.match(terms, /Last updated: December 3, 2026/, "a changed Terms page gets a new date");
+  assert.match(terms, /Last updated: December 22, 2026/, "a changed Terms page gets a new date");
 });
 
 test("gig pages don't show a background check requirement nobody can meet", () => {

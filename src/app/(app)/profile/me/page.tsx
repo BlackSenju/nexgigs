@@ -274,7 +274,7 @@ export default function MyProfilePage() {
             <FounderBadge userId={userId} size="md" className="mt-2" />
             <DistanceBand miles={null} place={place} className="mt-2 text-sm" />
             <Link href="/rewards" className="mt-1 block w-fit rounded text-xs text-fg-subtle underline-offset-2 hover:text-foreground hover:underline">
-              {xp ? <>Level {Number(xp.current_level ?? 1)}{levelTitle && <> &middot; {levelTitle}</>}</> : "Rewards"}
+              {xp ? <>Level {Number(xp.current_level ?? 1)}{levelTitle && <> &middot; {levelTitle}</>}</> : "XP and levels"}
             </Link>
           </div>
         </div>

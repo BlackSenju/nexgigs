@@ -270,8 +270,9 @@ test("no plan sells a gigger commission, since giggers pay none", () => {
     assert.ok(!tier.features.some((feature) => /commission|keep 99/i.test(feature)), `${key} advertises no commission`);
   }
   const page = readFileSync(resolve(__dirname, "..", "src/app/(app)/subscription/page.tsx"), "utf8");
-  assert.doesNotMatch(page, /% commission/);
-  assert.match(page, /Keep 100% of what you earn on gigs/);
+  const plans = readFileSync(resolve(__dirname, "..", "src/lib/plan-features.ts"), "utf8");
+  for (const text of [page, plans]) assert.doesNotMatch(text, /% commission/);
+  assert.match(plans, /Keep 100% of what you earn on gigs/);
   const terms = readFileSync(resolve(__dirname, "..", "src/app/(app)/terms/page.tsx"), "utf8");
   assert.match(terms, /Giggers pay no commission and keep 100% of the agreed gig price\./);
   assert.doesNotMatch(terms, /5% free, 3% pro, 1% elite/);
@@ -288,11 +289,12 @@ test("hirer fee copy says 10% with a $3 minimum, and plan savings are against 10
   const terms = read("src/app/(app)/terms/page.tsx");
   assert.match(terms, /10% without a business plan, 7% on Business Starter, 5% on Business Growth and 3% on Enterprise, with a \$3 minimum per hire\./);
   assert.doesNotMatch(terms, /7% free/);
-  for (const path of ["src/app/(app)/subscription/page.tsx", "src/app/(app)/business/page.tsx"]) {
-    const page = read(path);
-    assert.match(page, /7% service fee[^"]*\(save 30%\)/, path);
-    assert.match(page, /5% service fee \(save 50%\)/, path);
-    assert.match(page, /3% service fee \(save 70%\)/, path);
-    assert.doesNotMatch(page, /save 29%|save 57%/, path);
+  // Both plan pages show this shared list (tests/honest-promises.test.cjs).
+  const plans = read("src/lib/plan-features.ts");
+  assert.match(plans, /7% service fee[^"]*\(save 30%\)/);
+  assert.match(plans, /5% service fee \(save 50%\)/);
+  assert.match(plans, /3% service fee \(save 70%\)/);
+  for (const path of ["src/lib/plan-features.ts", "src/app/(app)/subscription/page.tsx", "src/app/(app)/business/page.tsx"]) {
+    assert.doesNotMatch(read(path), /save 29%|save 57%/, path);
   }
 });
