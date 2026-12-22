@@ -75,6 +75,8 @@ export const LIMITS = {
   blockPerUser: { max: 30, windowSeconds: 10 * 60 },
   /** Reviews written or changed by one account. */
   reviewPerUser: { max: 20, windowSeconds: 10 * 60 },
+  /** Testimonials written or changed by one account. Each one emails NexGigs. */
+  testimonialPerUser: { max: 5, windowSeconds: 60 * 60 },
   /** Instant-match lookups by one account. Each one compares member locations. */
   instantMatchPerUser: { max: 12, windowSeconds: 10 * 60 },
   /** Closing or reopening a shop, and asking to delete or keep an account. Each one can email the member. */

@@ -5,6 +5,7 @@ import { HomeSearch } from "@/components/home/home-search";
 import { GigCard } from "@/components/jobs/gig-card";
 import { InstallAndBeta } from "@/components/landing/install-and-beta";
 import { ListingCard, ListingGrid } from "@/components/shop/listing-card";
+import { TestimonialSection } from "@/components/testimonials/testimonial-section";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
@@ -153,6 +154,10 @@ export default async function HomePage() {
           <NewGigs city={place} />
         </Suspense>
       </section>
+
+      <Suspense fallback={null}>
+        <TestimonialSection id="home-testimonials" className="pb-14" />
+      </Suspense>
 
       {!signedIn && (
         <>

@@ -53,6 +53,8 @@ type AuditAction =
   | "account.deletion_cancelled"
   | "account.erased"
   | "founder.plan_chosen"
+  | "testimonial.submitted"
+  | "testimonial.removed"
   | "admin.action";
 
 export async function logAuditEvent(

@@ -3099,6 +3099,60 @@ export type Database = {
         }
         Relationships: []
       }
+      nexgigs_testimonials: {
+        Row: {
+          member_id: string
+          quote: string
+          rating: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          role: string
+          show_photo: boolean
+          status: string
+          submitted_at: string
+          version: number
+        }
+        Insert: {
+          member_id: string
+          quote: string
+          rating: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role: string
+          show_photo?: boolean
+          status?: string
+          submitted_at?: string
+          version?: number
+        }
+        Update: {
+          member_id?: string
+          quote?: string
+          rating?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role?: string
+          show_photo?: boolean
+          status?: string
+          submitted_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexgigs_testimonials_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "nexgigs_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nexgigs_testimonials_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "nexgigs_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexgigs_talent_pool: {
         Row: {
           business_user_id: string
@@ -3614,6 +3668,26 @@ export type Database = {
           p_refund_id: string | null
           p_stripe_refund_id: string | null
         }
+        Returns: Json
+      }
+      nexgigs_my_testimonial: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      nexgigs_testimonial_remove: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      nexgigs_testimonial_submit: {
+        Args: { p_quote: string; p_rating: number; p_role: string; p_show_photo: boolean }
+        Returns: Json
+      }
+      nexgigs_testimonials_admin: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      nexgigs_testimonials_public: {
+        Args: { p_limit?: number }
         Returns: Json
       }
       nexgigs_shop_order_review_submit: {

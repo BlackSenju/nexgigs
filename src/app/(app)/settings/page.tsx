@@ -18,6 +18,7 @@ import {
   Shield, Plus, Loader2, X, ChevronRight,
   CheckCircle, CreditCard, DollarSign, Award, LogOut,
   User, Globe, Bell, Lock, Sparkles, HelpCircle, Compass, Building2, Ban, Trash2, Palette,
+  MessageSquareQuote,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -344,6 +345,9 @@ export default function SettingsPage() {
           </Link>
           <Link href="/safety" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Bell className="w-4 h-4" /> Safety & Notifications</span><ChevronRight className="w-4 h-4" />
+          </Link>
+          <Link href="/settings/testimonial" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
+            <span className="flex items-center gap-2"><MessageSquareQuote className="w-4 h-4" /> Your testimonial</span><ChevronRight className="w-4 h-4" />
           </Link>
           <Link href="/settings/blocked" className="flex items-center justify-between py-2.5 text-sm text-zinc-400 hover:text-foreground transition-colors">
             <span className="flex items-center gap-2"><Ban className="w-4 h-4" /> Blocked members</span><ChevronRight className="w-4 h-4" />

@@ -1,5 +1,4 @@
-"use client";
-
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   Building2,
@@ -14,6 +13,7 @@ import {
   BarChart3,
   ArrowRight,
 } from "lucide-react";
+import { TestimonialSection } from "@/components/testimonials/testimonial-section";
 import { Button } from "@/components/ui/button";
 import { BackButton } from "@/components/ui/back-button";
 import { BUSINESS_PLANS } from "@/lib/plan-features";
@@ -203,6 +203,10 @@ export default function BusinessPage() {
           ))}
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <TestimonialSection id="business-testimonials" className="mb-8" />
+      </Suspense>
 
       {/* Bottom CTA */}
       <div className="p-6 rounded-xl border border-brand-orange/30 bg-brand-orange/5 text-center">

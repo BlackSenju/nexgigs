@@ -42,6 +42,7 @@ type NotificationEvent =
   | "dispute_opened"
   | "storefront_published"
   | "feature_request"
+  | "testimonial"
   | "security_alert";
 
 function getEmbedForEvent(
@@ -217,6 +218,19 @@ function getEmbedForEvent(
         timestamp,
       };
 
+    case "testimonial":
+      return {
+        title: "New testimonial to approve",
+        description: "Read it in admin, under Testimonials. It isn't public until you approve it.",
+        color: COLORS.orange,
+        fields: [
+          { name: "Stars", value: String(data.stars ?? "—"), inline: true },
+          { name: "Role", value: String(data.role ?? "—"), inline: true },
+        ],
+        footer: { text: "NexGigs Testimonials" },
+        timestamp,
+      };
+
     default:
       return {
         title: String(event),
@@ -250,6 +264,7 @@ const EVENT_CHANNEL_MAP: Record<NotificationEvent, WebhookChannel> = {
   dispute_opened: "security",
   storefront_published: "signups",
   feature_request: "signups",
+  testimonial: "signups",
   security_alert: "security",
 };
 

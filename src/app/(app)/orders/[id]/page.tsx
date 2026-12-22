@@ -14,7 +14,8 @@ import { refundableCents, type RefundRow } from "@/lib/shop-refunds";
 import { StatusRefresh } from "./status-refresh";
 import { AddressBlock, type AddressLike } from "./address-block";
 import { SellerActions } from "./seller-actions";
-import { ReviewForm, Stars } from "./review-form";
+import { Stars } from "@/components/ui/stars";
+import { ReviewForm } from "./review-form";
 import { reviewWindowOpen } from "@/lib/shop-reviews";
 
 export const dynamic = "force-dynamic";
