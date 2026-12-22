@@ -55,7 +55,9 @@ function world({ plans, saved = null, now = NOW, syncedAt = new Date(0) }) {
       state.syncedAt = startedAt;
       return true;
     },
-    startGrace: async (_id, sub, endsAt) => {
+    startGrace: async (_id, sub, endsAt, startedAt) => {
+      state.beforeGrace?.();
+      if (state.syncedAt.getTime() !== startedAt.getTime()) return false;
       if (state.row.stripe_subscription_id !== sub || state.row.grace_ends_at) return false;
       state.row = { ...state.row, grace_ends_at: endsAt };
       return true;
@@ -169,6 +171,15 @@ test("a slow check can't undo a newer one: it saves nothing and tells nobody", a
   const staleEnd = world({ plans: [plan({ status: "canceled" })], saved: row(), syncedAt: newer });
   assert.equal((await staleEnd.sync()).change, null);
   assert.equal(staleEnd.state.row.status, "active");
+});
+
+test("someone who pays while a late payment is being noted gets no deadline and no warning", async () => {
+  const { state, sync } = world({ plans: [plan({ status: "past_due" })], saved: row() });
+  state.beforeGrace = () => { state.row = row(); state.syncedAt = new Date(NOW.getTime() + 500); };
+  await sync();
+  assert.equal(state.row.grace_ends_at, null);
+  assert.equal(state.told.length, 0);
+  assert.match(source("src/lib/plan-store.ts"), /\.is\("grace_ends_at", null\)[^;]*\.eq\("plan_synced_at", startedAt\.toISOString\(\)\)/);
 });
 
 // ── Switching: up now, down later ───────────────────────────────
@@ -467,6 +478,8 @@ test("the daily job needs its secret, checks each plan with Stripe, and one fail
     const result = await quietly(() => get("Bearer test-secret"));
     assert.deepEqual(synced, [["cus_sub_a", "u0"], ["cus_sub_b", "u2"]]);
     assert.deepEqual(result.body, { ok: false, checked: 4, paused: 2, failed: 1 });
+    assert.deepEqual(filters.filter(([name]) => name === "order").map(([, column]) => column), ["status", "plan_synced_at"],
+      "unpaid plans take turns when there are more than one run can check");
     assert.ok(filters.some(([name, value]) => name === "or" && /^grace_ends_at\.lte\."[^"]+",current_period_end\.lte\."[^"]+"$/.test(value)));
   } finally {
     if (before === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = before;

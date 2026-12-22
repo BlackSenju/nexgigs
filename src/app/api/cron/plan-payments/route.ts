@@ -45,8 +45,9 @@ export async function GET(request: NextRequest) {
     .like("stripe_subscription_id", "sub\\_%")
     .not("status", "in", `(${ENDED_PLAN_STATUSES.join(",")})`)
     .or(`grace_ends_at.lte."${now.toISOString()}",current_period_end.lte."${renewedBy}"`)
-    // Plans still switched on first: those are the ones to pause.
-    .order("status", { ascending: true }).order("grace_ends_at", { ascending: true })
+    // Plans still switched on first: those are the ones to pause. Then the ones
+    // checked longest ago, so a long list of unpaid plans takes turns.
+    .order("status", { ascending: true }).order("plan_synced_at", { ascending: true, nullsFirst: true })
     .limit(MAX_PLANS_PER_RUN);
   if (error) return apiError("server_error", safeError("cron.planPayments.list", error, "Couldn't list plans to check"));
 

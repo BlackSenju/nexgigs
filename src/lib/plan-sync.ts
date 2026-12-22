@@ -28,8 +28,8 @@ export interface PlanSyncDeps {
   readRow(userId: string): Promise<PlanRow | null>;
   /** False when a check that began later has already saved, so this one is out of date. */
   saveRow(userId: string, row: PlanWrite, startedAt: Date): Promise<boolean>;
-  /** Starts the days for a late payment. False when they had already started. */
-  startGrace(userId: string, subscriptionId: string, endsAt: string): Promise<boolean>;
+  /** Starts the days for a late payment. False when they had already started, or a newer check has saved since. */
+  startGrace(userId: string, subscriptionId: string, endsAt: string, startedAt: Date): Promise<boolean>;
   /** Marks a plan ended, only while the row is still about that subscription. False when out of date. */
   endRow(userId: string, subscriptionId: string, stripeStatus: string, startedAt: Date): Promise<boolean>;
   /** Tells the member. Must not throw. */
@@ -83,7 +83,7 @@ export async function syncPlan(deps: PlanSyncDeps, customerId: string, knownUser
 
   if (late && !running) {
     const until = graceEnd(now).toISOString();
-    if (await deps.startGrace(userId, plan.id, until)) {
+    if (await deps.startGrace(userId, plan.id, until, now)) {
       await deps.tell(userId, { kind: "late", tier: plan.tier, until });
     }
   }

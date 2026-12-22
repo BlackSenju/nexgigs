@@ -61,9 +61,11 @@ function syncDeps(admin: Admin): PlanSyncDeps {
       if (insert.error) throw insert.error;
       return (insert.data?.length ?? 0) > 0;
     },
-    async startGrace(userId, subscriptionId, endsAt) {
+    async startGrace(userId, subscriptionId, endsAt, startedAt) {
       const { data, error } = await admin.from("nexgigs_subscriptions").update({ grace_ends_at: endsAt })
         .eq("user_id", userId).eq("stripe_subscription_id", subscriptionId).is("grace_ends_at", null)
+        // Only on the row this check saved: the member may have paid since.
+        .eq("plan_synced_at", startedAt.toISOString())
         .select("user_id");
       if (error) throw error;
       return (data?.length ?? 0) > 0;
