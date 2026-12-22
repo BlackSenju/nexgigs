@@ -3683,7 +3683,7 @@ export type Database = {
         Returns: Json
       }
       nexgigs_testimonials_admin: {
-        Args: { p_limit?: number }
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       nexgigs_testimonials_public: {

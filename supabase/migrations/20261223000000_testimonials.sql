@@ -169,10 +169,11 @@ language sql stable security definer set search_path = '' as $$
   ) s;
 $$;
 
--- The admin tab's list, newest first. `hidden` says why an approved one
+-- The admin tab's list, newest first. All of them, so nothing on the site is
+-- ever out of an admin's reach. `hidden` says why an approved one
 -- isn't on the site: 'account' (suspended or leaving) or 'work' (what they
 -- finished was refunded or disputed).
-create or replace function public.nexgigs_testimonials_admin(p_limit integer default 500)
+create or replace function public.nexgigs_testimonials_admin()
 returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -187,8 +188,6 @@ language sql stable security definer set search_path = '' as $$
     select t.*, p.first_name, p.last_initial, case when t.show_photo then p.avatar_url end as photo
     from public.nexgigs_testimonials t
     join public.nexgigs_profiles p on p.id = t.member_id
-    order by t.submitted_at desc
-    limit least(greatest(coalesce(p_limit, 500), 0), 500)
   ) s;
 $$;
 
@@ -226,13 +225,13 @@ create trigger nexgigs_profiles_testimonial
 
 revoke execute on function public.nexgigs_testimonial_roles(uuid) from public, anon, authenticated;
 revoke execute on function public.nexgigs_testimonial_follow_profile() from public, anon, authenticated;
-revoke execute on function public.nexgigs_testimonials_admin(integer) from public, anon, authenticated;
+revoke execute on function public.nexgigs_testimonials_admin() from public, anon, authenticated;
 revoke execute on function public.nexgigs_my_testimonial() from public, anon;
 revoke execute on function public.nexgigs_testimonial_submit(integer, text, text, boolean) from public, anon;
 revoke execute on function public.nexgigs_testimonial_remove() from public, anon;
 revoke execute on function public.nexgigs_testimonials_public(integer) from public;
 grant execute on function public.nexgigs_testimonial_roles(uuid) to service_role;
-grant execute on function public.nexgigs_testimonials_admin(integer) to service_role;
+grant execute on function public.nexgigs_testimonials_admin() to service_role;
 grant execute on function public.nexgigs_my_testimonial() to authenticated, service_role;
 grant execute on function public.nexgigs_testimonial_submit(integer, text, text, boolean) to authenticated, service_role;
 grant execute on function public.nexgigs_testimonial_remove() to authenticated, service_role;
