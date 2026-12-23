@@ -204,3 +204,10 @@
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 }
+
+/* While something made to be printed is open (an invoice), print only that. */
+@media print {
+  body:has(> [data-print-root]) > :not([data-print-root]) {
+    display: none !important;
+  }
+}

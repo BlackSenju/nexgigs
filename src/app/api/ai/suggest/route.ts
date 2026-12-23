@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { buildProfile, improveJobDescription, professionalRewrite, suggestPricing, suggestReply } from "@/lib/ai";
 import { moderateContent } from "@/lib/moderation";
-import { checkAIUsage, recordAIUsage } from "@/lib/actions/ai-usage";
+import { claimAiUse, releaseAiUse, type AiUse } from "@/lib/ai-usage";
+import { aiLimitMessage, type AiFeature } from "@/lib/ai-limits";
 import { apiError } from "@/lib/api-response";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * POST /api/ai/suggest
@@ -20,33 +22,16 @@ export async function POST(request: NextRequest) {
   const body = await request.json();
   const { type, title, description, category, price, content } = body;
 
-  // Map request type to feature for usage tracking
-  const featureMap: Record<string, string> = {
+  // Which daily allowance each request uses. Pricing and replies have their
+  // own, so the plan has to include them.
+  const featureMap: Record<string, AiFeature> = {
     job_description: "tips",
     rewrite: "rewrite",
-    matching: "matching",
-    pricing: "tips",
-    reply: "tips",
+    pricing: "pricing",
+    reply: "reply",
     profile_builder: "tips",
   };
-  const feature = featureMap[type];
-
-  // Check AI usage limits (skip for moderation-only requests)
-  if (feature) {
-    const usage = await checkAIUsage(feature);
-    if (!usage.allowed) {
-      return NextResponse.json(
-        {
-          error: `You've reached your daily ${feature} limit. Upgrade your plan for more AI features.`,
-          upgrade: true,
-          remaining: 0,
-          limit: usage.limit,
-          tier: usage.tier,
-        },
-        { status: 429 }
-      );
-    }
-  }
+  const feature = Object.hasOwn(featureMap, type) ? featureMap[type] : undefined;
 
   try {
     // Content moderation first — block if prohibited
@@ -61,6 +46,18 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Then the plan and today's use, counted before the AI runs. A failed call
+    // gives it back. Requests that don't use the AI skip this.
+    const use = feature ? await claimAiUse(user.id, feature) : null;
+    if (feature && use && !use.allowed) {
+      return NextResponse.json(
+        { error: aiLimitMessage(feature, use.limit ?? 0), upgrade: true, remaining: 0, limit: use.limit, tier: use.tier },
+        { status: use.limit === 0 ? 403 : 429 }
+      );
+    }
+    const giveBack = (used: AiUse | null) => (used ? releaseAiUse(used) : undefined);
+    const usage = use && { remaining: use.remaining, limit: use.limit };
+
     if (type === "job_description") {
       try {
         const result = await improveJobDescription({
@@ -70,14 +67,14 @@ export async function POST(request: NextRequest) {
           price: price ? Number(price) : undefined,
         });
 
-        await recordAIUsage("tips");
-
         return NextResponse.json({
           suggestions: result.suggestions?.length ? result.suggestions : ["Your listing looks good! Consider adding more details about timeline and requirements."],
           improvedDescription: result.improvedDescription,
+          usage,
           warnings: modResult.warnings,
         });
       } catch {
+        await giveBack(use);
         // AI unavailable — return rule-based suggestions instead
         const suggestions = [];
         if (!title || title.length < 15) suggestions.push("Make your title more descriptive — specific titles get 2x more applicants.");
@@ -97,43 +94,29 @@ export async function POST(request: NextRequest) {
           type: body.listingType === "shop" ? "shop" : "job",
           price: price ? Number(price) : undefined,
         });
-        await recordAIUsage("rewrite");
 
         return NextResponse.json({
           rewrittenTitle: result.rewrittenTitle,
           rewrittenDescription: result.rewrittenDescription,
+          usage,
           warnings: modResult.warnings,
         });
       } catch {
+        await giveBack(use);
         return apiError("server_error", "AI rewrite unavailable. Try again later.");
       }
     }
 
     if (type === "reply") {
-      // SECURITY: AI Conversation Assist is Elite-only
-      const { data: sub } = await supabase
-        .from("nexgigs_subscriptions")
-        .select("tier")
-        .eq("user_id", user.id)
-        .eq("status", "active")
-        .limit(1)
-        .single();
-      if (sub?.tier !== "elite") {
-        return NextResponse.json(
-          { error: "AI Conversation Assist requires Elite subscription", upgrade: true },
-          { status: 403 }
-        );
-      }
-
       try {
         const result = await suggestReply({
           conversationContext: body.conversationContext || "",
           userRole: body.userRole || "gigger",
           jobTitle: body.jobTitle,
         });
-        await recordAIUsage("tips");
         return NextResponse.json(result);
       } catch {
+        await giveBack(use);
         return NextResponse.json({
           suggestions: [
             "Thanks for reaching out! I'd be happy to discuss this further.",
@@ -155,9 +138,9 @@ export async function POST(request: NextRequest) {
           sessionFormat: body.sessionFormat,
           recurringInterval: body.recurringInterval,
         });
-        await recordAIUsage("tips");
         return NextResponse.json(result);
       } catch {
+        await giveBack(use);
         return apiError("server_error", "Pricing AI unavailable. Try again later.");
       }
     }
@@ -172,9 +155,9 @@ export async function POST(request: NextRequest) {
           isGigger: body.isGigger ?? true,
           isPoster: body.isPoster ?? false,
         });
-        await recordAIUsage("tips");
         return NextResponse.json(result);
       } catch {
+        await giveBack(use);
         return apiError("server_error", "Profile builder unavailable");
       }
     }
@@ -189,7 +172,7 @@ export async function POST(request: NextRequest) {
     }
 
     return apiError("invalid_request", "Invalid type");
-  } catch {
-    return apiError("server_error", "AI service unavailable");
+  } catch (error) {
+    return apiError("server_error", safeError("ai.suggest", error, "AI service unavailable"));
   }
 }

@@ -1,120 +1,71 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { Target, Flame, TrendingUp } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Flame, Target, TrendingUp } from "lucide-react";
+import { GoalForm } from "@/components/earnings/goal-form";
+import {
+  DEFAULT_GOALS, PERIODS, STREAK_DAYS, canSetGoals, earnedSince, periodStarts, streakDays,
+  type EarningsGoals, type Period,
+} from "@/lib/earnings-goals";
+import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
-const GOALS = {
-  daily: 50,
-  weekly: 300,
-  monthly: 1000,
-};
+interface Progress {
+  earned: Record<Period, number>;
+  goals: EarningsGoals;
+  streak: number;
+  canEdit: boolean;
+}
 
-type Period = "daily" | "weekly" | "monthly";
+async function loadProgress(): Promise<Progress | null> {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const now = new Date();
+  const starts = periodStarts(now);
+  // Far enough back for the month, a week that began last month, and the streak.
+  const since = new Date(now.getFullYear(), now.getMonth(), now.getDate() - Math.max(STREAK_DAYS, 31));
+  const [plan, saved, finished] = await Promise.all([
+    supabase.from("nexgigs_subscriptions").select("tier").eq("user_id", user.id).eq("status", "active").maybeSingle(),
+    supabase.from("nexgigs_earnings_goals").select("daily, weekly, monthly").eq("user_id", user.id).maybeSingle(),
+    supabase.from("nexgigs_hired_jobs").select("agreed_price, completed_at").eq("gigger_id", user.id)
+      .in("status", ["completed", "payment_released"]).gte("completed_at", since.toISOString()),
+  ]);
+  // A wrong total is worse than no card.
+  if (finished.error) throw finished.error;
+  if (saved.error) console.error("[earnings-goals]", saved.error.message);
+
+  const gigs = finished.data ?? [];
+  const canEdit = canSetGoals(plan.data?.tier);
+  return {
+    earned: {
+      daily: earnedSince(gigs, starts.daily),
+      weekly: earnedSince(gigs, starts.weekly),
+      monthly: earnedSince(gigs, starts.monthly),
+    },
+    // Saved goals are kept if the plan ends, and used again if it comes back.
+    goals: canEdit && saved.data ? saved.data : DEFAULT_GOALS,
+    streak: streakDays(gigs, now),
+    canEdit,
+  };
+}
 
 export function EarningsTracker() {
   const [period, setPeriod] = useState<Period>("daily");
-  const [earnings, setEarnings] = useState({ daily: 0, weekly: 0, monthly: 0 });
-  const [streak, setStreak] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [tier, setTier] = useState<string>("free");
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    async function load() {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Check subscription tier
-      const { data: sub } = await supabase
-        .from("nexgigs_subscriptions")
-        .select("tier")
-        .eq("user_id", user.id)
-        .eq("status", "active")
-        .limit(1)
-        .single();
-
-      const userTier = sub?.tier ?? "free";
-      setTier(userTier);
-
-      const now = new Date();
-      const todayStart = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate()
-      ).toISOString();
-      const weekStart = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() - now.getDay()
-      ).toISOString();
-      const monthStart = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        1
-      ).toISOString();
-
-      const { data: jobs } = await supabase
-        .from("nexgigs_hired_jobs")
-        .select("agreed_price, created_at")
-        .eq("gigger_id", user.id)
-        .in("status", ["completed", "payment_released"])
-        .gte("created_at", monthStart);
-
-      const daily = (jobs ?? [])
-        .filter((j) => (j.created_at ?? "") >= todayStart)
-        .reduce((s, j) => s + Number(j.agreed_price ?? 0), 0);
-      const weekly = (jobs ?? [])
-        .filter((j) => (j.created_at ?? "") >= weekStart)
-        .reduce((s, j) => s + Number(j.agreed_price ?? 0), 0);
-      const monthly = (jobs ?? []).reduce(
-        (s, j) => s + Number(j.agreed_price ?? 0),
-        0
-      );
-
-      setEarnings({ daily, weekly, monthly });
-
-      // Calculate streak (days in a row with earnings)
-      const { data: allJobs } = await supabase
-        .from("nexgigs_hired_jobs")
-        .select("created_at")
-        .eq("gigger_id", user.id)
-        .in("status", ["completed", "payment_released"])
-        .order("created_at", { ascending: false })
-        .limit(30);
-
-      let streakCount = 0;
-      const today = new Date();
-      for (let i = 0; i < 30; i++) {
-        const checkDate = new Date(today);
-        checkDate.setDate(today.getDate() - i);
-        const dateStr = checkDate.toISOString().split("T")[0];
-        const hasEarning = (allJobs ?? []).some((j) =>
-          (j.created_at ?? "").startsWith(dateStr)
-        );
-        if (hasEarning) {
-          streakCount++;
-        } else if (i > 0) {
-          break;
-        }
-      }
-      setStreak(streakCount);
-      setLoading(false);
-    }
-    load();
+    loadProgress().then(setProgress, (error) => console.error("[earnings-tracker]", error));
   }, []);
 
-  if (loading) return null;
+  if (!progress) return null;
 
-  const isFree = !["pro", "elite"].includes(tier);
-  const current = earnings[period];
-  const goal = GOALS[period];
-  const progress = Math.min(100, (current / goal) * 100);
-  const remaining = Math.max(0, goal - current);
+  const current = progress.earned[period];
+  const goal = progress.goals[period];
+  const percent = Math.min(100, (current / goal) * 100);
   const hitGoal = current >= goal;
 
   return (
@@ -122,18 +73,18 @@ export function EarningsTracker() {
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
           <Target className="w-4 h-4 text-accent-ink" />
-          Earnings Goal
+          Earnings goal
         </h3>
         <div className="flex gap-1">
-          {(["daily", "weekly", "monthly"] as Period[]).map((p) => (
+          {PERIODS.map((p) => (
             <button
               key={p}
+              type="button"
+              aria-pressed={period === p}
               onClick={() => setPeriod(p)}
               className={cn(
                 "px-2 py-0.5 rounded text-xs font-medium transition-colors",
-                period === p
-                  ? "bg-brand-orange text-accent-fg"
-                  : "text-zinc-500 hover:text-foreground"
+                period === p ? "bg-brand-orange text-accent-fg" : "text-zinc-500 hover:text-foreground",
               )}
             >
               {p.charAt(0).toUpperCase() + p.slice(1)}
@@ -142,7 +93,6 @@ export function EarningsTracker() {
         </div>
       </div>
 
-      {/* Progress bar */}
       <div className="mb-2">
         <div className="flex items-center justify-between text-xs mb-1">
           <span className="text-foreground font-bold">${current.toFixed(0)}</span>
@@ -150,49 +100,50 @@ export function EarningsTracker() {
         </div>
         <div className="h-2 rounded-full bg-zinc-800 overflow-hidden">
           <div
-            className={cn(
-              "h-full rounded-full transition-all",
-              hitGoal ? "bg-green-400" : "bg-brand-orange"
-            )}
-            style={{ width: `${progress}%` }}
+            className={cn("h-full rounded-full transition-all", hitGoal ? "bg-green-400" : "bg-brand-orange")}
+            style={{ width: `${percent}%` }}
           />
         </div>
       </div>
 
-      {/* Motivational message */}
       <div className="flex items-center gap-1.5">
         {hitGoal ? (
           <>
             <Flame className="w-3.5 h-3.5 text-green-400" />
-            <span className="text-xs text-green-400 font-medium">
-              Goal reached! Keep going!
-            </span>
+            <span className="text-xs text-green-400 font-medium">Goal reached! Keep going!</span>
           </>
         ) : (
           <>
             <TrendingUp className="w-3.5 h-3.5 text-accent-ink" />
             <span className="text-xs text-zinc-400">
-              ${remaining.toFixed(0)} to hit your {period} goal
+              ${Math.max(0, goal - current).toFixed(0)} to hit your {period} goal
             </span>
           </>
         )}
-        {streak > 1 && (
+        {progress.streak > 1 && (
           <span className="ml-auto text-xs text-orange-400 flex items-center gap-0.5">
-            <Flame className="w-3 h-3" /> {streak}-day streak
+            <Flame className="w-3 h-3" /> {progress.streak}-day streak
           </span>
         )}
       </div>
 
-      {/* Upgrade prompt for free users */}
-      {isFree && (
-        <Link href="/subscription">
-          <div className="mt-2 pt-2 border-t border-line text-center">
-            <span className="text-xs text-zinc-500 hover:text-accent-ink-hover transition-colors">
-              Upgrade to Pro to set custom goals &rarr;
-            </span>
-          </div>
-        </Link>
-      )}
+      <div className="mt-2 border-t border-line pt-2">
+        {editing ? (
+          <GoalForm
+            goals={progress.goals}
+            onSaved={(goals) => { setProgress({ ...progress, goals }); setEditing(false); }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : progress.canEdit ? (
+          <button type="button" onClick={() => setEditing(true)} className="block w-full text-center text-xs font-medium text-accent-ink hover:underline">
+            Change your goals
+          </button>
+        ) : (
+          <Link href="/subscription" className="block text-center text-xs text-zinc-500 transition-colors hover:text-accent-ink-hover">
+            Set your own goals with Pro
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

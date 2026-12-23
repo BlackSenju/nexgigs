@@ -82,7 +82,7 @@ test("plans list what they include, and the rest is in one Not available yet lis
   const { GIGGER_PLANS, BUSINESS_PLANS, NOT_AVAILABLE_YET } = load("src/lib/plan-features.ts");
   const included = [...Object.values(GIGGER_PLANS), ...Object.values(BUSINESS_PLANS)].flat();
   const missing = [...NOT_AVAILABLE_YET.gigger, ...NOT_AVAILABLE_YET.business];
-  for (const feature of ["Open Today posts", "Slow-day boosts", "Free instant payouts", "High demand alerts", "Yearly tax summary", "Dedicated account manager", "Custom branding", "ATS integration"]) {
+  for (const feature of ["Open Today posts", "Slow-day boosts", "Free instant payouts", "Yearly tax summary", "Dedicated account manager", "Custom branding", "ATS integration"]) {
     assert.ok(missing.includes(feature), `${feature} is listed as not available`);
   }
   for (const feature of missing) {
@@ -112,7 +112,9 @@ test("testimonials only come from the approved list; team members and milestones
   assert.doesNotMatch(page, /several spots/i);
 });
 
-test("company setup says where the logo is added instead of showing a dead button", () => {
-  assert.match(source("src/app/(app)/business/setup/page.tsx"), /add your logo and banner in Settings/i);
+test("company setup really uploads the logo, and says where the banner is added", () => {
+  assert.match(source("src/app/(app)/business/setup/page.tsx"), /<LogoPicker url=\{logoUrl\}/);
+  assert.match(source("src/components/business/logo-picker.tsx"), /useProfileImage\("business_logo", onChange\)/);
+  assert.match(source("src/app/(app)/business/setup/page.tsx"), /add a banner in Settings/i);
   assert.match(source("src/app/(app)/settings/page.tsx"), /pictureKind="business_logo"/, "Settings really has the uploader");
 });

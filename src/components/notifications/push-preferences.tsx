@@ -101,6 +101,7 @@ export function PushPreferences() {
       </h2>
       <p className="mt-2 text-sm leading-6 text-zinc-400">
         Get an alert on this device when someone applies to your gig, you&apos;re hired, or support replies.
+        With Pro or Elite, also when gigs near you need people.
       </p>
       {(state === "on" || state === "off") && (
         <Button type="button" variant="outline" size="sm" className="mt-3" disabled={saving} onClick={update}>

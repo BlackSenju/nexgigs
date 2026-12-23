@@ -17,6 +17,7 @@ import { BackButton } from "@/components/ui/back-button";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { getAIJobMatches } from "@/lib/actions/job-matching";
+import { planHasAi } from "@/lib/ai-limits";
 
 interface JobMatch {
   id: string;
@@ -39,7 +40,7 @@ interface MatchReason {
 }
 
 export default function AIMatchesPage() {
-  const [isElite, setIsElite] = useState<boolean | null>(null);
+  const [included, setIncluded] = useState<boolean | null>(null);
   const [matches, setMatches] = useState<JobMatch[]>([]);
   const [reasons, setReasons] = useState<MatchReason[]>([]);
   const [skills, setSkills] = useState<string[]>([]);
@@ -54,7 +55,7 @@ export default function AIMatchesPage() {
     const supabase = createClient();
     supabase.auth.getUser().then(({ data }) => {
       if (!data.user) {
-        setIsElite(false);
+        setIncluded(false);
         setInitialLoad(false);
         return;
       }
@@ -67,7 +68,7 @@ export default function AIMatchesPage() {
         .limit(1)
         .single()
         .then(({ data: sub }) => {
-          setIsElite(sub?.tier === "elite");
+          setIncluded(planHasAi(sub?.tier, "matching"));
           setInitialLoad(false);
         });
     });
@@ -114,8 +115,8 @@ export default function AIMatchesPage() {
     );
   }
 
-  // Not elite - upgrade prompt
-  if (!isElite) {
+  // Not in their plan: upgrade prompt
+  if (!included) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-4">
         <BackButton fallbackHref="/jobs" />
@@ -128,7 +129,7 @@ export default function AIMatchesPage() {
           </h1>
           <p className="text-sm text-zinc-400 mb-6 max-w-sm mx-auto">
             Get personalized job recommendations based on your skills, location,
-            and history. Available exclusively for Elite subscribers.
+            and history. Included with Elite, Business Growth and Enterprise.
           </p>
           <Link href="/subscription">
             <Button variant="primary" className="px-6">

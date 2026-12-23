@@ -37,6 +37,7 @@ interface Notification {
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   application: Briefcase,
   job_match: Briefcase,
+  demand: Zap,
   hired: Briefcase,
   message: MessageSquare,
   review: Star,

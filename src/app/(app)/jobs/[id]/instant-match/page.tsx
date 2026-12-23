@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { BackButton } from "@/components/ui/back-button";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
@@ -67,16 +67,19 @@ export default function InstantMatchPage() {
   const [matches, setMatches] = useState<MatchResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [limitReached, setLimitReached] = useState(false);
 
   const loadMatches = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     setError(null);
+    setLimitReached(false);
 
     const result = await findInstantMatches(id as string);
 
     if (result.error) {
       setError(result.error);
+      setLimitReached(result.limitReached ?? false);
       setMatches([]);
     } else {
       setMatches(result.matches);
@@ -101,6 +104,23 @@ export default function InstantMatchPage() {
           Matching skills, location, ratings &amp; availability
         </p>
         <Loader2 className="w-5 h-5 animate-spin text-zinc-500 mx-auto mt-4" />
+      </div>
+    );
+  }
+
+  if (limitReached) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+        <BackButton fallbackHref={`/jobs/${id}`} label="Back to job" />
+        <h2 className="mt-6 text-lg font-bold text-foreground">{error}</h2>
+        <p className="mt-2 text-sm leading-6 text-fg-muted">
+          Your gig is still live, so people can apply. You can match another gig tomorrow, or get more
+          matches with a paid plan. Gigs you&apos;ve already matched today still open.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <ButtonLink href={`/gigs/applicants?jobId=${id}`} variant="outline">View applicants</ButtonLink>
+          <ButtonLink href="/subscription">See plans</ButtonLink>
+        </div>
       </div>
     );
   }

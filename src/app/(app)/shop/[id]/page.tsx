@@ -6,6 +6,7 @@ import { SafetyActions } from "@/components/safety/safety-actions";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Bookmark, MessageSquare, Settings2, Share2, ShoppingBag, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
+import { BusinessBadge } from "@/components/ui/business-badge";
 import { BackButton } from "@/components/ui/back-button";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -527,6 +528,7 @@ function ShopItemPageInner() {
                     <Link href={`/profile/${item.seller.id}`} className="rounded hover:underline">
                       {item.seller.first_name} {item.seller.last_initial}.
                     </Link>
+                    <BusinessBadge userId={item.seller.id} />
                     <Rating average={sellerRating?.average} count={sellerRating?.count} />
                   </p>
                   <p className="text-xs text-fg-muted">

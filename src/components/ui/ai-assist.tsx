@@ -14,6 +14,12 @@ interface AIAssistProps {
   className?: string;
 }
 
+/** What's left today, from the server. Null when the plan has no limit, so nothing is shown. */
+function usageOf(data: { usage?: { remaining: number | null; limit: number | null } | null }, feature: string) {
+  const { remaining, limit } = data.usage ?? {};
+  return typeof remaining === "number" && typeof limit === "number" ? { remaining, limit, feature } : null;
+}
+
 export function AIJobAssist({
   title,
   description,
@@ -85,12 +91,7 @@ export function AIJobAssist({
         setImprovedDesc(data.improvedDescription || null);
         setWarnings(data.warnings || []);
         setNeedsUpgrade(false);
-        // Update usage info: decrement remaining after successful call
-        setUsageInfo((prev) =>
-          prev && prev.feature === "tips"
-            ? { ...prev, remaining: Math.max(0, prev.remaining - 1) }
-            : { remaining: 0, limit: 0, feature: "tips" }
-        );
+        setUsageInfo(usageOf(data, "tips"));
       }
       setShow(true);
     } catch {
@@ -119,11 +120,7 @@ export function AIJobAssist({
         setRewrittenTitle(data.rewrittenTitle || null);
         setImprovedDesc(data.rewrittenDescription);
         setNeedsUpgrade(false);
-        setUsageInfo((prev) =>
-          prev && prev.feature === "rewrite"
-            ? { ...prev, remaining: Math.max(0, prev.remaining - 1) }
-            : { remaining: 0, limit: 0, feature: "rewrite" }
-        );
+        setUsageInfo(usageOf(data, "rewrite"));
         setShow(true);
       } else if (data.error) {
         setSuggestions([data.error]);
@@ -167,7 +164,7 @@ export function AIJobAssist({
             <><Sparkles className="w-3.5 h-3.5 mr-1" /> Make it Professional</>
           )}
         </Button>
-        {usageInfo && usageInfo.limit < 999 && (
+        {usageInfo && (
           <span className="flex items-center gap-1 text-xs text-fg-subtle ml-auto">
             <Zap className="w-3 h-3" />
             {usageInfo.remaining}/{usageInfo.limit} {usageInfo.feature} today

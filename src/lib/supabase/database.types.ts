@@ -585,6 +585,48 @@ export type Database = {
           },
         ]
       }
+      nexgigs_demand_alerts: {
+        Row: {
+          category: string
+          sent_at: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nexgigs_earnings_goals: {
+        Row: {
+          daily: number
+          monthly: number
+          updated_at: string
+          user_id: string
+          weekly: number
+        }
+        Insert: {
+          daily: number
+          monthly: number
+          updated_at?: string
+          user_id: string
+          weekly: number
+        }
+        Update: {
+          daily?: number
+          monthly?: number
+          updated_at?: string
+          user_id?: string
+          weekly?: number
+        }
+        Relationships: []
+      }
       nexgigs_founder_badges: {
         Row: {
           created_at: string
@@ -3927,6 +3969,26 @@ export type Database = {
       nexgigs_shop_release_stale_holds: {
         Args: { p_item_id: string }
         Returns: number
+      }
+      nexgigs_ai_claim: {
+        Args: { p_feature: string; p_limit: number; p_user_id: string }
+        Returns: {
+          claim_id: string | null
+          outcome: string
+          used: number
+        }[]
+      }
+      nexgigs_demand_claim: {
+        Args: { p_categories: string[]; p_user_id: string }
+        Returns: string[]
+      }
+      nexgigs_demand_due: {
+        Args: never
+        Returns: {
+          category: string
+          gigs: number
+          user_id: string
+        }[]
       }
       record_ai_usage: {
         Args: { p_feature: string; p_user_id: string }

@@ -1,7 +1,9 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { checkAIUsage, recordAIUsage } from "@/lib/actions/ai-usage";
+import { claimAiUse, releaseAiUse, type AiUse } from "@/lib/ai-usage";
+import { aiLimitMessage } from "@/lib/ai-limits";
+import { safeError } from "@/lib/safe-error";
 
 interface JobMatch {
   id: string;
@@ -30,6 +32,7 @@ interface JobMatchResult {
   skillsUsed?: string[];
   message?: string;
   error?: string;
+  /** Left out when the plan has no daily limit. */
   usage?: { remaining: number; limit: number };
 }
 
@@ -41,27 +44,16 @@ export async function getAIJobMatches(): Promise<JobMatchResult> {
 
   if (!user) return { error: "Not authenticated" };
 
-  // Check tier - only elite
-  const { data: sub } = await supabase
-    .from("nexgigs_subscriptions")
-    .select("tier")
-    .eq("user_id", user.id)
-    .eq("status", "active")
-    .limit(1)
-    .single();
-
-  if (sub?.tier !== "elite") {
-    return { error: "AI Job Matching requires Elite subscription" };
+  // The plan has to include it, and today's allowance can't be used up.
+  let use: AiUse;
+  try {
+    use = await claimAiUse(user.id, "matching");
+  } catch (error) {
+    return { error: safeError("jobMatching.claim", error, "We couldn't look for matches. Please try again.") };
   }
-
-  // Check AI usage
-  const usageCheck = await checkAIUsage("matching");
-  if (!usageCheck.allowed) {
-    return {
-      error: "Daily matching limit reached. Try again tomorrow.",
-      usage: { remaining: 0, limit: usageCheck.limit },
-    };
-  }
+  const { limit, remaining } = use;
+  const usage = limit === null || remaining === null ? undefined : { remaining, limit };
+  if (!use.allowed) return { error: aiLimitMessage("matching", limit ?? 0), usage };
 
   // Get user's skills and profile
   const [{ data: skills }, { data: profile }] = await Promise.all([
@@ -98,10 +90,12 @@ export async function getAIJobMatches(): Promise<JobMatchResult> {
     .limit(50);
 
   if (!jobs || jobs.length === 0) {
+    // Nothing to show for it, so it doesn't use up a match.
+    await releaseAiUse(use);
     return {
       matches: [],
       message: "No open jobs found right now. Check back later!",
-      usage: { remaining: usageCheck.remaining, limit: usageCheck.limit },
+      usage: usage && { ...usage, remaining: usage.remaining + 1 },
     };
   }
 
@@ -151,9 +145,6 @@ export async function getAIJobMatches(): Promise<JobMatchResult> {
     .sort((a, b) => b.matchScore - a.matchScore)
     .slice(0, 10);
 
-  // Record AI usage
-  await recordAIUsage("matching");
-
   // Generate match reasons for top 3
   const matchReasons: MatchReason[] = topMatches.slice(0, 3).map((job) => {
     const reasons: string[] = [];
@@ -182,9 +173,6 @@ export async function getAIJobMatches(): Promise<JobMatchResult> {
     reasons: matchReasons,
     skillsUsed: userSkills,
     message: `Found ${topMatches.length} jobs matching your skills`,
-    usage: {
-      remaining: Math.max(0, usageCheck.remaining - 1),
-      limit: usageCheck.limit,
-    },
+    usage,
   };
 }

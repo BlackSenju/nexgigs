@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackButton } from "@/components/ui/back-button";
+import { LogoPicker } from "@/components/business/logo-picker";
 import { cn } from "@/lib/utils";
 import { SERVICE_CATEGORIES } from "@/lib/constants";
 import { updateBusinessProfile, getBusinessProfile } from "@/lib/actions/business";
@@ -48,6 +49,7 @@ export default function BusinessSetupPage() {
   const [website, setWebsite] = useState("");
   const [teamSize, setTeamSize] = useState("");
   const [hiringCategories, setHiringCategories] = useState<string[]>([]);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     setLoading(true);
@@ -65,6 +67,7 @@ export default function BusinessSetupPage() {
           setWebsite(profile.business_website ?? "");
           setTeamSize(profile.team_size ?? "");
           setHiringCategories(profile.hiring_categories ?? []);
+          setLogoUrl(profile.business_logo_url ?? null);
         }
         setLoading(false);
       });
@@ -139,6 +142,8 @@ export default function BusinessSetupPage() {
       )}
 
       <div className="space-y-5">
+        <LogoPicker url={logoUrl} businessName={businessName} onChange={setLogoUrl} />
+
         {/* Business Name */}
         <div>
           <label className="block text-sm font-medium text-zinc-300 mb-1.5">
@@ -259,7 +264,7 @@ export default function BusinessSetupPage() {
         </div>
 
         <p className="text-xs text-fg-muted">
-          Once this is saved, you can add your logo and banner in Settings.
+          Once this is saved, you can add a banner in Settings.
         </p>
 
         {/* Save Button */}

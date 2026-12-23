@@ -12,7 +12,7 @@ import { ListedConfirmation } from "./listed-confirmation";
 import { PaymentsBanner, type StripeStatus } from "./payments-banner";
 import { PricingStep } from "./pricing-step";
 import {
-  INITIAL_FORM, LISTING_TYPES, MAX_PHOTO_BYTES, PRO_TIERS, isPricingSuggestion,
+  INITIAL_FORM, LISTING_TYPES, MAX_PHOTO_BYTES, PRO_TIERS, isPricingSuggestion, planRefusal,
   type PricingSuggestion, type SelectedImage, type SellForm,
 } from "./sell-config";
 import { TypeStep } from "./type-step";
@@ -143,12 +143,12 @@ export default function SellPage() {
           recurringInterval: form.recurringInterval,
         }),
       });
-      const data: unknown = res.ok ? await res.json() : null;
+      const data: unknown = await res.json().catch(() => null);
       // A refusal (limit reached, blocked wording) has no prices in it.
-      if (isPricingSuggestion(data)) {
+      if (res.ok && isPricingSuggestion(data)) {
         setPricingSuggestion(data);
       } else {
-        setPricingError(PRICING_FAILED);
+        setPricingError(planRefusal(data) ?? PRICING_FAILED);
       }
     } catch (err) {
       console.error("Pricing suggestion failed", err);
