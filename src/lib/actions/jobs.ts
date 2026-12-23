@@ -175,7 +175,7 @@ export async function createJob(input: {
         user: user.id,
       });
     }
-  }).catch(() => {});
+  }).catch((error) => { safeError("jobs.aiModeration", error); });
 
   // Geocode the location to get lat/lng
   const geoQuery = `${input.zipCode} ${input.city} ${input.state}`;

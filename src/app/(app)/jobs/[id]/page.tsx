@@ -9,6 +9,7 @@ import { gigPayLabel } from "@/components/jobs/gig-card";
 import { Avatar } from "@/components/ui/avatar";
 import { BackButton } from "@/components/ui/back-button";
 import { Badge } from "@/components/ui/badge";
+import { BusinessBadge } from "@/components/ui/business-badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DistanceBand } from "@/components/ui/distance-band";
@@ -457,6 +458,7 @@ export default function JobDetailPage() {
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground">
                     <span>{posterName}</span>
+                    <BusinessBadge userId={String(poster.id)} />
                     <Rating average={num(posterRating?.average_rating)} count={num(posterRating?.total_ratings)} />
                   </p>
                   {posterLine && <p className="text-xs text-fg-muted">{posterLine}</p>}

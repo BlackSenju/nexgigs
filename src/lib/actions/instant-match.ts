@@ -4,8 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { giggerPlanLabel, giggerPlanPoints } from "@/lib/applicant-order";
 import { distanceBand, distanceBandIndex } from "@/lib/distance-band";
 import { milesBetween } from "@/lib/gig-feed";
+import { claimAiUse, releaseAiUse, type AiUse } from "@/lib/ai-usage";
 import { gigAreas, memberAreas } from "@/lib/private-location";
 import { withinLimits } from "@/lib/request-limits";
+import { safeError } from "@/lib/safe-error";
 
 /**
  * Points for closeness, by distance band (nearest first), never by miles.
@@ -33,9 +35,11 @@ interface MatchResult {
   skills: string[];
 }
 
-export async function findInstantMatches(
-  jobId: string
-): Promise<{ matches: MatchResult[]; error?: string }> {
+type Supabase = ReturnType<typeof createClient>;
+type MatchSearch = { matches: MatchResult[]; error?: string; limitReached?: boolean };
+interface Gig { id: string; category: string; city: string; poster_id: string | null }
+
+export async function findInstantMatches(jobId: string): Promise<MatchSearch> {
   const supabase = createClient();
   const {
     data: { user },
@@ -63,6 +67,36 @@ export async function findInstantMatches(
   if (job.poster_id !== user.id)
     return { matches: [], error: "Not your job" };
 
+  const failed = "We couldn't look for matches. Please try again.";
+  // Free members get one gig matched a day, Pro five (owner, Dec 22).
+  // Looking at the same gig again that day is free.
+  let use: AiUse;
+  try {
+    use = await claimAiUse(user.id, "instant_match", job.id);
+  } catch (error) {
+    return { matches: [], error: safeError("instantMatch.claim", error, failed) };
+  }
+  if (!use.allowed) {
+    return {
+      matches: [],
+      limitReached: true,
+      error: use.limit === 1 ? "You've used today's free match" : `You've used today's ${use.limit} matches`,
+    };
+  }
+
+  // Only a search that finds someone uses up a match.
+  try {
+    const result = await searchGiggers(supabase, user.id, job);
+    if (result.matches.length === 0) await releaseAiUse(use);
+    return result;
+  } catch (error) {
+    await releaseAiUse(use);
+    return { matches: [], error: safeError("instantMatch.search", error, failed) };
+  }
+}
+
+/** Up to three giggers for this gig: the best fit, a rising star and someone new. */
+async function searchGiggers(supabase: Supabase, posterId: string, job: Gig): Promise<MatchSearch> {
   // Find giggers with matching skills
   const { data: matchingSkills } = await supabase
     .from("nexgigs_skills")
@@ -82,7 +116,7 @@ export async function findInstantMatches(
       .select("id")
       .eq("is_gigger", true)
       .eq("city", job.city)
-      .neq("id", user.id)
+      .neq("id", posterId)
       .limit(20);
     giggerIds.push(...(localGiggers ?? []).map((g) => g.id));
   }
@@ -94,7 +128,7 @@ export async function findInstantMatches(
     };
 
   // Remove the poster from matches
-  const filteredIds = giggerIds.filter((id) => id !== user.id);
+  const filteredIds = giggerIds.filter((id) => id !== posterId);
 
   if (filteredIds.length === 0)
     return {

@@ -9,6 +9,7 @@ import { ContentChecker } from "@/components/ui/ai-assist";
 import { Notice } from "@/components/ui/notice";
 import { FounderBadge } from "@/components/ui/founder-badge";
 import { Button } from "@/components/ui/button";
+import { planHasAi } from "@/lib/ai-limits";
 import { createClient } from "@/lib/supabase/client";
 import {
   findConversationWith,
@@ -75,7 +76,7 @@ export default function MessagesPage() {
   const [userId, setUserId] = useState("");
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [suggestingReply, setSuggestingReply] = useState(false);
-  const [isElite, setIsElite] = useState(false);
+  const [canSuggest, setCanSuggest] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [recipient, setRecipient] = useState<LinkTarget["recipient"] | null>(null);
   const [starting, setStarting] = useState(false);
@@ -113,7 +114,7 @@ export default function MessagesPage() {
       }
       setLoading(false);
 
-      // Check if user is Elite tier
+      // Reply suggestions come with some plans
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
@@ -124,9 +125,7 @@ export default function MessagesPage() {
           .eq("status", "active")
           .order("created_at", { ascending: false })
           .limit(1);
-        if (subs && subs.length > 0 && subs[0].tier === "elite") {
-          setIsElite(true);
-        }
+        setCanSuggest(planHasAi(subs?.[0]?.tier, "reply"));
       }
     }
     load();
@@ -501,7 +500,7 @@ export default function MessagesPage() {
         )}
 
         <div className="flex items-center gap-2">
-          {isElite && (
+          {canSuggest && (
             <button
               onClick={handleAiSuggest}
               disabled={suggestingReply || messages.length === 0}

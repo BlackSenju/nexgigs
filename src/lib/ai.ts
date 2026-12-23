@@ -11,21 +11,37 @@ function getClient(): Anthropic {
   return _client;
 }
 
+// When a model is retired every call to it fails, so check the date for this one:
+// https://platform.claude.com/docs/en/about-claude/model-deprecations
+const AI_MODEL = "claude-sonnet-5-6";
+// The model thinks before it answers and that counts toward this limit, so it
+// is well above the length of any answer. Only what is used is billed.
+const AI_MAX_TOKENS = 8000;
+
+/** The text inside a ``` code fence, which the model sometimes puts around JSON. */
+function withoutFence(text: string): string {
+  return text.trim().replace(/^```(?:json|html)?\n?/, "").replace(/\n?```$/, "");
+}
+
 /**
- * Run a quick AI task using Haiku (cheapest, fastest model).
- * Used for moderation, matching, suggestions — not deep reasoning.
+ * Run a quick AI task: moderation, matching, suggestions, not deep reasoning.
+ * Throws when there is no complete answer, so the caller can give the use back.
  */
-async function quickAI(systemPrompt: string, userPrompt: string, maxTokens = 1000): Promise<string> {
-  const client = getClient();
-  const response = await client.messages.create({
-    model: "claude-sonnet-4-20250514",
-    max_tokens: maxTokens,
+async function quickAI(systemPrompt: string, userPrompt: string): Promise<string> {
+  const response = await getClient().messages.create({
+    model: AI_MODEL,
+    max_tokens: AI_MAX_TOKENS,
+    output_config: { effort: "low" },
     system: systemPrompt,
     messages: [{ role: "user", content: userPrompt }],
   });
 
-  const block = response.content[0];
-  return block.type === "text" ? block.text : "";
+  if (response.stop_reason !== "end_turn") {
+    throw new Error(`AI stopped early: ${response.stop_reason}`);
+  }
+  const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+  if (!text.trim()) throw new Error("AI answered with no text");
+  return withoutFence(text);
 }
 
 /**
@@ -195,8 +211,7 @@ ORIGINAL TITLE: ${input.title}
 
 ORIGINAL DESCRIPTION: ${input.description}
 
-Now rewrite BOTH the title and description to be significantly better, more professional, and clearer. Return ONLY the JSON object.`,
-    1500
+Now rewrite BOTH the title and description to be significantly better, more professional, and clearer. Return ONLY the JSON object.`
   );
 
   try {
@@ -297,8 +312,7 @@ ${input.sessionDuration ? `Session duration: ${input.sessionDuration} minutes` :
 ${input.sessionFormat ? `Format: ${input.sessionFormat}` : ""}
 ${input.recurringInterval ? `Recurring: ${input.recurringInterval}` : ""}
 
-Suggest competitive pricing for this listing. Include package tiers if it's a service, experience, or subscription. If this service could benefit from being offered as a subscription, mention it.`,
-    1500
+Suggest competitive pricing for this listing. Include package tiers if it's a service, experience, or subscription. If this service could benefit from being offered as a subscription, mention it.`
   );
 
   try {
@@ -362,8 +376,7 @@ ${input.conversationContext}
 The user is the ${input.userRole}.
 ${input.jobTitle ? `This is about the job: "${input.jobTitle}"` : ""}
 
-Generate 3 professional reply suggestions.`,
-    800
+Generate 3 professional reply suggestions.`
   );
 
   try {
@@ -426,8 +439,7 @@ What they do: ${input.experience}
 City: ${input.city}
 Account type: ${input.isGigger ? "Gigger (earner)" : ""}${input.isPoster ? "Poster (hirer)" : ""}
 
-Generate a professional NexGigs profile for this person.`,
-    1200
+Generate a professional NexGigs profile for this person.`
   );
 
   try {

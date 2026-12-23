@@ -6,6 +6,7 @@ import { Rating } from "@/components/ui/rating";
 import { formatDollars } from "@/components/ui/price";
 import { tidyPlace } from "@/lib/shop-card";
 import { cn, timeAgo } from "@/lib/utils";
+import { BusinessBadge } from "@/components/ui/business-badge";
 import { FounderBadge } from "@/components/ui/founder-badge";
 
 /** What a gig card shows. Carries no coordinates and no exact distance, only a band. */
@@ -24,7 +25,7 @@ export interface GigCardData {
   isUrgent?: boolean | null;
   isRemote?: boolean | null;
   posterName?: string | null;
-  /** For the Founding member badge next to the name. */
+  /** For the Business and Founding member badges next to the name. */
   posterId?: string | null;
   /** From real reviews of the poster; omitted when there are none. */
   posterRating?: { average: number; count: number } | null;
@@ -94,8 +95,9 @@ export function GigCard({ gig, headingLevel: Heading = "h2", className }: GigCar
         </div>
         <div className="text-right text-xs text-fg-subtle">
           {gig.posterName && (
-            <p className="flex items-center justify-end gap-2">
+            <p className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
               <span>Posted by {gig.posterName}</span>
+              <BusinessBadge userId={gig.posterId} />
               <FounderBadge userId={gig.posterId} />
               <Rating average={gig.posterRating?.average} count={gig.posterRating?.count} />
             </p>

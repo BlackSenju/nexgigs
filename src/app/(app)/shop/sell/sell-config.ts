@@ -186,3 +186,9 @@ export const isSessionType = (listingType: string) =>
 
 /** "/monthly" after a price that repeats, otherwise nothing. */
 export const priceSuffix = (form: SellForm) => (form.recurringInterval ? `/${form.recurringInterval}` : "");
+
+/** The server's own words when the plan or today's limit is the reason; null for anything else. */
+export function planRefusal(data: unknown): string | null {
+  const { error, upgrade } = (data ?? {}) as { error?: unknown; upgrade?: unknown };
+  return upgrade === true && typeof error === "string" ? error : null;
+}

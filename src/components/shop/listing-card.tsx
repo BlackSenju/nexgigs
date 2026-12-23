@@ -4,6 +4,7 @@ import { DistanceBand } from "@/components/ui/distance-band";
 import { Price } from "@/components/ui/price";
 import { Rating } from "@/components/ui/rating";
 import { cn } from "@/lib/utils";
+import { BusinessBadge } from "@/components/ui/business-badge";
 import { FounderBadge } from "@/components/ui/founder-badge";
 
 /** Everything a listing card can show. Only `id`, `title` and `price` are required. */
@@ -114,6 +115,7 @@ export function ListingCard({ listing, target, headingLevel: Heading = "h2", cla
                   {sellerName}
                 </Link>
               ) : sellerName}
+              <BusinessBadge userId={sellerId} className="ml-1" />
               <FounderBadge userId={sellerId} className="ml-1" />
             </p>
           )}
