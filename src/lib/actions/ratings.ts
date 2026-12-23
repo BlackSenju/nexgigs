@@ -3,7 +3,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
-import { awardXP } from "@/lib/actions/xp";
 import { safeError } from "@/lib/safe-error";
 import { legacyGigStepClosed } from "@/lib/gig-payments";
 
@@ -68,17 +67,8 @@ export async function submitRating(input: {
   // Update aggregate ratings
   await updateUserRatings(input.rateeId);
 
-  // Award XP for leaving a detailed review
-  if (input.reviewText && input.reviewText.length > 20) {
-    await awardXP(user.id, "detailed_review_left");
-  }
-
-  // Check if rated 5 stars — award XP to ratee
   const avgScore =
     (input.qualityScore + input.punctualityScore + input.communicationScore) / 3;
-  if (avgScore >= 4.5) {
-    await awardXP(input.rateeId, "five_star_rating");
-  }
 
   Promise.all([
     notifyDiscord("rating_submitted", {

@@ -10,7 +10,6 @@ import {
 import { calculateFees } from "@/lib/constants";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
-import { awardXP, checkMilestones } from "@/lib/actions/xp";
 import { safeError } from "@/lib/safe-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SUSPENDED_MESSAGE } from "@/lib/safety";
@@ -245,24 +244,6 @@ export async function completeJob(hiredJobId: string) {
       .eq("id", jobId);
 
     const jobTitle = (hiredJob.job as Record<string, unknown>)?.title ?? "Unknown";
-
-    // Award XP to gigger for completing the gig
-    awardXP(giggerId, "gig_complete", jobId).catch(() => {});
-    checkMilestones(giggerId).catch(() => {});
-
-    // Update gigger earnings
-    const { data: currentXp } = await supabase
-      .from("nexgigs_user_xp")
-      .select("total_earned")
-      .eq("user_id", giggerId)
-      .single();
-
-    await supabase
-      .from("nexgigs_user_xp")
-      .update({
-        total_earned: (Number(currentXp?.total_earned) || 0) + Number(hiredJob.agreed_price),
-      })
-      .eq("user_id", giggerId);
 
     Promise.all([
       notifyDiscord("job_completed", {

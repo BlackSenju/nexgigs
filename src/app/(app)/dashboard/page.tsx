@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ensureProfileExists } from "@/lib/ensure-profile";
+import { fetchTotalEarned } from "@/lib/total-earned";
 import { sendPendingWelcome } from "@/lib/welcome-on-confirm";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -41,8 +42,9 @@ export default async function DashboardPage() {
   // An email sign-up's welcome email waits until they've confirmed.
   await sendPendingWelcome(user, profile?.first_name as string | undefined);
 
-  const [{ data: xp }, onboarding, unread] = await Promise.all([
-    supabase.from("nexgigs_user_xp").select("*").eq("user_id", user.id).maybeSingle(),
+  const [{ data: xp }, earned, onboarding, unread] = await Promise.all([
+    supabase.from("nexgigs_user_xp").select("gigs_completed, total_xp").eq("user_id", user.id).maybeSingle(),
+    fetchTotalEarned(supabase, user.id),
     getOnboardingStatus(),
     getUnreadCount(),
   ]);
@@ -50,7 +52,7 @@ export default async function DashboardPage() {
   const location = [profile?.city, profile?.state].filter(Boolean).join(", ");
   const stats = [
     { label: "Gigs completed", value: Number(xp?.gigs_completed ?? 0).toLocaleString("en-US") },
-    { label: "Total earned", value: new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(xp?.total_earned ?? 0)) },
+    { label: "Total earned", value: earned === null ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(earned) },
     { label: "XP", value: Number(xp?.total_xp ?? 0).toLocaleString("en-US"), href: "/rewards" },
   ];
 

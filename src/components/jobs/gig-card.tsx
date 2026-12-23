@@ -8,6 +8,7 @@ import { tidyPlace } from "@/lib/shop-card";
 import { cn, timeAgo } from "@/lib/utils";
 import { BusinessBadge } from "@/components/ui/business-badge";
 import { FounderBadge } from "@/components/ui/founder-badge";
+import { LevelBadge } from "@/components/ui/level-badge";
 
 /** What a gig card shows. Carries no coordinates and no exact distance, only a band. */
 export interface GigCardData {
@@ -93,12 +94,13 @@ export function GigCard({ gig, headingLevel: Heading = "h2", className }: GigCar
             )}
           </div>
         </div>
-        <div className="text-right text-xs text-fg-subtle">
+        <div className="ml-auto text-right text-xs text-fg-subtle">
           {gig.posterName && (
             <p className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
               <span>Posted by {gig.posterName}</span>
               <BusinessBadge userId={gig.posterId} />
               <FounderBadge userId={gig.posterId} />
+              <LevelBadge userId={gig.posterId} />
               <Rating average={gig.posterRating?.average} count={gig.posterRating?.count} />
             </p>
           )}

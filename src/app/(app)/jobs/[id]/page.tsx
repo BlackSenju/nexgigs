@@ -10,6 +10,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { BackButton } from "@/components/ui/back-button";
 import { Badge } from "@/components/ui/badge";
 import { BusinessBadge } from "@/components/ui/business-badge";
+import { LevelBadge } from "@/components/ui/level-badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DistanceBand } from "@/components/ui/distance-band";
@@ -209,12 +210,8 @@ export default function JobDetailPage() {
       const data = row as unknown as (Record<string, unknown> & { poster_id: string }) | null;
 
       if (data) {
-        // Get poster rating + xp
-        const [{ data: rating }, { data: xp }] = await Promise.all([
-          supabase.from("nexgigs_user_ratings").select("*").eq("user_id", data.poster_id).single(),
-          supabase.from("nexgigs_user_xp").select("*").eq("user_id", data.poster_id).single(),
-        ]);
-        setJob({ ...data, poster_rating: rating, poster_xp: xp });
+        const { data: rating } = await supabase.from("nexgigs_user_ratings").select("*").eq("user_id", data.poster_id).single();
+        setJob({ ...data, poster_rating: rating });
 
         // Check if current user already applied or is the poster
         const { data: { user } } = await supabase.auth.getUser();
@@ -295,7 +292,6 @@ export default function JobDetailPage() {
 
   const poster = job.poster as Row | null;
   const posterRating = job.poster_rating as Row | null;
-  const posterXp = job.poster_xp as Row | null;
   const milestones = (job.milestones as Row[] | null) ?? [];
 
   const pay = gigPayLabel({
@@ -315,12 +311,6 @@ export default function JobDetailPage() {
   const posterName = poster
     ? [text(poster.first_name), text(poster.last_initial) ? `${text(poster.last_initial)}.` : null].filter(Boolean).join(" ")
     : "";
-  const posterLevel = text(posterXp?.level_title);
-  const posterJobs = posterXp ? num(posterXp.jobs_posted) : null;
-  const posterLine = [
-    posterLevel,
-    posterJobs !== null ? plural(posterJobs, "gig posted", "gigs posted") : null,
-  ].filter(Boolean).join(" · ");
 
   const requirements: [string, string][] = [
     ["People needed", String(teamSize)],
@@ -459,9 +449,9 @@ export default function JobDetailPage() {
                   <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground">
                     <span>{posterName}</span>
                     <BusinessBadge userId={String(poster.id)} />
+                    <LevelBadge userId={String(poster.id)} />
                     <Rating average={num(posterRating?.average_rating)} count={num(posterRating?.total_ratings)} />
                   </p>
-                  {posterLine && <p className="text-xs text-fg-muted">{posterLine}</p>}
                 </div>
               </div>
               <ButtonLink href={`/profile/${poster.id}`} variant="outline" size="sm" className="mt-4 w-full">

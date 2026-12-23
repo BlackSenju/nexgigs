@@ -6,6 +6,7 @@ import { Rating } from "@/components/ui/rating";
 import { cn } from "@/lib/utils";
 import { BusinessBadge } from "@/components/ui/business-badge";
 import { FounderBadge } from "@/components/ui/founder-badge";
+import { LevelBadge } from "@/components/ui/level-badge";
 
 /** Everything a listing card can show. Only `id`, `title` and `price` are required. */
 export interface ListingCardData {
@@ -107,7 +108,7 @@ export function ListingCard({ listing, target, headingLevel: Heading = "h2", cla
           {fulfillment && <p className="truncate text-xs text-fg-muted">{fulfillment}</p>}
           <DistanceBand miles={distanceMiles} place={place} />
           {sellerName && (
-            <p className="truncate text-xs text-fg-subtle">
+            <p className="text-xs text-fg-subtle">
               by{" "}
               {sellerHref ? (
                 // Sits above the card's stretched link so it can be clicked on its own.
@@ -117,6 +118,7 @@ export function ListingCard({ listing, target, headingLevel: Heading = "h2", cla
               ) : sellerName}
               <BusinessBadge userId={sellerId} className="ml-1" />
               <FounderBadge userId={sellerId} className="ml-1" />
+              <LevelBadge userId={sellerId} className="ml-1" />
             </p>
           )}
         </div>

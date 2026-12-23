@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { DistanceBand } from "@/components/ui/distance-band";
 import { FounderBadge } from "@/components/ui/founder-badge";
+import { LevelBadge } from "@/components/ui/level-badge";
 import { Notice } from "@/components/ui/notice";
 import { PageContainer, PageHeader } from "@/components/ui/page-header";
 import { Rating } from "@/components/ui/rating";
@@ -226,7 +227,6 @@ export default function PublicProfilePage() {
     (profile.state as string | null)?.trim().toUpperCase(),
   ].filter(Boolean).join(", ");
   const planLabel = PLAN_LABELS[userTier];
-  const levelTitle = userXp?.level_title ? String(userXp.level_title) : null;
   const languages = (profile.languages as string[] | null) ?? [];
 
   // Only numbers that come from this member's own records; nothing is shown
@@ -257,14 +257,10 @@ export default function PublicProfilePage() {
             <h1 className="page-title">{firstName} {lastInitial}.</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
               <FounderBadge userId={id} size="md" />
+              <LevelBadge userId={id} size="md" />
               <DistanceBand miles={null} place={place} className="text-sm" />
               <Rating average={avgRating} count={totalRatings} className="text-sm" />
             </div>
-            {userXp && (
-              <p className="mt-1 text-xs text-fg-subtle">
-                Level {Number(userXp.current_level ?? 1)}{levelTitle && <> &middot; {levelTitle}</>}
-              </p>
-            )}
           </div>
         </div>
 
