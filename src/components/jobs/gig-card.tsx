@@ -94,7 +94,7 @@ export function GigCard({ gig, headingLevel: Heading = "h2", className }: GigCar
             )}
           </div>
         </div>
-        <div className="text-right text-xs text-fg-subtle">
+        <div className="ml-auto text-right text-xs text-fg-subtle">
           {gig.posterName && (
             <p className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
               <span>Posted by {gig.posterName}</span>

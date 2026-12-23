@@ -35,13 +35,13 @@ export function LevelBadge({ userId, size = "sm", className, label: known }: Lev
     <span
       title="Earned from finished gigs and reviews on NexGigs"
       className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-line-strong bg-surface-raised align-middle font-semibold text-fg-muted",
+        "inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-line-strong bg-surface-raised align-middle font-semibold text-fg-muted",
         size === "sm" ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-xs",
         className,
       )}
     >
-      <Zap aria-hidden="true" className={size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5"} />
-      {label}
+      <Zap aria-hidden="true" className={cn("shrink-0", size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5")} />
+      <span className="truncate">{label}</span>
     </span>
   );
 }
