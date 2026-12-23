@@ -258,6 +258,10 @@ test("members can read XP but never write it, or call what gives it", async () =
   await service(`insert into public.nexgigs_user_xp (user_id) values ($1) on conflict do nothing`, [HIRER2]);
 });
 
+test("no level sounds like a paid plan", () => {
+  for (const { title } of LEVELS) assert.doesNotMatch(title, /\b(pro|elite|premium|business|enterprise)\b/i, title);
+});
+
 test("the database and the site agree on every level and every amount", async () => {
   for (const [i, level] of LEVELS.entries()) {
     const next = LEVELS[i + 1];

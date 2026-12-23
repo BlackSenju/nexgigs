@@ -28,7 +28,7 @@ returns table (level integer, title text, xp_to_next integer)
 language sql immutable set search_path = '' as $$
   with steps (step, name, needs) as (values
     (1, 'Task Starter', 0), (2, 'Side Hustler', 500), (3, 'Community Helper', 1500), (4, 'Trusted Tasker', 3500),
-    (5, 'Pro Gigger', 7500), (6, 'Gig Master', 15000), (7, 'Community Pillar', 30000), (8, 'NexGigs Elite', 50000))
+    (5, 'Seasoned Gigger', 7500), (6, 'Gig Master', 15000), (7, 'Community Pillar', 30000), (8, 'NexGigs Legend', 50000))
   select s.step, s.name, coalesce((select min(n.needs) from steps n where n.needs > p_xp) - p_xp, 0)
   from steps s where s.needs <= greatest(p_xp, 0)
   order by s.needs desc limit 1

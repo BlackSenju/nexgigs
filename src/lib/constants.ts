@@ -45,10 +45,10 @@ export const LEVELS = [
   { level: 2, title: "Side Hustler", xp_required: 500 },
   { level: 3, title: "Community Helper", xp_required: 1500 },
   { level: 4, title: "Trusted Tasker", xp_required: 3500 },
-  { level: 5, title: "Pro Gigger", xp_required: 7500 },
+  { level: 5, title: "Seasoned Gigger", xp_required: 7500 },
   { level: 6, title: "Gig Master", xp_required: 15000 },
   { level: 7, title: "Community Pillar", xp_required: 30000 },
-  { level: 8, title: "NexGigs Elite", xp_required: 50000 },
+  { level: 8, title: "NexGigs Legend", xp_required: 50000 },
 ] as const;
 
 export const PRICING_TIERS = {
