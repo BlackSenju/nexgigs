@@ -73,7 +73,8 @@ export async function POST(request: NextRequest) {
           usage,
           warnings: modResult.warnings,
         });
-      } catch {
+      } catch (error) {
+        safeError("ai.job_description", error);
         await giveBack(use);
         // AI unavailable — return rule-based suggestions instead
         const suggestions = [];
@@ -101,7 +102,8 @@ export async function POST(request: NextRequest) {
           usage,
           warnings: modResult.warnings,
         });
-      } catch {
+      } catch (error) {
+        safeError("ai.rewrite", error);
         await giveBack(use);
         return apiError("server_error", "AI rewrite unavailable. Try again later.");
       }
@@ -115,7 +117,8 @@ export async function POST(request: NextRequest) {
           jobTitle: body.jobTitle,
         });
         return NextResponse.json(result);
-      } catch {
+      } catch (error) {
+        safeError("ai.reply", error);
         await giveBack(use);
         return NextResponse.json({
           suggestions: [
@@ -139,7 +142,8 @@ export async function POST(request: NextRequest) {
           recurringInterval: body.recurringInterval,
         });
         return NextResponse.json(result);
-      } catch {
+      } catch (error) {
+        safeError("ai.pricing", error);
         await giveBack(use);
         return apiError("server_error", "Pricing AI unavailable. Try again later.");
       }
@@ -156,7 +160,8 @@ export async function POST(request: NextRequest) {
           isPoster: body.isPoster ?? false,
         });
         return NextResponse.json(result);
-      } catch {
+      } catch (error) {
+        safeError("ai.profile_builder", error);
         await giveBack(use);
         return apiError("server_error", "Profile builder unavailable");
       }
