@@ -58,14 +58,21 @@ export function csvCell(value: string): string {
 }
 
 const dollars = (cents: number) => (cents / 100).toFixed(2);
-const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
+
+/** YYYY-MM-DD where the reader is, so the CSV and the invoice on screen give the same day. */
+export function csvDay(iso: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  const two = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
 
 export function invoicesCsv(invoices: readonly Invoice[]): string {
   const header = "Invoice #,Gig,Gigger,Gig price,Service fee,Total paid,Paid,Completed";
   const rows = invoices.map((invoice) => [
     invoice.number, csvCell(invoice.title), csvCell(invoice.gigger),
     dollars(invoice.priceCents), dollars(invoice.feeCents), dollars(invoice.totalCents),
-    day(invoice.paidAt), day(invoice.completedAt),
+    csvDay(invoice.paidAt), csvDay(invoice.completedAt),
   ].join(","));
   return [header, ...rows].join("\n");
 }

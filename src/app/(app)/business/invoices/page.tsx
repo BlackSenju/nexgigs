@@ -8,13 +8,13 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { getMyInvoices, type InvoicesResult } from "@/lib/actions/invoices";
 import { formatCents } from "@/lib/gig-payments";
-import { invoicesCsv, type Invoice } from "@/lib/invoices";
+import { csvDay, invoicesCsv, type Invoice } from "@/lib/invoices";
 
 function downloadCsv(invoices: readonly Invoice[]) {
   const url = URL.createObjectURL(new Blob([invoicesCsv(invoices)], { type: "text/csv;charset=utf-8;" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `nexgigs-invoices-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `nexgigs-invoices-${csvDay(new Date().toISOString())}.csv`;
   document.body.appendChild(link);
   link.click();
   link.remove();

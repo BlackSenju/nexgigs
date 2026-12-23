@@ -273,6 +273,22 @@ test("a gig title can't run as a formula in the CSV", () => {
   ]);
 });
 
+test("the CSV gives the same day as the invoice, not the UTC day", () => {
+  const timeZone = process.env.TZ;
+  process.env.TZ = "America/Chicago";
+  try {
+    // 8:15 in the evening on December 22 in Milwaukee is already the 23rd in UTC.
+    const evening = "2026-12-23T02:15:00Z";
+    const csv = invoices.invoicesCsv([{
+      number: "INV-1", title: "Paint", gigger: "Mia X.", ...invoices.invoiceAmounts(hire({})), paidAt: null, completedAt: evening,
+    }]);
+    assert.ok(csv.endsWith(",,2026-12-22"), csv);
+    assert.equal(invoices.csvDay(evening), "2026-12-22");
+  } finally {
+    if (timeZone === undefined) delete process.env.TZ; else process.env.TZ = timeZone;
+  }
+});
+
 test("the server decides who gets invoices, and bills the hirer", async () => {
   const run = (tables, user) => load("src/lib/actions/invoices.ts", server(fakeSupabase({ tables, user }))).getMyInvoices();
   const row = {
