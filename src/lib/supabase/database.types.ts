@@ -3913,6 +3913,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      nexgigs_xp_catch_up: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       nexgigs_gig_reveal_due_ratings: {
         Args: Record<PropertyKey, never>
         Returns: number

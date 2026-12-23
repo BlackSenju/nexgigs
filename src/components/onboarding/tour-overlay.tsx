@@ -56,7 +56,7 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
   {
     title: "XP & Levels ⚡",
     description:
-      "Earn XP when you write a review of more than 20 characters after a gig, and level up as you go.",
+      "Earn XP when a gig you worked or hired for is finished, and for reviews. From level 2, a badge with your level shows next to your name.",
     icon: "⚡",
     link: "/rewards",
   },

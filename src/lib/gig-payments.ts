@@ -129,6 +129,11 @@ export function giggerEarnings(hire: EarnedHire): { gross: number; fee: number; 
   return { gross: grossCents / 100, fee: (grossCents - netCents) / 100, net: netCents / 100 };
 }
 
+/** What a gigger was paid across these finished hires, in dollars. */
+export function totalEarned(hires: readonly EarnedHire[]): number {
+  return hires.reduce((cents, hire) => cents + Math.round(giggerEarnings(hire).net * 100), 0) / 100;
+}
+
 const STATUS_LABELS: Record<GigStatus, string> = {
   awaiting_payment: "Waiting for payment",
   active: "In progress",

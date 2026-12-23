@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
+import { LevelBadge } from "@/components/ui/level-badge";
 import { cn } from "@/lib/utils";
 import {
   Users,
@@ -405,6 +406,7 @@ function ApplicantManagementPageInner() {
                       {giggerPlanLabel(app.plan)}
                     </span>
                   )}
+                  <LevelBadge userId={app.gigger_id} />
                   <StatusBadge status={app.status} />
                 </div>
                 <div className="mt-1 flex items-center gap-1 text-xs text-zinc-400">

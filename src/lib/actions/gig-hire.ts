@@ -13,7 +13,6 @@ import { stripeReturnOrigin } from "@/lib/stripe-return-origin";
 import { sendNotification } from "@/lib/notifications";
 import { notifyDiscord } from "@/lib/discord";
 import { logAuditEvent } from "@/lib/audit";
-import { awardXP } from "@/lib/actions/xp";
 import { safeError } from "@/lib/safe-error";
 import { clientAddress, withinLimits } from "@/lib/request-limits";
 import { GIG_HIRE_TYPE, hiredGigLink } from "@/lib/gig-hire-events";
@@ -318,7 +317,6 @@ export async function submitGigRating(input: z.input<typeof ratingInput>): Promi
   if (error) return { ok: false, error: refusal("gigHire.rating", error) };
   const result = data as { visible: boolean; ratee_id: string };
 
-  if ((r.review ?? "").length > 20) void awardXP(user.id, "detailed_review_left").catch(() => undefined);
   await tell(result.ratee_id, "You got a review",
     result.visible ? "Both reviews for your gig are in and now show on your profiles."
       : "Leave yours too: both reviews show once you have, or in 14 days.",

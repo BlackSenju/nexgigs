@@ -28,6 +28,7 @@ export const SERVICE_CATEGORIES = [
   { name: "Outdoor & Sports", slug: "outdoor-sports", icon: "Mountain" },
 ] as const;
 
+/** What earns XP. The database gives it (20261226000000_xp_awards.sql); these are for showing it. */
 export const XP_ACTIONS = {
   first_gig_ever: 500,
   gig_complete: 100,
@@ -36,9 +37,6 @@ export const XP_ACTIONS = {
   ten_gigs_milestone: 500,
   twentyfive_gigs_milestone: 1500,
   fifty_gigs_milestone: 3000,
-  repeat_customer: 150,
-  zero_cancellations_month: 300,
-  first_job_posted: 100,
   detailed_review_left: 50,
 } as const;
 
