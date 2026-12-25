@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { PageContainer, PageHeader } from "@/components/ui/page-header";
 import { ListingGridSkeleton, Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
-import { LISTING_TYPE_LABELS, tidyPlace } from "@/lib/shop-card";
+import { LISTING_TYPE_LABELS, catalogPriceSuffix, tidyPlace } from "@/lib/shop-card";
 import { Check, MessageSquare, Share2, ShoppingBag } from "lucide-react";
 
 type SellerProfile = {
@@ -38,6 +38,7 @@ type ShopItem = {
   price: number;
   image_url: string | null;
   listing_type: string;
+  recurring_interval: string | null;
   category: string;
   total_sold: number;
   created_at: string;
@@ -48,6 +49,7 @@ function toSellerCard(item: ShopItem): ListingCardData {
     id: item.id,
     title: item.title,
     price: Number(item.price),
+    priceSuffix: catalogPriceSuffix(item.listing_type, item.recurring_interval),
     imageUrl: item.image_url,
     typeLabel: LISTING_TYPE_LABELS[item.listing_type] ?? null,
     soldCount: item.total_sold,
@@ -94,7 +96,7 @@ export default function SellerShopPage() {
             .single(),
           supabase
             .from("nexgigs_shop_items")
-            .select("id, title, price, image_url, listing_type, category, total_sold, created_at")
+            .select("id, title, price, image_url, listing_type, recurring_interval, category, total_sold, created_at")
             .eq("seller_id", sellerId)
             .eq("is_active", true)
             .order("created_at", { ascending: false }),

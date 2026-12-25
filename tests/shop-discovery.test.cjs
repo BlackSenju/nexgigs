@@ -106,6 +106,7 @@ function setup({
       const chain = {
         select(columns) { query.select = columns; return chain; },
         eq(name, value) { query.filters[name] = value; return chain; },
+        in(name, values) { query.filters[name] = values; return chain; },
         or(expr) { query.or = expr; return chain; },
         order() { return chain; },
         limit(n) { query.limit = n; return chain; },
@@ -194,6 +195,22 @@ test("ships results keep their price and never carry a distance", async () => {
   assert.equal(item.shippingPrice, 5);
   assert.equal(item.distanceMiles, null);
   assert.equal(item.price, 8);
+});
+
+test("nearby results say how often a listing bills, looked up only for listings that can repeat", async () => {
+  const item = (id, listing_type) => ({
+    id, title: id, price: 85, listing_type, seller: null, created_at: "2026-11-01", reach: "local", nearby: true, distance_miles: 2,
+  });
+  const nearby = { unplaced_local: 0, items: [item("yard", "subscription"), item("soap", "product")] };
+  const { searchShop, calls } = setup({ nearby, rows: [{ id: "yard", recurring_interval: "weekly" }] });
+  const { items } = await searchShop({ near: "53154" });
+  assert.deepEqual(items.map((i) => i.recurringInterval), ["weekly", null]);
+  assert.deepEqual(calls.queries.map((q) => q.filters.id), [["yard"]]);
+
+  const failed = setup({ nearby, errors: { select: { code: "57014" } } });
+  const result = await failed.searchShop({ near: "53154" });
+  assert.equal(result.error, undefined);
+  assert.equal(result.items[0].recurringInterval, undefined);
 });
 
 test("unplaced sellers produce a notice", async () => {

@@ -2,19 +2,25 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useState } from "react";
+import { rememberNextPath } from "@/lib/after-auth";
 import { buttonClasses } from "@/components/ui/button";
 
 export function GoogleButton({
   accountType,
+  next,
   label = "Continue with Google",
 }: {
   accountType?: "gigger" | "poster";
+  /** The page to come back to; home when there is none. */
+  next?: string | null;
   label?: string;
 }) {
   const [loading, setLoading] = useState(false);
 
   async function handleGoogleAuth() {
     setLoading(true);
+    // Also clears a page left over from an earlier, unfinished sign-in.
+    rememberNextPath(next);
 
     // Store account type for the callback to pick up
     if (accountType) {

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signupSchema, type SignupInput } from "@/lib/validations/auth";
 import { signup } from "@/lib/actions/auth";
+import { rememberNextPath } from "@/lib/after-auth";
+import { signInPath } from "@/lib/route-access";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StateSelect } from "@/components/ui/state-select";
@@ -22,6 +24,12 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   // Set when the account exists but the email still needs confirming.
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // The page they were on (`/signup?redirect=/jobs/…`). Read after mount so
+  // the server and browser render the same first page.
+  const [next, setNext] = useState<string | null>(null);
+  useEffect(() => {
+    setNext(new URLSearchParams(window.location.search).get("redirect"));
+  }, []);
 
   const {
     register,
@@ -39,8 +47,10 @@ export default function SignupPage() {
     setLoading(true);
     setError(null);
     // All new members get both gigger + poster access
-    const result = await signup({ ...data, accountType: "gigger" });
+    const result = await signup({ ...data, accountType: "gigger" }, next);
     if (result && "checkEmail" in result) {
+      // The confirmation link opens the auth return page, which picks this up.
+      rememberNextPath(next);
       setSentTo(data.email);
       setLoading(false);
       return;
@@ -60,7 +70,7 @@ export default function SignupPage() {
         </Notice>
         <p className="text-sm leading-6 text-fg-muted">
           Nothing there? Check your spam folder. Already confirmed?{" "}
-          <Link href="/login" className={TEXT_LINK}>Sign in</Link>
+          <Link href={signInPath(next)} className={TEXT_LINK}>Sign in</Link>
         </p>
       </div>
     );
@@ -72,7 +82,7 @@ export default function SignupPage() {
         <h1 className="auth-title">Create an account</h1>
         <p className="mt-2 text-sm leading-6 text-fg-muted">
           Already have an account?{" "}
-          <Link href="/login" className={TEXT_LINK}>Sign in</Link>
+          <Link href={signInPath(next)} className={TEXT_LINK}>Sign in</Link>
         </p>
       </div>
 
@@ -154,7 +164,7 @@ export default function SignupPage() {
       </form>
 
       <div className="auth-divider">or</div>
-      <GoogleButton accountType="gigger" />
+      <GoogleButton accountType="gigger" next={next} />
 
       <p className="text-xs leading-5 text-fg-muted">
         By creating an account, you agree to the{" "}

@@ -96,7 +96,7 @@ export async function getFavoriteItems() {
 
   const { data, error } = await supabase
     .from("nexgigs_favorites")
-    .select("item:nexgigs_shop_items!inner(id, title, price, image_url)")
+    .select("item:nexgigs_shop_items!inner(id, title, price, image_url, listing_type, recurring_interval)")
     .eq("user_id", user.id)
     .eq("item.is_active", true)
     .order("created_at", { ascending: false });
