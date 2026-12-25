@@ -20,7 +20,7 @@ import { logAuditEvent } from "@/lib/audit";
 import { LOGIN_FAILURE_MESSAGES, loginFailureReason, signupFailureMessage } from "@/lib/login-errors";
 import { AFTER_SIGN_IN, authCallbackUrl, passwordResetUrl, safeNextPath } from "@/lib/route-access";
 import { headers } from "next/headers";
-import { clientAddress, withinLimits } from "@/lib/request-limits";
+import { clientAddress, limitKey, withinLimits } from "@/lib/request-limits";
 import { describeError, safeError } from "@/lib/safe-error";
 
 export async function signup(input: SignupInput) {
@@ -297,7 +297,7 @@ export async function login(input: LoginInput, next?: string | null) {
   ]);
   if (!loginAllowed) {
     await logAuditEvent(null, "auth.failed_login", "user", undefined, {
-      email: parsed.data.email,
+      emailHash: limitKey("audit", parsed.data.email),
       reason: "rate_limited",
     });
     await notifyDiscord("security_alert", {
@@ -318,7 +318,7 @@ export async function login(input: LoginInput, next?: string | null) {
   if (error) {
     const reason = loginFailureReason(error);
     await logAuditEvent(null, "auth.failed_login", "user", undefined, {
-      email: parsed.data.email,
+      emailHash: limitKey("audit", parsed.data.email),
       reason,
     });
     return { error: LOGIN_FAILURE_MESSAGES[reason] };

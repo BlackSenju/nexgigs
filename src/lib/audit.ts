@@ -1,6 +1,6 @@
-"use server";
+import "server-only";
 
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { asJson } from "@/lib/supabase/types";
 
 type AuditAction =
@@ -57,6 +57,14 @@ type AuditAction =
   | "testimonial.removed"
   | "admin.action";
 
+/**
+ * Records one event. Written with the service role, so events with nobody
+ * signed in (failed sign-ins, provider webhooks) are kept too. This is a plain
+ * server module, not a "use server" file: callers pass a user id they have
+ * already checked, so a browser must never be able to call it.
+ *
+ * Never throws; a miss is logged on the server.
+ */
 export async function logAuditEvent(
   userId: string | null,
   action: AuditAction,
@@ -65,14 +73,14 @@ export async function logAuditEvent(
   metadata?: Record<string, unknown>
 ): Promise<void> {
   try {
-    const supabase = createClient();
-    await supabase.from("nexgigs_audit_log").insert({
+    const { error } = await createAdminClient().from("nexgigs_audit_log").insert({
       user_id: userId,
       action,
       resource_type: resourceType,
       resource_id: resourceId,
       metadata: asJson(metadata ?? {}),
     });
+    if (error) console.error("[Audit] Failed to log event:", action, error.code);
   } catch (error) {
     console.error("[Audit] Failed to log event:", error);
   }
