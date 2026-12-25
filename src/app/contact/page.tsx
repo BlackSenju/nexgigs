@@ -1,5 +1,12 @@
 import Link from "next/link";
 import { Phone, Mail, MapPin, MessageSquare, Clock, Shield } from "lucide-react";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Contact NexGigs | Milwaukee",
+  description: "Call, email or message the NexGigs team in Milwaukee with questions, support requests or partnership ideas.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

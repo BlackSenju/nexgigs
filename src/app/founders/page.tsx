@@ -1,22 +1,19 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { BadgeCheck, CalendarDays, Smartphone, Users } from "lucide-react";
 import { getFounderSpotsLeft } from "@/lib/actions/founders";
 import { FOUNDER_LIMIT, FOUNDER_PERKS, LAUNCH_AREA_NAME, isReferralCode, normalizeSignupSource } from "@/lib/founders";
+import { pageMetadata } from "@/lib/seo";
 import { FoundersForm } from "./founders-form";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: `Founding ${FOUNDER_LIMIT} | NexGigs`,
   description: `Be one of the first ${FOUNDER_LIMIT} ${LAUNCH_AREA_NAME} sellers and gig workers on NexGigs. Free shop, founding badge, and 6 months of a paid plan free.`,
-  openGraph: {
-    title: `Join the NexGigs Founding ${FOUNDER_LIMIT}`,
-    description: `${LAUNCH_AREA_NAME} sellers and gig workers: claim a founding spot before we launch.`,
-    url: "https://nexgigs.com/founders",
-  },
-};
+  path: "/founders",
+  shareTitle: `Join the NexGigs Founding ${FOUNDER_LIMIT}`,
+});
 
 const PERK_ICONS = [BadgeCheck, CalendarDays, Users, Smartphone];
 

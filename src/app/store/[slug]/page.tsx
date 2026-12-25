@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getStorefrontPublicView } from "@/lib/actions/storefronts";
 import { StorefrontView } from "@/components/storefront/StorefrontView";
 import { SafetyActions } from "@/components/safety/safety-actions";
+import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -27,16 +28,12 @@ export async function generateMetadata(
   const title = `${businessName} · NexGigs`;
   const description =
     storefront.tagline ?? `${businessName} — local on NexGigs.`;
-  const ogImages = storefront.hero_image_url
-    ? [{ url: storefront.hero_image_url, alt: businessName }]
-    : undefined;
-  return {
+  return pageMetadata({
     title,
     description,
-    openGraph: { title, description, images: ogImages, type: "website" },
-    twitter: { card: "summary_large_image", title, description, images: ogImages?.map((i) => i.url) },
-    alternates: { canonical: `/store/${storefront.slug}` },
-  };
+    path: `/store/${storefront.slug}`,
+    image: storefront.hero_image_url ? { url: storefront.hero_image_url, alt: businessName } : undefined,
+  });
 }
 
 export default async function StorefrontPage({ params }: PageProps) {

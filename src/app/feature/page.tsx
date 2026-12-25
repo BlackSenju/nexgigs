@@ -1,17 +1,14 @@
-import type { Metadata } from "next";
 import { BrandLink } from "@/components/layout/brand-link";
 import { normalizeSignupSource } from "@/lib/founders";
+import { pageMetadata } from "@/lib/seo";
 import { FeatureForm } from "./feature-form";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Get featured | NexGigs",
   description: "Behind the Business: a short video about you and your business, on the NexGigs YouTube channel. Free.",
-  openGraph: {
-    title: "We'd like to feature your business",
-    description: "Behind the Business: a short video about you and your business, on the NexGigs YouTube channel.",
-    url: "https://nexgigs.com/feature",
-  },
-};
+  path: "/feature",
+  shareTitle: "We'd like to feature your business",
+});
 
 /** The same three steps as the printed cards and flyers. */
 const STEPS = [

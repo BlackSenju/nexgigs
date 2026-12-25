@@ -1,5 +1,12 @@
 import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Privacy Policy | NexGigs",
+  description: "What NexGigs collects, how it's used, who it's shared with, and the choices you have.",
+  path: "/privacy",
+});
 
 export default function PrivacyPolicyPage() {
   return (

@@ -3,23 +3,22 @@ import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import { ThemeScript } from "@/components/theme/theme-script";
+import { pageMetadata } from "@/lib/seo";
+import { siteUrl } from "@/lib/site-url";
 import { DEFAULT_THEME, THEME_COLORS } from "@/lib/theme";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "NexGigs — Your City. Your Skill. Your Money.",
-  description:
-    "Find local gigs, hire independent help, and discover products and services from Milwaukee sellers on NexGigs.",
-  keywords: ["gig economy", "freelance", "local jobs", "side hustle", "Milwaukee"],
-  manifest: "/manifest.json",
-  openGraph: {
+  // Turns each page's own path into a full address (see lib/seo.ts).
+  metadataBase: new URL(siteUrl()),
+  // For pages that don't set their own.
+  ...pageMetadata({
     title: "NexGigs — Your City. Your Skill. Your Money.",
     description:
-      "Find local gigs, hire independent help, and discover products and services from Milwaukee sellers.",
-    type: "website",
-    url: "https://nexgigs.com",
-  },
+      "Find local gigs, hire independent help, and discover products and services from Milwaukee sellers on NexGigs.",
+  }),
+  manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
