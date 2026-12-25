@@ -55,6 +55,9 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The site serves its pictures as they are and never uses next/image, so
+  // the resizing service at /_next/image stays off.
+  images: { unoptimized: true },
   // Cropped pictures are sent through a server action, whose default limit
   // is 1 MB. The action itself refuses anything over 5 MB.
   experimental: {
