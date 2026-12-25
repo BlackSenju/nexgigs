@@ -1,4 +1,11 @@
 import { BackButton } from "@/components/ui/back-button";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Terms of Service | NexGigs",
+  description: "The rules for using NexGigs, including payments, fees, cancellations and refunds.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

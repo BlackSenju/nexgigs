@@ -1,6 +1,10 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { BrandLink } from "@/components/layout/brand-link";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { NOT_LISTED } from "@/lib/seo";
+
+export const metadata: Metadata = { title: "Sign in | NexGigs", robots: NOT_LISTED };
 
 const QUIET_LINK = "rounded text-sm font-medium text-fg-muted transition-colors hover:text-foreground";
 const CREDIT_LINK = "rounded underline underline-offset-2 hover:text-foreground";

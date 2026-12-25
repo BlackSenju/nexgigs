@@ -4,6 +4,7 @@ import { ArrowRight, BriefcaseBusiness, MapPin, Plus, ShoppingBag, Store } from 
 import { HomeSearch } from "@/components/home/home-search";
 import { GigCard } from "@/components/jobs/gig-card";
 import { InstallAndBeta } from "@/components/landing/install-and-beta";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ListingCard, ListingGrid } from "@/components/shop/listing-card";
 import { TestimonialSection } from "@/components/testimonials/testimonial-section";
 import { ButtonLink } from "@/components/ui/button";
@@ -15,7 +16,15 @@ import { newestGigs, newestListings } from "@/lib/home-feed";
 import { toListingCard } from "@/lib/shop-card";
 import { ensureProfileExists } from "@/lib/ensure-profile";
 import { sendPendingWelcome } from "@/lib/welcome-on-confirm";
+import { SITE_JSON_LD, pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
+
+export const metadata = pageMetadata({
+  title: "NexGigs | Local gigs, help and shopping in Milwaukee",
+  description: "Find local gigs, hire independent help, and discover products and services from Milwaukee sellers on NexGigs.",
+  path: "/",
+  shareTitle: "NexGigs — Your City. Your Skill. Your Money.",
+});
 
 // Signed-in visitors see their own city, so this page is never cached.
 export const dynamic = "force-dynamic";
@@ -120,6 +129,7 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-page px-4 sm:px-8">
+      <JsonLd data={SITE_JSON_LD} />
       <section aria-labelledby="home-title" className="pb-10 pt-8 sm:pb-14 sm:pt-14">
         <p className="eyebrow flex items-center gap-1.5">
           <MapPin aria-hidden="true" className="h-3.5 w-3.5" /> {signedIn && city ? city : `${HOME_CITY}, Wisconsin`}
