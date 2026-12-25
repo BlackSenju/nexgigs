@@ -130,6 +130,14 @@ test("a card carries the seller's public city and a distance only for local resu
   assert.equal(card.toListingCard(result({ reach: "online", distanceMiles: 2 })).distanceMiles, null);
 });
 
+test("a card says how often a repeating listing bills", () => {
+  const suffix = (overrides) => card.toListingCard(result(overrides)).priceSuffix;
+  assert.equal(suffix({ listing_type: "subscription", recurringInterval: "weekly" }), "/wk");
+  assert.equal(suffix({ listing_type: "subscription", recurringInterval: null }), "/mo");
+  assert.equal(suffix({ listing_type: "service", recurringInterval: null }), undefined);
+  assert.equal(suffix({ listing_type: "subscription" }), undefined, "no schedule is claimed when it couldn't be looked up");
+});
+
 test("a card invents nothing for a listing with no seller or an unknown type", () => {
   const bare = card.toListingCard(result({ seller: null, listing_type: "mystery", reach: null, distanceMiles: null }));
   assert.equal(bare.sellerName, null);

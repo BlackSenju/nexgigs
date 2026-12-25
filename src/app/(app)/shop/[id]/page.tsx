@@ -23,7 +23,8 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { deleteShopListing, getShopFeeBps } from "@/lib/actions/shop";
 import { isFavoriteItem, toggleFavoriteItem } from "@/lib/actions/social";
 import { METHOD_LABELS, addressSchema, maxQuantity, offeredMethods } from "@/lib/shop-fulfillment";
-import { tidyPlace } from "@/lib/shop-card";
+import { signInPath } from "@/lib/route-access";
+import { catalogPriceSuffix, tidyPlace } from "@/lib/shop-card";
 import { formatCents } from "@/lib/shop-order-status";
 import { MAX_PRODUCT_QUANTITY, dollarsToCents } from "@/lib/shop-quote";
 import { createClient } from "@/lib/supabase/client";
@@ -381,7 +382,7 @@ function ShopItemPageInner() {
               {saved ? "Saved" : "Save"}
             </Button>
           ) : !currentUserId ? (
-            <ButtonLink href="/login" variant="outline" size="sm">
+            <ButtonLink href={signInPath(`/shop/${item.id}`)} variant="outline" size="sm">
               <Bookmark aria-hidden="true" className="h-4 w-4" /> Sign in to save
             </ButtonLink>
           ) : null}
@@ -407,7 +408,7 @@ function ShopItemPageInner() {
             <Badge>{TYPE_LABELS[item.listing_type] ?? item.listing_type}</Badge>
             <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">{item.title}</h1>
             <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <Price amount={displayPrice} size="xl" suffix={item.recurring_interval ? `/${item.recurring_interval}` : undefined} />
+              <Price amount={displayPrice} size="xl" suffix={catalogPriceSuffix(item.listing_type, item.recurring_interval)} />
               {item.total_sold > 0 && <span className="text-sm text-fg-muted">{item.total_sold} sold</span>}
             </div>
           </div>
@@ -471,7 +472,7 @@ function ShopItemPageInner() {
                       {buying ? "Starting checkout" : isBooking ? "Book now" : "Buy now"}
                     </Button>
                   ) : (
-                    <ButtonLink href="/login" size="lg" className="min-w-36">
+                    <ButtonLink href={signInPath(`/shop/${item.id}`)} size="lg" className="min-w-36">
                       Sign in to {isBooking ? "book" : "buy"}
                     </ButtonLink>
                   )}

@@ -18,12 +18,13 @@ import { sendEmail, welcomeEmail } from "@/lib/email";
 import { markWelcomePending } from "@/lib/welcome-on-confirm";
 import { logAuditEvent } from "@/lib/audit";
 import { LOGIN_FAILURE_MESSAGES, loginFailureReason, signupFailureMessage } from "@/lib/login-errors";
-import { AFTER_SIGN_IN, authCallbackUrl, passwordResetUrl, safeNextPath } from "@/lib/route-access";
+import { authCallbackUrl, passwordResetUrl, safeNextPath } from "@/lib/route-access";
 import { headers } from "next/headers";
 import { clientAddress, limitKey, withinLimits } from "@/lib/request-limits";
 import { describeError, safeError } from "@/lib/safe-error";
 
-export async function signup(input: SignupInput) {
+/** `next` is the page they signed up from; only paths on this site are followed. */
+export async function signup(input: SignupInput, next?: string | null) {
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message };
@@ -165,7 +166,7 @@ export async function signup(input: SignupInput) {
   // sign-up page instead of sending them home signed out.
   if (!signedInNow) return { checkEmail: true as const };
 
-  redirect(AFTER_SIGN_IN);
+  redirect(safeNextPath(next));
 }
 
 /**

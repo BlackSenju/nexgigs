@@ -13,7 +13,7 @@ export const PROTECTED_PREFIXES = [
   "/dashboard", "/gigs", "/messages", "/saved", "/orders", "/notifications",
   "/profile/me", "/settings", "/rewards", "/earnings", "/subscription",
   "/jobs/post", "/jobs/ai-matches", "/shop/sell", "/storefront-preview",
-  "/business", "/admin", "/safety", "/account/leaving",
+  "/business", "/admin", "/account/leaving",
 ] as const;
 
 /**
@@ -54,10 +54,29 @@ export const AFTER_SIGN_IN = "/";
  */
 export const CONFIRMED_SIGN_IN_PATH = "/login?confirmed=1";
 
-/** Where the auth return page sends someone: home, or sign-in when a link's code didn't sign them in. */
-export function afterAuthCallback(hadCode: boolean, signedIn: boolean): string {
-  return hadCode && !signedIn ? CONFIRMED_SIGN_IN_PATH : AFTER_SIGN_IN;
+/**
+ * Where the auth return page sends someone: home, or sign-in when a link's
+ * code didn't sign them in. `next` is the page they were on before. A
+ * signed-in member goes there by way of home (`/?next=…`), because home is
+ * what creates a new Google member's profile and sends the welcome email.
+ */
+export function afterAuthCallback(hadCode: boolean, signedIn: boolean, next?: unknown): string {
+  const path = safeNextPath(next);
+  const query = path === AFTER_SIGN_IN ? null : encodeURIComponent(path);
+  if (signedIn) return query ? `${AFTER_SIGN_IN}?next=${query}` : AFTER_SIGN_IN;
+  if (!hadCode) return AFTER_SIGN_IN;
+  return query ? `${CONFIRMED_SIGN_IN_PATH}&redirect=${query}` : CONFIRMED_SIGN_IN_PATH;
 }
+
+function withNext(page: "/login" | "/signup", next: unknown): string {
+  const path = safeNextPath(next);
+  return path === AFTER_SIGN_IN ? page : `${page}?redirect=${encodeURIComponent(path)}`;
+}
+
+/** The sign-in page, coming back to `next` afterwards. */
+export const signInPath = (next?: unknown): string => withNext("/login", next);
+/** The sign-up page, coming back to `next` afterwards. */
+export const signUpPath = (next?: unknown): string => withNext("/signup", next);
 
 /**
  * Where an email confirmation link should bring someone back to: the auth

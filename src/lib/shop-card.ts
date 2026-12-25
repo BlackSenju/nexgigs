@@ -43,12 +43,16 @@ export interface CardSource {
   reach: "local" | "ships" | "online" | null;
   distanceMiles: number | null;
   shippingPrice: number | null;
+  /** "weekly", "monthly"... for listings that bill on a schedule. Left out when it couldn't be looked up. */
+  recurringInterval?: string | null;
 }
 
 export interface ListingCardFields {
   id: string;
   title: string;
   price: number;
+  /** "/mo", "/wk"... so a repeating charge never reads as a one-time price. */
+  priceSuffix?: string;
   imageUrl: string | null;
   typeLabel: string | null;
   fulfillment: string | null;
@@ -103,6 +107,9 @@ export function toListingCard(item: CardSource): ListingCardFields {
     id: item.id,
     title: item.title,
     price: item.price,
+    // Unknown is not the same as none on record: claim no schedule then.
+    priceSuffix: item.recurringInterval === undefined
+      ? undefined : catalogPriceSuffix(item.listing_type, item.recurringInterval),
     imageUrl: item.image_url,
     typeLabel: LISTING_TYPE_LABELS[item.listing_type] ?? null,
     fulfillment: fulfillmentLabel(item),

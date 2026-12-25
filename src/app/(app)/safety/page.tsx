@@ -49,7 +49,7 @@ const SAFETY_FEATURES = [
 export default function SafetyPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-4">
-      <BackButton fallbackHref="/profile/me" />
+      <BackButton fallbackHref="/" />
       <div className="flex items-center gap-3 mb-2">
         <Shield className="w-6 h-6 text-accent-ink" />
         <h1 className="text-xl font-bold text-foreground">Safety Center</h1>

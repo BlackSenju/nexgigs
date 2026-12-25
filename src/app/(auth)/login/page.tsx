@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 import { login } from "@/lib/actions/auth";
-import { FORGOT_PASSWORD_PATH, safeNextPath } from "@/lib/route-access";
+import { FORGOT_PASSWORD_PATH, safeNextPath, signUpPath } from "@/lib/route-access";
 import { challengeMFA, verifyMFA } from "@/lib/actions/mfa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +34,9 @@ export default function LoginPage() {
   // couldn't sign them in (lib/route-access CONFIRMED_SIGN_IN_PATH). Read
   // after mount so the server and browser render the same first page.
   const [confirmed, setConfirmed] = useState(false);
+  const [next, setNext] = useState<string | null>(null);
   useEffect(() => {
+    setNext(redirectParam());
     setConfirmed(new URLSearchParams(window.location.search).get("confirmed") === "1");
   }, []);
 
@@ -152,7 +154,7 @@ export default function LoginPage() {
         <h1 className="auth-title">Sign in</h1>
         <p className="mt-2 text-sm leading-6 text-fg-muted">
           New to NexGigs?{" "}
-          <Link href="/signup" className={TEXT_LINK}>Create an account</Link>
+          <Link href={signUpPath(next)} className={TEXT_LINK}>Create an account</Link>
         </p>
       </div>
 
@@ -189,7 +191,7 @@ export default function LoginPage() {
       </form>
 
       <div className="auth-divider">or</div>
-      <GoogleButton />
+      <GoogleButton next={next} />
     </div>
   );
 }

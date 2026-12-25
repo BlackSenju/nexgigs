@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { takeNextPath } from "@/lib/after-auth";
 import { AFTER_SIGN_IN, afterAuthCallback } from "@/lib/route-access";
 
 function LoadingSpinner({ message = "Signing you in..." }: { message?: string }) {
@@ -64,9 +65,9 @@ function AuthCallbackInner() {
       } catch {
         signedIn = false;
       }
-      // Signed in: home shows the member's feed. A code that didn't sign
-      // them in: sign-in, saying the email is confirmed.
-      go(afterAuthCallback(Boolean(code), signedIn));
+      // Signed in: home, which passes them on to the page they came from. A
+      // code that didn't sign them in: sign-in, saying the email is confirmed.
+      go(afterAuthCallback(Boolean(code), signedIn, takeNextPath()));
     }
 
     run();
