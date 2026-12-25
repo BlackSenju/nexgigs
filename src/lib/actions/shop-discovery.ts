@@ -66,6 +66,8 @@ export interface ShopResult {
   distanceMiles: number | null;
   /** Shipping charge the seller set, when the listing ships and has one. */
   shippingPrice: number | null;
+  /** "weekly", "monthly"... or null for a one-time price. Left out when it couldn't be looked up. */
+  recurringInterval?: string | null;
 }
 
 export interface ShopSearchResult {
@@ -174,6 +176,7 @@ async function searchNearby(
   if (Number(payload.unplaced_local) > 0) {
     notices.push("Some sellers haven't set a city and state we can place, so their pickup and in-person listings aren't shown.");
   }
+  const intervals = await recurringIntervals(supabase, payload.items ?? []);
   const items = (payload.items ?? []).map((row): ShopResult => ({
     id: String(row.id),
     title: String(row.title),
@@ -188,15 +191,34 @@ async function searchNearby(
     nearby: Boolean(row.nearby),
     distanceMiles: row.nearby && row.distance_miles != null ? Number(row.distance_miles) : null,
     shippingPrice: row.shipping_price != null ? Number(row.shipping_price) : null,
+    recurringInterval: BILLED_ONCE.has(row.listing_type) ? null : intervals?.get(String(row.id)),
   }));
   return { items };
+}
+
+const BILLED_ONCE = new Set(["product", "digital"]);
+
+/**
+ * How often each listing bills. The nearby search function doesn't return it,
+ * so listings that could repeat are looked up here. Null if that fails: the
+ * cards then show the price without saying how often, never a wrong schedule.
+ */
+async function recurringIntervals(supabase: Supabase, rows: NearbyRow[]): Promise<Map<string, string | null> | null> {
+  const ids = rows.filter((row) => !BILLED_ONCE.has(row.listing_type)).map((row) => String(row.id));
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase.from("nexgigs_shop_items").select("id, recurring_interval").in("id", ids);
+  if (error) {
+    console.error("Listing billing schedules failed to load", error.code);
+    return null;
+  }
+  return new Map((data ?? []).map((row) => [String(row.id), row.recurring_interval]));
 }
 
 type ListingRow = {
   id: string; title: string; price: number | string; image_url: string | null;
   listing_type: string; category: string | null; total_sold: number | null; created_at: string;
   shipping_type: string | null; shipping_price: number | string | null;
-  meetup_enabled: boolean | null; session_format: string | null;
+  meetup_enabled: boolean | null; session_format: string | null; recurring_interval: string | null;
   seller: Seller | Seller[] | null;
 };
 
@@ -208,7 +230,7 @@ async function searchEverywhere(
     .from("nexgigs_shop_items")
     .select(`
       id, title, price, image_url, listing_type, category, total_sold, created_at,
-      shipping_type, shipping_price, meetup_enabled, session_format,
+      shipping_type, shipping_price, meetup_enabled, session_format, recurring_interval,
       seller:nexgigs_profiles!seller_id(id, first_name, last_initial, city, state)
     `)
     .eq("is_active", true)
@@ -250,6 +272,7 @@ async function searchEverywhere(
       nearby: false,
       distanceMiles: null,
       shippingPrice: reach.has("ships") && Number.isFinite(shipping) && shipping > 0 ? shipping : null,
+      recurringInterval: row.recurring_interval,
     });
   }
   return { items: items.slice(0, PAGE_SIZE) };

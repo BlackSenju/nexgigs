@@ -10,7 +10,7 @@ import { PageContainer, PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getSavedJobs } from "@/lib/actions/analytics";
 import { getFavoriteItems } from "@/lib/actions/social";
-import { tidyPlace } from "@/lib/shop-card";
+import { catalogPriceSuffix, tidyPlace } from "@/lib/shop-card";
 
 type SavedJob = NonNullable<Awaited<ReturnType<typeof getSavedJobs>>[number]["job"]>;
 type SavedJobRow = SavedJob extends readonly (infer Row)[] ? Row : SavedJob;
@@ -84,7 +84,13 @@ export default async function SavedPage() {
                 {listings.items.map((item) => (
                   <ListingCard
                     key={item.id}
-                    listing={{ id: item.id, title: item.title, price: Number(item.price), imageUrl: item.image_url }}
+                    listing={{
+                      id: item.id,
+                      title: item.title,
+                      price: Number(item.price),
+                      priceSuffix: catalogPriceSuffix(item.listing_type, item.recurring_interval),
+                      imageUrl: item.image_url,
+                    }}
                     headingLevel="h3"
                   />
                 ))}
