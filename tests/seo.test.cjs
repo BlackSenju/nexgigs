@@ -84,11 +84,11 @@ test("the sitemap still lists everything else when one query fails", async () =>
 test("robots.txt points to the sitemap and blocks only pages that need an account", () => {
   const { rules, sitemap } = load("src/app/robots.ts").default();
   assert.equal(sitemap, "https://nexgigs.com/sitemap.xml");
-  const blocked = (path) => rules.disallow.some((prefix) => path.startsWith(prefix));
-  for (const path of ["/", "/shop", "/shop/123", "/jobs", "/jobs/123", "/store/a-shop", "/founders", "/how-it-works", "/signup"]) {
+  const blocked = (path) => rules.disallow.some((rule) => (rule.endsWith("$") ? path === rule.slice(0, -1) : path.startsWith(rule)));
+  for (const path of ["/", "/shop", "/shop/123", "/shop/seller/123", "/jobs", "/jobs/123", "/store/a-shop", "/founders", "/how-it-works", "/signup"]) {
     assert.equal(blocked(path), false, path);
   }
-  for (const path of ["/admin", "/messages", "/orders/1", "/jobs/post"]) assert.equal(blocked(path), true, path);
+  for (const path of ["/admin", "/messages", "/orders/1", "/jobs/post", "/shop/sell"]) assert.equal(blocked(path), true, path);
 });
 
 test("a page states its own address and a share picture that exists", () => {
