@@ -10,6 +10,7 @@ Decisions and plans from the owner's NexGigs chat in Claude, saved here on Dec 2
 4. [marketing-motion.md](marketing-motion.md): social motion graphics, the Connect reveal intro, and the storyboard-first rule.
 5. [profiles-and-business-tools.md](profiles-and-business-tools.md): 20 profile, hiring and business tool gaps, 5 before launch and 15 after, with where each overlaps platform-ideas.md.
 6. [fees.md](fees.md): gig fees (decided: 10% from customers with a $3 minimum, 0% from giggers) and where the code sets fees today.
+7. [growth-ideas.md](growth-ideas.md): 7 ranked launch and growth moves (added Dec 4), top pick is recruiting local people who already advertise services, plus a wording note for Bring a Friend.
 
 ## How items are marked
 
