@@ -23,6 +23,7 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { isJobSaved, toggleSaveJob, trackJobView, trackViewDuration } from "@/lib/actions/analytics";
 import { applyToJob, deleteJob } from "@/lib/actions/jobs";
 import { DISCLAIMERS } from "@/lib/legal";
+import { signInPath } from "@/lib/route-access";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { BidForm } from "./bid-form";
@@ -332,10 +333,16 @@ export default function JobDetailPage() {
           <Button type="button" variant="outline" size="sm" onClick={handleShare}>
             <Share2 aria-hidden="true" className="h-4 w-4" /> Share
           </Button>
-          <Button type="button" variant="outline" size="sm" aria-pressed={saved} onClick={handleToggleSave} disabled={saving}>
-            <Bookmark aria-hidden="true" className={cn("h-4 w-4", saved && "fill-current")} />
-            {saved ? "Saved" : "Save"}
-          </Button>
+          {signedIn ? (
+            <Button type="button" variant="outline" size="sm" aria-pressed={saved} onClick={handleToggleSave} disabled={saving}>
+              <Bookmark aria-hidden="true" className={cn("h-4 w-4", saved && "fill-current")} />
+              {saved ? "Saved" : "Save"}
+            </Button>
+          ) : (
+            <ButtonLink href={signInPath(`/jobs/${id}`)} variant="outline" size="sm">
+              <Bookmark aria-hidden="true" className="h-4 w-4" /> Sign in to save
+            </ButtonLink>
+          )}
         </div>
       </div>
       <div aria-live="polite">
@@ -426,9 +433,15 @@ export default function JobDetailPage() {
                 </>
               )}
             >
-              <Button type="button" size="lg" className="min-w-32" onClick={() => setShowApply(true)}>
-                Bid now
-              </Button>
+              {signedIn ? (
+                <Button type="button" size="lg" className="min-w-32" onClick={() => setShowApply(true)}>
+                  Bid now
+                </Button>
+              ) : (
+                <ButtonLink href={signInPath(`/jobs/${id}`)} size="lg" className="min-w-32">
+                  Sign in to bid
+                </ButtonLink>
+              )}
             </StickyActionBar>
           )}
 

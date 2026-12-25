@@ -22,7 +22,7 @@ function load(relativePath, overrides = {}) {
   return exports;
 }
 
-const { isProtectedPath, isAuthPage, safeNextPath, mustOfferKeepAccount, LEAVING_PATH, AFTER_SIGN_IN, authCallbackUrl, afterAuthCallback, CONFIRMED_SIGN_IN_PATH } = load("src/lib/route-access.ts");
+const { isProtectedPath, isAuthPage, safeNextPath, mustOfferKeepAccount, LEAVING_PATH, AFTER_SIGN_IN, authCallbackUrl, afterAuthCallback, CONFIRMED_SIGN_IN_PATH, signInPath, signUpPath } = load("src/lib/route-access.ts");
 
 test("an email confirmation link comes back to the site it was asked from", () => {
   assert.equal(authCallbackUrl("nexgigs.com", "https"), "https://nexgigs.com/auth/callback");
@@ -38,7 +38,7 @@ test("sign-up asks for the confirmation link to return here, and says to check e
   const action = readFileSync(resolve(__dirname, "../src/lib/actions/auth.ts"), "utf8");
   assert.match(action, /emailRedirectTo: authCallbackUrl\(/);
   assert.match(action, /const signedInNow = Boolean\(data\.session\);/);
-  assert.match(action, /if \(!signedInNow\) return \{ checkEmail: true as const \};\s*redirect\(AFTER_SIGN_IN\);/);
+  assert.match(action, /if \(!signedInNow\) return \{ checkEmail: true as const \};\s*redirect\(safeNextPath\(next\)\);/);
   const page = readFileSync(resolve(__dirname, "../src/app/(auth)/signup/page.tsx"), "utf8");
   assert.match(page, /"checkEmail" in result/);
   assert.match(page, /Check your email/);
@@ -59,7 +59,7 @@ test("pages that need an account are protected; browsing stays public", () => {
   ]) assert.equal(isProtectedPath(path), true, path);
   for (const path of [
     "/", "/shop", "/shop/abc", "/shop/seller/abc", "/jobs", "/jobs/123", "/profile/abc", "/store/my-shop",
-    "/login", "/signup", "/terms", "/privacy", "/how-it-works", "/support", "/contact",
+    "/login", "/signup", "/terms", "/privacy", "/how-it-works", "/safety", "/support", "/contact",
     "/ordersx", "/dashboards", "/shop/abc/fulfillmentx",
   ]) assert.equal(isProtectedPath(path), false, path);
 });
@@ -232,7 +232,7 @@ test("sign-up, the email and Google return page, and the Android app all open th
   assert.equal(AFTER_SIGN_IN, "/");
   const action = readFileSync(root("src/lib/actions/auth.ts"), "utf8");
   assert.ok(!action.includes('redirect("/dashboard")'), "sign-up no longer lands on the dashboard");
-  assert.match(action, /redirect\(AFTER_SIGN_IN\)/);
+  assert.equal(safeNextPath(undefined), AFTER_SIGN_IN, "sign-up with no page to go back to opens home");
   const callback = readFileSync(root("src/app/auth/callback/page.tsx"), "utf8");
   assert.ok(!callback.includes('"/dashboard"'), "the return page no longer lands on the dashboard");
   assert.match(callback, /go\(AFTER_SIGN_IN\)/);
@@ -260,11 +260,69 @@ test("a link that confirmed the email but couldn't sign in goes to sign-in with 
 test("the return page checks for a session before choosing where to go", () => {
   const page = readFileSync(resolve(__dirname, "../src/app/auth/callback/page.tsx"), "utf8");
   assert.match(page, /supabase\.auth\.getSession\(\)/);
-  assert.match(page, /go\(afterAuthCallback\(Boolean\(code\), signedIn\)\)/);
+  assert.match(page, /go\(afterAuthCallback\(Boolean\(code\), signedIn, takeNextPath\(\)\)\)/);
 });
 
 test("the sign-in page says the email is confirmed when sent there by the link", () => {
   const page = readFileSync(resolve(__dirname, "../src/app/(auth)/login/page.tsx"), "utf8");
   assert.match(page, /get\("confirmed"\) === "1"/);
   assert.match(page, /Your email is confirmed\. Sign in below to finish setting up your account\./);
+});
+
+// ── Keeping someone's place through sign-in and sign-up ─────────────────────
+
+const { rememberNextPath, takeNextPath } = load("src/lib/after-auth.ts");
+const memoryStore = () => {
+  const data = new Map();
+  return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k) };
+};
+
+test("sign-in and sign-up links carry the page to come back to, and nothing unsafe", () => {
+  assert.equal(signInPath("/jobs/123"), "/login?redirect=%2Fjobs%2F123");
+  assert.equal(signUpPath("/shop?near=Milwaukee"), "/signup?redirect=%2Fshop%3Fnear%3DMilwaukee");
+  for (const none of [undefined, null, "/", "https://evil.example", "//evil.example", "/login"]) {
+    assert.equal(signInPath(none), "/login", String(none));
+    assert.equal(signUpPath(none), "/signup", String(none));
+  }
+});
+
+test("the auth return page passes the saved page on through home", () => {
+  assert.equal(afterAuthCallback(true, true), "/");
+  assert.equal(afterAuthCallback(true, true, "/jobs/123"), "/?next=%2Fjobs%2F123");
+  assert.equal(afterAuthCallback(true, false, "/jobs/123"), "/login?confirmed=1&redirect=%2Fjobs%2F123");
+  assert.equal(afterAuthCallback(true, false), CONFIRMED_SIGN_IN_PATH);
+  assert.equal(afterAuthCallback(false, false, "/jobs/123"), "/");
+  assert.equal(afterAuthCallback(true, true, "//evil.example"), "/");
+  const home = readFileSync(root("src/app/(app)/page.tsx"), "utf8");
+  assert.ok(home.indexOf("await viewer()") < home.indexOf("redirect(next)"), "home makes the profile before moving on");
+  assert.match(home, /if \(signedIn && next !== AFTER_SIGN_IN\) redirect\(next\)/);
+});
+
+test("the saved page is used once, expires, and is cleared by a sign-in without one", () => {
+  const store = memoryStore();
+  rememberNextPath("/jobs/123", store, 1000);
+  assert.equal(takeNextPath(store, 2000), "/jobs/123");
+  assert.equal(takeNextPath(store, 2000), "/", "read once");
+
+  rememberNextPath("/jobs/123", store, 1000);
+  assert.equal(takeNextPath(store, 1000 + 61 * 60 * 1000), "/", "too old");
+
+  rememberNextPath("/jobs/123", store, 1000);
+  rememberNextPath(null, store, 1500);
+  assert.equal(takeNextPath(store, 2000), "/", "an unfinished sign-in doesn't steer the next one");
+
+  store.setItem("nexgigs_after_auth", JSON.stringify({ path: "https://evil.example", at: 1000 }));
+  assert.equal(takeNextPath(store, 1001), "/");
+  store.setItem("nexgigs_after_auth", "not json");
+  assert.equal(takeNextPath(store, 1001), "/");
+  assert.equal(takeNextPath(null), "/", "storage blocked");
+});
+
+test("a guest on a gig or listing is sent to sign in and back, not into a form that fails", () => {
+  const gig = readFileSync(root("src/app/(app)/jobs/[id]/page.tsx"), "utf8");
+  assert.match(gig, /signInPath\(`\/jobs\/\$\{id\}`\)/);
+  assert.match(gig, /Sign in to bid/);
+  const listing = readFileSync(root("src/app/(app)/shop/[id]/page.tsx"), "utf8");
+  assert.ok(!listing.includes('href="/login"'), "a bare sign-in link loses the listing");
+  assert.match(listing, /signInPath\(`\/shop\/\$\{item\.id\}`\)/);
 });

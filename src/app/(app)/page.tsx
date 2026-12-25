@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight, BriefcaseBusiness, MapPin, Plus, ShoppingBag, Store } from "lucide-react";
 import { HomeSearch } from "@/components/home/home-search";
 import { GigCard } from "@/components/jobs/gig-card";
@@ -13,6 +14,7 @@ import { GigListSkeleton, ListingGridSkeleton } from "@/components/ui/skeleton";
 import { HOME_CITY, SERVICE_CATEGORIES } from "@/lib/constants";
 import { newestGigs, newestListings } from "@/lib/home-feed";
 import { toListingCard } from "@/lib/shop-card";
+import { AFTER_SIGN_IN, safeNextPath } from "@/lib/route-access";
 import { ensureProfileExists } from "@/lib/ensure-profile";
 import { sendPendingWelcome } from "@/lib/welcome-on-confirm";
 import { createClient } from "@/lib/supabase/server";
@@ -114,8 +116,12 @@ async function NewGigs({ city }: { city: string }) {
   );
 }
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams?: { next?: string | string[] } }) {
   const { signedIn, firstName, city } = await viewer();
+  // The auth return page sends people through here so their profile exists
+  // (viewer, above) before they go back to the page they signed in from.
+  const next = safeNextPath(searchParams?.next);
+  if (signedIn && next !== AFTER_SIGN_IN) redirect(next);
   const place = city ?? HOME_CITY;
 
   return (
@@ -187,6 +193,7 @@ export default async function HomePage() {
               <p className="text-sm text-fg-muted">Your city. Your skill. Your money.</p>
               <nav aria-label="About NexGigs" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-fg-muted">
                 <Link href="/how-it-works" className="rounded hover:text-foreground">How it works</Link>
+                <Link href="/safety" className="rounded hover:text-foreground">Safety</Link>
                 <Link href="/contact" className="rounded hover:text-foreground">Contact</Link>
                 <Link href="/privacy" className="rounded hover:text-foreground">Privacy</Link>
                 <Link href="/terms" className="rounded hover:text-foreground">Terms</Link>
