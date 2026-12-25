@@ -75,6 +75,13 @@ test("the sitemap lists live gigs, listings and storefronts, and no page that ne
   assert.match(asked, /\["nexgigs_storefronts","status","published"\]/);
 });
 
+test("the pet waste page is in the sitemap only while the shop it sells for is published", async () => {
+  const page = "https://nexgigs.com/services/pet-waste-removal";
+  assert.equal((await sitemapWith(TABLES)).urls.includes(page), false);
+  const published = { data: [{ slug: "pure-grounds", updated_at: "2026-12-01" }], error: null };
+  assert.ok((await sitemapWith({ ...TABLES, nexgigs_storefronts: published })).urls.includes(page));
+});
+
 test("the sitemap still lists everything else when one query fails", async () => {
   const { urls } = await sitemapWith({ ...TABLES, nexgigs_jobs: { data: null, error: { code: "500" } } });
   assert.ok(urls.includes("https://nexgigs.com/founders"));
