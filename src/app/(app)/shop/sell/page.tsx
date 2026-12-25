@@ -12,7 +12,7 @@ import { ListedConfirmation } from "./listed-confirmation";
 import { PaymentsBanner, type StripeStatus } from "./payments-banner";
 import { PricingStep } from "./pricing-step";
 import {
-  INITIAL_FORM, LISTING_TYPES, MAX_PHOTO_BYTES, PRO_TIERS, isPricingSuggestion, planRefusal,
+  INITIAL_FORM, LISTING_TYPES, MAX_PHOTO_BYTES, PRO_TIERS, isPricingSuggestion, planRefusal, takesWeeklyPrice,
   type PricingSuggestion, type SelectedImage, type SellForm,
 } from "./sell-config";
 import { TypeStep } from "./type-step";
@@ -202,6 +202,7 @@ export default function SellPage() {
       sessionFormat: form.sessionFormat,
       groupMaxSize: form.groupMaxSize ? Number(form.groupMaxSize) : undefined,
       recurringInterval: form.recurringInterval || undefined,
+      weeklyPrice: takesWeeklyPrice(form) && form.weeklyPrice ? Number(form.weeklyPrice) : undefined,
       refundPolicy: form.refundPolicy,
     });
 
@@ -232,7 +233,7 @@ export default function SellPage() {
     setStep(0);
     setCreatedItemId(null);
     setShareFailed(false);
-    setForm({ ...form, title: "", description: "", price: "" });
+    setForm({ ...form, title: "", description: "", price: "", weeklyPrice: "" });
   }
 
   const paymentsBanner = (className?: string) => (

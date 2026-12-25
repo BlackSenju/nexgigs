@@ -8,6 +8,7 @@ import { sanitizeOrSearch, clampLimit } from "@/lib/postgrest";
 import { dollarsToCents } from "@/lib/shop-quote";
 import { fulfillmentSettingsSchema, toListingColumns } from "@/lib/shop-fulfillment";
 import { parseFeeBps } from "@/lib/fees";
+import { newListingWeeklyPrice } from "@/lib/plan-prices";
 import { safeError } from "@/lib/safe-error";
 
 export type ListingType = "product" | "digital" | "service" | "experience" | "subscription";
@@ -51,6 +52,8 @@ export async function createShopListing(input: {
   sessionFormat?: string;
   groupMaxSize?: number;
   recurringInterval?: string;
+  /** Dollars. Only for a plan billed monthly, without packages. */
+  weeklyPrice?: number;
   subjects?: string[];
   certifications?: string[];
   equipmentProvided?: boolean;
@@ -87,6 +90,15 @@ export async function createShopListing(input: {
     standardDescription: undefined,
     premiumDescription: undefined,
   };
+
+  const weeklyPrice = newListingWeeklyPrice({
+    weeklyPrice: input.weeklyPrice,
+    recurringInterval: input.recurringInterval,
+    hasPackages: Boolean(sanitizedInput.priceBasic || sanitizedInput.priceStandard || sanitizedInput.pricePremium),
+  });
+  if (weeklyPrice === undefined) {
+    return { error: "Check the weekly price: $1 to $10,000, on a plan billed monthly without packages." };
+  }
 
   // Content moderation
   const modResult = moderateShopItem({
@@ -148,6 +160,7 @@ export async function createShopListing(input: {
       session_format: input.sessionFormat,
       group_max_size: input.groupMaxSize,
       recurring_interval: input.recurringInterval,
+      ...(weeklyPrice === null ? {} : { price_weekly: weeklyPrice }),
       subjects: input.subjects,
       certifications: input.certifications,
       equipment_provided: input.equipmentProvided ?? false,

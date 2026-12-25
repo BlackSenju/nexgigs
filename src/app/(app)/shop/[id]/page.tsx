@@ -23,6 +23,7 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { deleteShopListing, getShopFeeBps } from "@/lib/actions/shop";
 import { isFavoriteItem, toggleFavoriteItem } from "@/lib/actions/social";
 import { METHOD_LABELS, addressSchema, maxQuantity, offeredMethods } from "@/lib/shop-fulfillment";
+import { billingOptions, planMessageHref, type BillingChoice } from "@/lib/plan-prices";
 import { signInPath } from "@/lib/route-access";
 import { catalogPriceSuffix, tidyPlace } from "@/lib/shop-card";
 import { formatCents } from "@/lib/shop-order-status";
@@ -39,6 +40,8 @@ type ShopItem = {
   title: string;
   description: string;
   price: number;
+  /** Missing until the weekly price column is on the database. */
+  price_weekly?: number | null;
   price_basic: number | null;
   price_standard: number | null;
   price_premium: number | null;
@@ -126,6 +129,7 @@ function ShopItemPageInner() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [sellerRating, setSellerRating] = useState<SellerRating>(null);
   const [selectedTier, setSelectedTier] = useState<Tier | null>(null);
+  const [billing, setBilling] = useState<BillingChoice>("monthly");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [pickupSpotSaved, setPickupSpotSaved] = useState(true);
   const [feeBps, setFeeBps] = useState<number | null>(null);
@@ -288,8 +292,11 @@ function ShopItemPageInner() {
   const offers = offeredMethods(item, pickupSpotSaved);
   const quantityLimit = maxQuantity(item);
   const soldOut = isProduct && quantityLimit === 0;
-  const checkoutSupported = ["digital", "service", "experience"].includes(item.listing_type)
-    || (isProduct && offers.length > 0 && !soldOut);
+  const billingChoices = billingOptions(item);
+  // Checkout charges once, so a plan with a weekly or monthly choice is arranged with the seller.
+  const checkoutSupported = billingChoices.length === 0
+    && (["digital", "service", "experience"].includes(item.listing_type)
+      || (isProduct && offers.length > 0 && !soldOut));
   // A single option needs no choosing.
   const chosenMethod = productChoice.method ?? (offers.length === 1 ? offers[0].method : null);
   const chosenOffer = offers.find((o) => o.method === chosenMethod) ?? null;
@@ -299,7 +306,9 @@ function ShopItemPageInner() {
     const price = item[`price_${key}`];
     return price ? [{ key, label, price, description: item[`${key}_description`] }] : [];
   });
-  const displayPrice = tiers.find((tier) => tier.key === selectedTier)?.price ?? item.price;
+  const chosenBilling = billingChoices.find((choice) => choice.interval === billing) ?? billingChoices[0];
+  const displayPrice = tiers.find((tier) => tier.key === selectedTier)?.price ?? chosenBilling?.price ?? item.price;
+  const repeats = item.listing_type === "subscription" || Boolean(item.recurring_interval);
   const unitCents = dollarsToCents(displayPrice);
   const feeCents = isProduct ? chosenOffer?.feeCents ?? 0 : 0;
   // The all-in amount before payment: items plus the chosen delivery charge.
@@ -408,7 +417,7 @@ function ShopItemPageInner() {
             <Badge>{TYPE_LABELS[item.listing_type] ?? item.listing_type}</Badge>
             <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">{item.title}</h1>
             <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <Price amount={displayPrice} size="xl" suffix={catalogPriceSuffix(item.listing_type, item.recurring_interval)} />
+              <Price amount={displayPrice} size="xl" suffix={chosenBilling?.suffix ?? catalogPriceSuffix(item.listing_type, item.recurring_interval)} />
               {item.total_sold > 0 && <span className="text-sm text-fg-muted">{item.total_sold} sold</span>}
             </div>
           </div>
@@ -435,6 +444,32 @@ function ShopItemPageInner() {
                         <Price amount={tier.price} />
                       </span>
                       {tier.description && <span className="mt-1 block text-xs leading-5 text-fg-muted">{tier.description}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+
+          {billingChoices.length > 0 && (
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold text-foreground">Choose how you pay</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {billingChoices.map((choice) => {
+                  const selected = chosenBilling?.interval === choice.interval;
+                  return (
+                    <button
+                      key={choice.interval}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setBilling(choice.interval)}
+                      className={cn(
+                        "rounded-control border p-3 text-left transition-colors",
+                        selected ? "border-foreground bg-surface-raised" : "border-line-strong hover:border-fg-subtle",
+                      )}
+                    >
+                      <span className="block text-sm font-medium text-foreground">{choice.label}</span>
+                      <Price amount={choice.price} suffix={choice.suffix} />
                     </button>
                   );
                 })}
@@ -490,8 +525,8 @@ function ShopItemPageInner() {
                 </p>
               )}
               {item.seller && (
-                <ButtonLink href={`/messages?to=${item.seller.id}`} variant="outline" className="w-full">
-                  <MessageSquare aria-hidden="true" className="h-4 w-4" /> Message seller
+                <ButtonLink href={chosenBilling ? planMessageHref(item.seller.id, item.id, chosenBilling.interval) : `/messages?to=${item.seller.id}`} variant="outline" className="w-full">
+                  <MessageSquare aria-hidden="true" className="h-4 w-4" /> {chosenBilling ? `Message seller about ${chosenBilling.interval} billing` : "Message seller"}
                 </ButtonLink>
               )}
             </>
@@ -503,6 +538,11 @@ function ShopItemPageInner() {
               {isProduct && (
                 <ButtonLink href={`/shop/${item.id}/fulfillment`} variant="outline" className="w-full">
                   <Settings2 aria-hidden="true" className="h-4 w-4" /> Pickup, delivery and stock
+                </ButtonLink>
+              )}
+              {repeats && (
+                <ButtonLink href={`/shop/${item.id}/pricing`} variant="outline" className="w-full">
+                  <Settings2 aria-hidden="true" className="h-4 w-4" /> Price and billing
                 </ButtonLink>
               )}
               <Button variant="ghost" className="w-full text-danger hover:text-danger" onClick={() => setConfirmingDelete(true)}>

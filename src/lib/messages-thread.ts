@@ -3,15 +3,18 @@
 /**
  * Links into the messages page: ?to=<member id> from a profile, listing or
  * storefront; ?conversation=<id> from a message email; ?order=<order id>
- * from an order page.
+ * from an order page. A plan with a weekly and a monthly price adds
+ * &plan=<listing id>&billing=weekly|monthly to ?to=.
  */
 export interface MessagesLink {
   to?: string;
   conversation?: string;
   order?: string;
+  plan?: string;
+  billing?: string;
 }
 
-const LINK_KEYS = ["to", "conversation", "order"] as const;
+const LINK_KEYS = ["to", "conversation", "order", "plan", "billing"] as const;
 
 /**
  * Reads the link from the address query (window.location.search). The page

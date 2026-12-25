@@ -142,6 +142,7 @@ export const INITIAL_FORM = {
   sessionFormat: "both",
   groupMaxSize: "",
   recurringInterval: "",
+  weeklyPrice: "",
   refundPolicy: "no_refunds",
   // Physical product stock
   quantityAvailable: "",
@@ -186,6 +187,12 @@ export const isSessionType = (listingType: string) =>
 
 /** "/monthly" after a price that repeats, otherwise nothing. */
 export const priceSuffix = (form: SellForm) => (form.recurringInterval ? `/${form.recurringInterval}` : "");
+
+/** A plan billed monthly can also offer a weekly price, unless it's sold in packages. */
+export const takesWeeklyPrice = (form: SellForm) =>
+  (form.listingType === "subscription" || form.listingType === "service")
+  && form.recurringInterval === "monthly"
+  && !(form.priceBasic || form.priceStandard || form.pricePremium);
 
 /** The server's own words when the plan or today's limit is the reason; null for anything else. */
 export function planRefusal(data: unknown): string | null {
