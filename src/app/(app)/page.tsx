@@ -203,6 +203,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { next
               <p className="text-sm text-fg-muted">Your city. Your skill. Your money.</p>
               <nav aria-label="About NexGigs" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-fg-muted">
                 <Link href="/how-it-works" className="rounded hover:text-foreground">How it works</Link>
+                <Link href="/services/pet-waste-removal" className="rounded hover:text-foreground">Pet waste removal</Link>
                 <Link href="/safety" className="rounded hover:text-foreground">Safety</Link>
                 <Link href="/contact" className="rounded hover:text-foreground">Contact</Link>
                 <Link href="/privacy" className="rounded hover:text-foreground">Privacy</Link>

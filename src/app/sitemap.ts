@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
+import { PET_WASTE_PATH, PET_WASTE_STORE_SLUG } from "@/lib/pet-waste-page";
 import { LIVE_SITE_URL } from "@/lib/site-url";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -39,6 +40,8 @@ async function memberPages(): Promise<MetadataRoute.Sitemap> {
   }
 
   return [
+    // This page sells one shop's service, so it's listed only while that shop is up.
+    ...(stores.data?.some(({ slug }) => slug === PET_WASTE_STORE_SLUG) ? [entry(PET_WASTE_PATH)] : []),
     ...(stores.data ?? []).map((store) => entry(`/store/${store.slug}`, store.updated_at)),
     ...(listings.data ?? []).map((listing) => entry(`/shop/${listing.id}`, listing.created_at)),
     ...(gigs.data ?? []).map((gig) => entry(`/jobs/${gig.id}`, gig.updated_at)),
