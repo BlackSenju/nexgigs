@@ -19,6 +19,7 @@ import {
   sendMessage,
   startConversation,
 } from "@/lib/actions/messages";
+import { billingOptions, planMessage } from "@/lib/plan-prices";
 import { readMessagesLink, withMessage, type MessagesLink } from "@/lib/messages-thread";
 
 interface Conversation {
@@ -40,9 +41,21 @@ interface Message {
 interface LinkTarget {
   id?: string;
   draft?: string;
+  /** A whole message to start from, which can be sent as it is. */
+  opening?: string;
   /** A member you have no conversation with yet: one is made only when you choose to start it. */
   recipient?: { id: string; name: string };
   error?: string;
+}
+
+/** The message for a plan the customer picked weekly or monthly billing on, from the listing itself. */
+async function planOpening({ to, plan, billing }: MessagesLink): Promise<string | undefined> {
+  if (!to || !plan || !billing) return undefined;
+  const { data: item } = await createClient().from("nexgigs_shop_items")
+    .select("title, price, price_weekly, recurring_interval, price_basic, price_standard, price_premium")
+    .eq("id", plan).eq("seller_id", to).eq("is_active", true).maybeSingle();
+  const choice = item && billingOptions(item).find((o) => o.interval === billing);
+  return choice ? planMessage(item.title, choice) : undefined;
 }
 
 /** Finds the conversation a link asks for, and any first line for it. */
@@ -56,8 +69,9 @@ async function openFromLink(params: MessagesLink): Promise<LinkTarget> {
     if (params.to) {
       const result = await findConversationWith(params.to);
       if (result.error) return { error: result.error };
-      if (result.conversationId) return { id: result.conversationId };
-      return { recipient: { id: params.to, name: result.otherName ?? "this member" } };
+      const opening = await planOpening(params);
+      if (result.conversationId) return { id: result.conversationId, opening };
+      return { recipient: { id: params.to, name: result.otherName ?? "this member" }, opening };
     }
     if (params.conversation) return { id: params.conversation };
     return {};
@@ -84,6 +98,8 @@ export default function MessagesPage() {
   const [reportingMessageId, setReportingMessageId] = useState<string | null>(null);
   // The first line an order link fills in; sending only that says nothing.
   const [draft, setDraft] = useState("");
+  // Kept until the conversation it belongs to is started.
+  const [opening, setOpening] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const suggestionsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -103,11 +119,15 @@ export default function MessagesPage() {
       setConversations(result.conversations);
       setUserId(result.userId ?? "");
       if (linked.error) setNotice(linked.error);
-      if (linked.recipient) setRecipient(linked.recipient);
+      if (linked.recipient) {
+        setRecipient(linked.recipient);
+        setOpening(linked.opening ?? "");
+      }
       if (linked.id) {
         if (result.conversations.some((c) => c.id === linked.id)) {
           setSelectedConvo(linked.id);
           if (linked.draft) { setNewMessage(linked.draft); setDraft(linked.draft); }
+          else if (linked.opening) setNewMessage(linked.opening);
         } else if (!linked.error) {
           setNotice("That conversation isn't in your messages.");
         }
@@ -257,6 +277,7 @@ export default function MessagesPage() {
       setConversations(result.conversations);
       setRecipient(null);
       setSelectedConvo(started.conversationId);
+      if (opening) { setNewMessage(opening); setOpening(""); }
     } catch {
       setNotice("We couldn't start that conversation. Try again.");
     } finally {

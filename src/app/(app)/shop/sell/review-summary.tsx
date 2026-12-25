@@ -1,5 +1,5 @@
 import {
-  CONDITIONS, REFUND_OPTIONS, isSessionType, priceSuffix,
+  CONDITIONS, REFUND_OPTIONS, isSessionType, priceSuffix, takesWeeklyPrice,
   type ListingTypeConfig, type SellForm,
 } from "./sell-config";
 
@@ -22,6 +22,7 @@ function reviewRows(form: SellForm, typeConfig: ListingTypeConfig): Row[] {
     ["Title", form.title],
     ["Category", form.category],
     ["Price", `$${form.price || "0"}${priceSuffix(form)}`],
+    ...row(takesWeeklyPrice(form) && form.weeklyPrice, "Or weekly", `$${form.weeklyPrice}/weekly`),
     ...row(form.sessionDuration, "Duration", `${form.sessionDuration} min`),
     ...row(form.sessionFormat && isSessionType(form.listingType), "Session format", capitalize(words(form.sessionFormat))),
     ...row(form.groupMaxSize, "Max group", form.groupMaxSize),

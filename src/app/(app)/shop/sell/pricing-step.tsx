@@ -12,7 +12,7 @@ import { ChoiceGroup, FormSection, ProLockedLink, StepActions } from "./form-par
 import { PricingHelper } from "./pricing-helper";
 import { ReviewSummary } from "./review-summary";
 import {
-  BILLING_INTERVALS, REFUND_OPTIONS, priceSuffix,
+  BILLING_INTERVALS, REFUND_OPTIONS, priceSuffix, takesWeeklyPrice,
   type ListingTypeConfig, type PricingSuggestion, type SellForm, type UpdateForm,
 } from "./sell-config";
 
@@ -130,6 +130,20 @@ export function PricingStep({
             <Button variant="ghost" size="sm" onClick={() => updateForm({ recurringInterval: "" })}>
               Remove subscription
             </Button>
+          </div>
+        )}
+        {takesWeeklyPrice(form) && (
+          <div className="space-y-2">
+            <CurrencyInput
+              label="Price per week (optional)"
+              value={form.weeklyPrice}
+              onChange={(value) => updateForm({ weeklyPrice: value })}
+              min={1}
+              placeholder="0.00"
+            />
+            <p className="text-xs leading-5 text-fg-subtle">
+              Add one and customers choose to pay weekly or monthly.
+            </p>
           </div>
         )}
       </FormSection>
