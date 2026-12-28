@@ -6,7 +6,7 @@ const { resolve } = require("node:path");
 const { test, before } = require("node:test");
 
 const MIGRATION = readFileSync(
-  resolve(__dirname, "../supabase/migrations/20261227000000_tighten_member_writes.sql"),
+  resolve(__dirname, "../supabase/migrations/20261228000000_tighten_member_writes.sql"),
   "utf8",
 );
 const ME = "a0000000-0000-4000-8000-000000000001";
