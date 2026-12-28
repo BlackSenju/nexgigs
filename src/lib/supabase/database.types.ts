@@ -2232,6 +2232,7 @@ export type Database = {
           price_basic: number | null
           price_premium: number | null
           price_standard: number | null
+          price_weekly: number | null
           recurring_interval: string | null
           refund_policy: string | null
           seller_id: string | null
@@ -2286,6 +2287,7 @@ export type Database = {
           price_basic?: number | null
           price_premium?: number | null
           price_standard?: number | null
+          price_weekly?: number | null
           recurring_interval?: string | null
           refund_policy?: string | null
           seller_id?: string | null
@@ -2340,6 +2342,7 @@ export type Database = {
           price_basic?: number | null
           price_premium?: number | null
           price_standard?: number | null
+          price_weekly?: number | null
           recurring_interval?: string | null
           refund_policy?: string | null
           seller_id?: string | null
