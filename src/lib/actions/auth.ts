@@ -322,7 +322,8 @@ export async function login(input: LoginInput, next?: string | null) {
       emailHash: limitKey("audit", parsed.data.email),
       reason,
     });
-    return { error: LOGIN_FAILURE_MESSAGES[reason] };
+    // Only known once the password was right, so offering a new link gives nothing away.
+    return { error: LOGIN_FAILURE_MESSAGES[reason], needsConfirmation: reason === "email_not_confirmed" };
   }
 
   // Check if user has MFA enabled
