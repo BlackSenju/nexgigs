@@ -8,8 +8,9 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function ListingFulfillmentPage({ params }: { params: { id: string } }) {
-  if (!UUID.test(params.id)) notFound();
+export default async function ListingFulfillmentPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -18,7 +19,7 @@ export default async function ListingFulfillmentPage({ params }: { params: { id:
     supabase
       .from("nexgigs_shop_items")
       .select("id, title, seller_id, listing_type, pickup_enabled, local_delivery_enabled, delivery_radius_miles, delivery_fee_cents, shipping_enabled, shipping_fee_cents, stock_quantity")
-      .eq("id", params.id)
+      .eq("id", id)
       .eq("seller_id", user.id)
       .maybeSingle(),
     // RLS: a seller reads only their own spot.

@@ -139,7 +139,7 @@ async function resolveOrigin(supabase: Supabase, input: Input, notices: string[]
     return { latitude: match.latitude, longitude: match.longitude, label: String(match.label) };
   }
 
-  if (!allowGeocoderFallback(clientKey())) {
+  if (!allowGeocoderFallback(await clientKey())) {
     notices.push("Too many place searches. Wait a few minutes and try again. Showing all listings for now.");
     return null;
   }
@@ -297,8 +297,8 @@ async function preferredState(supabase: Supabase, near: string): Promise<string 
   return STATE_CODE.test(home) ? home : null;
 }
 
-function clientKey(): string {
-  const h = headers();
+async function clientKey(): Promise<string> {
+  const h = await headers();
   const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
   return forwarded || h.get("x-real-ip") || "unknown";
 }

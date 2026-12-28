@@ -12,6 +12,9 @@ import { getSavedJobs } from "@/lib/actions/analytics";
 import { getFavoriteItems } from "@/lib/actions/social";
 import { catalogPriceSuffix, tidyPlace } from "@/lib/shop-card";
 
+// Reads the signed-in session, so it is never built ahead of time.
+export const dynamic = "force-dynamic";
+
 type SavedJob = NonNullable<Awaited<ReturnType<typeof getSavedJobs>>[number]["job"]>;
 type SavedJobRow = SavedJob extends readonly (infer Row)[] ? Row : SavedJob;
 

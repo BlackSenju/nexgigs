@@ -33,14 +33,14 @@ export async function signup(input: SignupInput, next?: string | null) {
   // Limited per email and per network address, counted across all servers.
   const signupAllowed = await withinLimits([
     ["signupPerEmail", parsed.data.email],
-    ["signupPerIp", clientAddress(headers())],
+    ["signupPerIp", clientAddress(await headers())],
   ]);
   if (!signupAllowed) {
     return { error: "Too many sign-up attempts. Please wait a few minutes and try again." };
   }
 
   const supabase = createClient();
-  const requestHeaders = headers();
+  const requestHeaders = await headers();
   const { data, error: signUpError } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -289,7 +289,7 @@ export async function login(input: LoginInput, next?: string | null) {
   }
 
   // Limited per email and per network address, counted across all servers.
-  const address = clientAddress(headers());
+  const address = clientAddress(await headers());
   const loginAllowed = await withinLimits([
     // Unknown address: fall back to the email alone rather than skip the tight limit.
     ["loginPerEmailAndIp", address === "unknown" ? parsed.data.email : `${parsed.data.email}|${address}`],
@@ -375,7 +375,7 @@ export async function requestPasswordReset(
   }
   const email = parsed.data.email.trim().toLowerCase();
 
-  const requestHeaders = headers();
+  const requestHeaders = await headers();
   const allowed = await withinLimits([
     ["passwordResetPerEmail", email],
     ["passwordResetPerIp", clientAddress(requestHeaders)],

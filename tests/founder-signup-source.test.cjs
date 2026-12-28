@@ -81,7 +81,7 @@ test("sign-ups are counted per source, most first, with the launch area split ou
 
 test("the page reads ?src= then utm_source, and the action stores the cleaned code", () => {
   const page = read("src/app/founders/page.tsx");
-  assert.match(page, /normalizeSignupSource\(first\(searchParams\.src\) \?\? first\(searchParams\.utm_source\)\)/);
+  assert.match(page, /normalizeSignupSource\(first\(query\.src\) \?\? first\(query\.utm_source\)\)/);
   assert.match(page, /<FoundersForm [^>]*source=\{source\}/);
   const form = read("src/app/founders/founders-form.tsx");
   assert.match(form, /ref: referralCode, source, website/);

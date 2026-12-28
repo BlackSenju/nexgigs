@@ -72,10 +72,12 @@ function moneyLines(hire: HireRow, role: GigRole): [string, string][] {
 }
 
 export default async function HiredGigPage({ params, searchParams }: {
-  params: { id: string };
-  searchParams: { paid?: string };
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ paid?: string }>;
 }) {
-  if (!UUID.test(params.id)) notFound();
+  const { id } = await params;
+  const { paid } = await searchParams;
+  if (!UUID.test(id)) notFound();
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -87,7 +89,7 @@ export default async function HiredGigPage({ params, searchParams }: {
       job:nexgigs_jobs(id, title),
       poster:nexgigs_profiles!poster_id(first_name, last_initial),
       gigger:nexgigs_profiles!gigger_id(first_name, last_initial)`)
-    .eq("id", params.id).maybeSingle();
+    .eq("id", id).maybeSingle();
   if (error) throw new Error("Could not load this gig");
   if (!data) notFound();
 
@@ -97,7 +99,7 @@ export default async function HiredGigPage({ params, searchParams }: {
   const otherName = role === "hirer" ? displayName(hire.gigger, "Your gigger") : displayName(hire.poster, "The hirer");
   const status = gigStatusCopy(hire, role, otherName);
   const actions = gigActionsFor(role, hire);
-  const returned = searchParams.paid === "1" && hire.status === "awaiting_payment";
+  const returned = paid === "1" && hire.status === "awaiting_payment";
 
   // Until both reviews are in, RLS shows you only your own.
   const { data: myReview } = await supabase.from("nexgigs_ratings")

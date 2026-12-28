@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 
+// The same for everyone, so it is built once with the site.
+export const dynamic = "force-static";
+
 const assetLinks = [
   {
     relation: ["delegate_permission/common.handle_all_urls"],

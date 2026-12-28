@@ -12,8 +12,9 @@ export const metadata: Metadata = {
  * instead of stopping on page load, so email scanners that open every link
  * don't unsubscribe people by accident.
  */
-export default function LeaveFoundersPage({ searchParams }: { searchParams: { t?: string | string[] } }) {
-  const token = Array.isArray(searchParams.t) ? searchParams.t[0] : searchParams.t;
+export default async function LeaveFoundersPage({ searchParams }: { searchParams: Promise<{ t?: string | string[] }> }) {
+  const { t } = await searchParams;
+  const token = Array.isArray(t) ? t[0] : t;
   return (
     <div className="min-h-screen bg-background">
       <div className="border-b border-zinc-800">

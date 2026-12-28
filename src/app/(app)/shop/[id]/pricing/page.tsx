@@ -9,16 +9,17 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function ListingPricingPage({ params }: { params: { id: string } }) {
-  if (!UUID.test(params.id)) notFound();
+export default async function ListingPricingPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(signInPath(`/shop/${params.id}/pricing`));
+  if (!user) redirect(signInPath(`/shop/${id}/pricing`));
 
   const { data: item, error } = await supabase
     .from("nexgigs_shop_items")
     .select("id, title, price, price_weekly, recurring_interval, listing_type, price_basic, price_standard, price_premium")
-    .eq("id", params.id)
+    .eq("id", id)
     .eq("seller_id", user.id)
     .eq("is_active", true)
     .maybeSingle();

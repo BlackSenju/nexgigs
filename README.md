@@ -1,6 +1,6 @@
 # NexGigs
 
-NexGigs is a local gig and seller marketplace. The app uses Next.js 14, React, TypeScript, Tailwind, Supabase, Stripe Connect, and a PWA service worker.
+NexGigs is a local gig and seller marketplace. The app uses Next.js 15, React, TypeScript, Tailwind, Supabase, Stripe Connect, and a PWA service worker.
 
 ## Local setup
 

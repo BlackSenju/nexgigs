@@ -139,7 +139,7 @@ test("the Founding 100 invite carries the same source, or 'feature' when there w
 
 test("the page reads ?src= then utm_source, and the form and action pass it through", () => {
   const page = read("src/app/feature/page.tsx");
-  assert.match(page, /normalizeSignupSource\(first\(searchParams\.src\) \?\? first\(searchParams\.utm_source\)\)/);
+  assert.match(page, /normalizeSignupSource\(first\(query\.src\) \?\? first\(query\.utm_source\)\)/);
   assert.match(page, /<FeatureForm source=\{source\} \/>/);
   const form = read("src/app/feature/feature-form.tsx");
   assert.match(form, /consent: consent as true, source, website/);
@@ -246,7 +246,7 @@ test("the action uses the honeypot, a per-address limit and the service role", (
   const action = read("src/lib/actions/feature-requests.ts");
   assert.match(action, /^"use server";/);
   assert.match(action, /if \(input\.website\) return done;/);
-  assert.match(action, /withinLimit\("featureRequestPerIp", clientAddress\(headers\(\)\)\)/);
+  assert.match(action, /withinLimit\("featureRequestPerIp", clientAddress\(await headers\(\)\)\)/);
   assert.match(action, /createAdminClient\(\)/);
   assert.match(action, /eventType: "feature_request"/);
   // The honeypot check comes before anything is saved or sent.

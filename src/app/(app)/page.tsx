@@ -125,11 +125,11 @@ async function NewGigs({ city }: { city: string }) {
   );
 }
 
-export default async function HomePage({ searchParams }: { searchParams?: { next?: string | string[] } }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const { signedIn, firstName, city } = await viewer();
   // The auth return page sends people through here so their profile exists
   // (viewer, above) before they go back to the page they signed in from.
-  const next = safeNextPath(searchParams?.next);
+  const next = safeNextPath((await searchParams).next);
   if (signedIn && next !== AFTER_SIGN_IN) redirect(next);
   const place = city ?? HOME_CITY;
 

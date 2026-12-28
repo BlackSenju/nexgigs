@@ -19,6 +19,9 @@ import { BackButton } from "@/components/ui/back-button";
 import { BUSINESS_PLANS } from "@/lib/plan-features";
 import { cn } from "@/lib/utils";
 
+// Reads the signed-in session, so it is never built ahead of time.
+export const dynamic = "force-dynamic";
+
 const HOW_IT_WORKS = [
   {
     step: 1,

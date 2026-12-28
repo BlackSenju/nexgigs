@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import type { StorefrontPublicView, StorefrontSection } from "@/lib/actions/storefronts";
 import { StorefrontTheme } from "@/components/storefront/StorefrontTheme";
 import { HeroSection } from "@/components/storefront/sections/HeroSection";
@@ -99,9 +100,9 @@ export function StorefrontView({
 
         <footer className="border-t border-line pb-8 pt-6 text-center text-xs text-fg-subtle">
           Powered by{" "}
-          <a href="/" className="rounded font-semibold text-fg-muted underline-offset-2 hover:text-foreground hover:underline">
+          <Link href="/" className="rounded font-semibold text-fg-muted underline-offset-2 hover:text-foreground hover:underline">
             NexGigs
-          </a>
+          </Link>
         </footer>
       </main>
     </StorefrontTheme>
