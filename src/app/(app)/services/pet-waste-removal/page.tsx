@@ -34,16 +34,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const STEPS = [
-  { title: "Pick a plan", body: "Choose a one-time visit or a monthly plan above." },
+  { title: "Pick a plan", body: "Choose a one-time visit or a regular plan above." },
   { title: "Pure Grounds cleans the yard", body: "They remove the waste, bag it and haul it away." },
   { title: "You get photos", body: "They send completion photos after the visit, so you can see it's done." },
 ];
 
 const QUESTIONS = [
   { q: "Do I need to be home?", a: "No, as long as they can get into the yard. You can leave a gate unlocked or share a code." },
-  { q: "What if my yard is big?", a: "Monthly prices cover up to a quarter acre. Larger yards pay a small surcharge, set after the first visit. One-time visits are priced by yard size." },
+  { q: "What if my yard is big?", a: "Regular plan prices cover up to a quarter acre. Larger yards pay a small surcharge, set after the first visit. One-time visits are priced by yard size." },
   { q: "Do they come in winter?", a: "Yes. A major storm may move a visit by a day." },
-  { q: "Is there a contract?", a: "No. You can pause or cancel a monthly plan at any time. The listings are marked as no refunds, so ask before you pay if you're unsure." },
+  { q: "Is there a contract?", a: "No. You can pause or cancel a regular plan at any time. The listings are marked as no refunds, so ask before you pay if you're unsure." },
 ];
 
 export default async function PetWasteRemovalPage() {
@@ -91,7 +91,7 @@ export default async function PetWasteRemovalPage() {
           ))}
         </ul>
         <p className="mt-4 max-w-2xl text-sm leading-6 text-fg-muted">
-          Monthly plans are arranged by message: open the plan and message Pure Grounds. You need a free NexGigs account to book or message.
+          Regular plans are arranged by message: open the plan and message Pure Grounds. You need a free NexGigs account to book or message.
         </p>
       </section>
 

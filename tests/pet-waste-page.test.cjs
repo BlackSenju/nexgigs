@@ -16,9 +16,15 @@ compileFunction(outputText, ["require", "exports"])(require, page);
 
 const ONE_TIME = "568a9232-9b9f-4b46-a605-934d37fbda89";
 
-test("a plan shows its listing's current price, and goes when the listing does", () => {
-  const plans = page.currentPlans([{ id: ONE_TIME, price: 95 }, { id: "another-listing", price: 10 }]);
-  assert.deepEqual(plans.map(({ listingId, price }) => [listingId, price]), [[ONE_TIME, 95]]);
+const WEEKLY = "9227f576-e240-4466-bceb-094f39e81bce";
+
+test("a plan shows its listing's current price and billing, and goes when the listing does", () => {
+  const plans = page.currentPlans([
+    { id: ONE_TIME, price: 95, recurring_interval: null },
+    { id: WEEKLY, price: 25, recurring_interval: "weekly" },
+    { id: "another-listing", price: 10, recurring_interval: null },
+  ]);
+  assert.deepEqual(plans.map(({ listingId, price, per }) => [listingId, price, per]), [[ONE_TIME, 95, undefined], [WEEKLY, 25, "a week"]]);
   assert.deepEqual(page.currentPlans([]), []);
 });
 
