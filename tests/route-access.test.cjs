@@ -54,13 +54,13 @@ test("Next.js runs the middleware: it sits next to the app, not at the repo root
 test("pages that need an account are protected; browsing stays public", () => {
   for (const path of [
     "/dashboard", "/dashboard/storefront", "/orders", "/orders/e8fc7856", "/messages", "/notifications",
-    "/settings", "/settings/ai-profile", "/profile/me", "/shop/sell", "/shop/abc/fulfillment",
+    "/settings", "/settings/ai-profile", "/profile/me", "/shop/sell", "/shop/abc/fulfillment", "/shop/abc/pricing",
     "/jobs/post", "/jobs/123/instant-match", "/storefront-preview", "/admin", "/gigs", "/business",
   ]) assert.equal(isProtectedPath(path), true, path);
   for (const path of [
     "/", "/shop", "/shop/abc", "/shop/seller/abc", "/jobs", "/jobs/123", "/profile/abc", "/store/my-shop",
     "/login", "/signup", "/terms", "/privacy", "/how-it-works", "/safety", "/support", "/contact",
-    "/ordersx", "/dashboards", "/shop/abc/fulfillmentx",
+    "/ordersx", "/dashboards", "/shop/abc/fulfillmentx", "/shop/abc/pricingx",
   ]) assert.equal(isProtectedPath(path), false, path);
 });
 
