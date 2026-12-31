@@ -118,7 +118,7 @@ export function moderateJobPosting(input: {
 
   // Description length check
   if (input.description.length < 30) {
-    result.warnings.push("Description is very short — detailed descriptions get 2x more applicants");
+    result.warnings.push("Description is very short. More detail helps people decide to apply");
   }
 
   return result;

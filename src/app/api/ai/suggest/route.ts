@@ -4,8 +4,25 @@ import { buildProfile, improveJobDescription, professionalRewrite, suggestPricin
 import { moderateContent } from "@/lib/moderation";
 import { claimAiUse, releaseAiUse, type AiUse } from "@/lib/ai-usage";
 import { aiLimitMessage, type AiFeature } from "@/lib/ai-limits";
-import { apiError } from "@/lib/api-response";
+import { apiError, rateLimited } from "@/lib/api-response";
+import { withinLimit } from "@/lib/request-limits";
 import { safeError } from "@/lib/safe-error";
+
+/** Cuts text without leaving half an emoji at the end, which the AI service may refuse. */
+const shorten = (text: string, max: number) => text.slice(0, max).replace(/[\uD800-\uDBFF]$/, "");
+const textField = (value: unknown, max: number) => (typeof value === "string" ? shorten(value, max) : "");
+
+const MAX_EARLIER = 3;
+const MAX_EARLIER_LENGTH = 1500;
+
+/** The last few answers this member saw for the listing, as sent by the page. */
+function earlierAnswers(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((answer): answer is string => typeof answer === "string" && answer.trim() !== "")
+    .slice(-MAX_EARLIER)
+    .map((answer) => shorten(answer, MAX_EARLIER_LENGTH));
+}
 
 /**
  * POST /api/ai/suggest
@@ -20,7 +37,11 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { type, title, description, category, price, content } = body;
+  const { type, price, content } = body;
+  // Longer than any form allows. It only caps what one request can cost.
+  const title = textField(body.title, 300);
+  const description = textField(body.description, 10_000);
+  const category = textField(body.category, 100);
 
   // Which daily allowance each request uses. Pricing and replies have their
   // own, so the plan has to include them.
@@ -48,6 +69,9 @@ export async function POST(request: NextRequest) {
 
     // Then the plan and today's use, counted before the AI runs. A failed call
     // gives it back. Requests that don't use the AI skip this.
+    if (feature && !(await withinLimit("aiPerUser", user.id))) {
+      return rateLimited(10 * 60, "That's a lot of AI requests. Wait a few minutes and try again.");
+    }
     const use = feature ? await claimAiUse(user.id, feature) : null;
     if (feature && use && !use.allowed) {
       return NextResponse.json(
@@ -65,24 +89,18 @@ export async function POST(request: NextRequest) {
           description: description || "",
           category: category || "",
           price: price ? Number(price) : undefined,
+          previous: earlierAnswers(body.previous),
         });
 
         return NextResponse.json({
-          suggestions: result.suggestions?.length ? result.suggestions : ["Your listing looks good! Consider adding more details about timeline and requirements."],
-          improvedDescription: result.improvedDescription,
+          suggestions: result.suggestions,
           usage,
           warnings: modResult.warnings,
         });
       } catch (error) {
         safeError("ai.job_description", error);
         await giveBack(use);
-        // AI unavailable — return rule-based suggestions instead
-        const suggestions = [];
-        if (!title || title.length < 15) suggestions.push("Make your title more descriptive — specific titles get 2x more applicants.");
-        if (!description || description.length < 50) suggestions.push("Add more details to your description — what needs to be done, tools needed, timeline.");
-        if (!price) suggestions.push("Adding a budget helps giggers know if the job is right for them.");
-        if (suggestions.length === 0) suggestions.push("Your listing looks good!");
-        return NextResponse.json({ suggestions, warnings: modResult.warnings });
+        return apiError("server_error", "AI tips aren't available right now. This one wasn't counted, so try again later.");
       }
     }
 
@@ -94,6 +112,7 @@ export async function POST(request: NextRequest) {
           category: category || "",
           type: body.listingType === "shop" ? "shop" : "job",
           price: price ? Number(price) : undefined,
+          previous: earlierAnswers(body.previous),
         });
 
         return NextResponse.json({

@@ -141,6 +141,7 @@ function aiRoute({ use = USE, ai = async () => ({ rewrittenTitle: "T", rewritten
     "next/server": { NextResponse: { json: (body, init) => ({ status: init?.status ?? 200, body }) } },
     "@/lib/ai": { buildProfile: model, improveJobDescription: model, professionalRewrite: model, suggestPricing: model, suggestReply: model },
     "@/lib/moderation": { moderateContent: () => ({ blocked, warnings: [] }) },
+    "@/lib/request-limits": { withinLimit: async () => true },
     "@/lib/ai-usage": {
       claimAiUse: async (_id, feature) => { seen.claimed.push(feature); if (use instanceof Error) throw use; return use; },
       releaseAiUse: async () => { seen.released += 1; },

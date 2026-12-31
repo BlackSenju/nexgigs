@@ -20,6 +20,10 @@ function usageOf(data: { usage?: { remaining: number | null; limit: number | nul
   return typeof remaining === "number" && typeof limit === "number" ? { remaining, limit, feature } : null;
 }
 
+const MAX_EARLIER = 3;
+/** Keeps the newest answers, to send along so the next one is different. */
+const remember = (answers: string[], answer: string) => [...answers, answer].slice(-MAX_EARLIER);
+
 export function AIJobAssist({
   title,
   description,
@@ -40,6 +44,7 @@ export function AIJobAssist({
   const [rewrittenTitle, setRewrittenTitle] = useState<string | null>(null);
   const [usageInfo, setUsageInfo] = useState<{ remaining: number; limit: number; feature: string } | null>(null);
   const [needsUpgrade, setNeedsUpgrade] = useState(false);
+  const [earlier, setEarlier] = useState<{ tips: string[]; rewrites: string[] }>({ tips: [], rewrites: [] });
 
   async function handleGetSuggestions() {
     if (!title && !description) {
@@ -63,6 +68,7 @@ export function AIJobAssist({
           description: description || "",
           category: category || "",
           price: price || 0,
+          previous: earlier.tips,
         }),
       });
 
@@ -74,7 +80,7 @@ export function AIJobAssist({
           setSuggestions([data.error]);
           setUsageInfo({ remaining: 0, limit: data.limit ?? 0, feature: "tips" });
         } else {
-          setSuggestions([`AI service returned an error (${res.status}). Your post can still be submitted.`]);
+          setSuggestions([data.error || "AI tips aren't available right now. You can still post."]);
         }
         setShow(true);
         setLoading(false);
@@ -87,8 +93,9 @@ export function AIJobAssist({
         setBlocked(true);
         setBlockReason(data.reason || "Content not allowed");
       } else {
-        setSuggestions(data.suggestions || ["Your listing looks good!"]);
-        setImprovedDesc(data.improvedDescription || null);
+        const tips: string[] = data.suggestions ?? [];
+        setSuggestions(tips);
+        setEarlier((seen) => ({ ...seen, tips: remember(seen.tips, tips.join("\n")) }));
         setWarnings(data.warnings || []);
         setNeedsUpgrade(false);
         setUsageInfo(usageOf(data, "tips"));
@@ -104,11 +111,16 @@ export function AIJobAssist({
   async function handleRewrite() {
     if (!title && !description) return;
     setRewriting(true);
+    // Old tips under a new rewrite made the two buttons look the same.
+    setSuggestions([]);
+    setImprovedDesc(null);
+    setWarnings([]);
+    setBlocked(false);
     try {
       const res = await fetch("/api/ai/suggest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "rewrite", title, description, category, price }),
+        body: JSON.stringify({ type: "rewrite", title, description, category, price, previous: earlier.rewrites }),
       });
       const data = await res.json();
       if (!res.ok && data.upgrade) {
@@ -116,9 +128,14 @@ export function AIJobAssist({
         setSuggestions([data.error]);
         setUsageInfo({ remaining: 0, limit: data.limit ?? 0, feature: "rewrite" });
         setShow(true);
+      } else if (data.blocked) {
+        setBlocked(true);
+        setBlockReason(data.reason || "Content not allowed");
+        setShow(true);
       } else if (data.rewrittenDescription && onApplySuggestion) {
         setRewrittenTitle(data.rewrittenTitle || null);
         setImprovedDesc(data.rewrittenDescription);
+        setEarlier((seen) => ({ ...seen, rewrites: remember(seen.rewrites, data.rewrittenDescription) }));
         setNeedsUpgrade(false);
         setUsageInfo(usageOf(data, "rewrite"));
         setShow(true);
