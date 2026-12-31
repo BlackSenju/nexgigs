@@ -346,7 +346,7 @@ test("goals are whole dollars in the range the database allows", () => {
   assert.match(source("supabase/migrations/20261225000000_plan_features.sql"), new RegExp(`daily between 1 and ${goals.MAX_GOAL}\\b`));
 });
 
-test("only Pro and Elite can save goals, and only their own", async () => {
+test("every member can save goals, on any plan, and only their own", async () => {
   const save = async (tier, input = { daily: 80, weekly: 400, monthly: 1500 }, user) => {
     const admin = fakeSupabase();
     const action = load("src/lib/actions/earnings-goals.ts", {
@@ -355,19 +355,25 @@ test("only Pro and Elite can save goals, and only their own", async () => {
     });
     return { result: await action.saveEarningsGoals(input), saved: admin.calls.find(([, name]) => name === "upsert")?.[2] };
   };
-  for (const tier of ["pro", "elite"]) {
+  for (const tier of [null, "pro", "elite", "business_growth"]) {
     const { result, saved } = await save(tier);
-    assert.equal(result.ok, true);
+    assert.equal(result.ok, true, String(tier));
     assert.deepEqual([saved.user_id, saved.daily, saved.weekly, saved.monthly], ["u1", 80, 400, 1500]);
   }
-  for (const attempt of [save(null), save("business_growth"), save("pro", { daily: 0, weekly: 1, monthly: 1 }), save("pro", undefined, null)]) {
+  for (const attempt of [save(null, { daily: 0, weekly: 1, monthly: 1 }), save("pro", undefined, null)]) {
     const { result, saved } = await attempt;
     assert.equal(result.ok, false);
     assert.equal(saved, undefined);
   }
   // Extra fields from a tampered request never reach the table.
-  const { saved } = await save("pro", { daily: 1, weekly: 2, monthly: 3, user_id: "someone-else" });
+  const { saved } = await save(null, { daily: 1, weekly: 2, monthly: 3, user_id: "someone-else" });
   assert.equal(saved.user_id, "u1");
+});
+
+test("own goals are listed as free, not as a reason to buy Pro", () => {
+  assert.ok(GIGGER_PLANS.free.includes("Set your own earnings goals"));
+  assert.ok(![...GIGGER_PLANS.pro, ...GIGGER_PLANS.elite].some((line) => /goal/i.test(line)));
+  assert.doesNotMatch(source("src/components/earnings/earnings-tracker.tsx"), /Pro\b|\/subscription/);
 });
 
 // ── High demand alerts ─────────────────────────────────────────────────

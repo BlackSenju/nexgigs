@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Flame, Target, TrendingUp } from "lucide-react";
 import { GoalForm } from "@/components/earnings/goal-form";
 import {
-  DEFAULT_GOALS, PERIODS, STREAK_DAYS, canSetGoals, earnedSince, periodStarts, streakDays,
+  DEFAULT_GOALS, PERIODS, STREAK_DAYS, earnedSince, periodStarts, streakDays,
   type EarningsGoals, type Period,
 } from "@/lib/earnings-goals";
 import { createClient } from "@/lib/supabase/client";
@@ -15,7 +14,6 @@ interface Progress {
   earned: Record<Period, number>;
   goals: EarningsGoals;
   streak: number;
-  canEdit: boolean;
 }
 
 async function loadProgress(): Promise<Progress | null> {
@@ -27,8 +25,7 @@ async function loadProgress(): Promise<Progress | null> {
   const starts = periodStarts(now);
   // Far enough back for the month, a week that began last month, and the streak.
   const since = new Date(now.getFullYear(), now.getMonth(), now.getDate() - Math.max(STREAK_DAYS, 31));
-  const [plan, saved, finished] = await Promise.all([
-    supabase.from("nexgigs_subscriptions").select("tier").eq("user_id", user.id).eq("status", "active").maybeSingle(),
+  const [saved, finished] = await Promise.all([
     supabase.from("nexgigs_earnings_goals").select("daily, weekly, monthly").eq("user_id", user.id).maybeSingle(),
     supabase.from("nexgigs_hired_jobs").select("agreed_price, completed_at").eq("gigger_id", user.id)
       .in("status", ["completed", "payment_released"]).gte("completed_at", since.toISOString()),
@@ -38,17 +35,14 @@ async function loadProgress(): Promise<Progress | null> {
   if (saved.error) console.error("[earnings-goals]", saved.error.message);
 
   const gigs = finished.data ?? [];
-  const canEdit = canSetGoals(plan.data?.tier);
   return {
     earned: {
       daily: earnedSince(gigs, starts.daily),
       weekly: earnedSince(gigs, starts.weekly),
       monthly: earnedSince(gigs, starts.monthly),
     },
-    // Saved goals are kept if the plan ends, and used again if it comes back.
-    goals: canEdit && saved.data ? saved.data : DEFAULT_GOALS,
+    goals: saved.data ?? DEFAULT_GOALS,
     streak: streakDays(gigs, now),
-    canEdit,
   };
 }
 
@@ -134,14 +128,10 @@ export function EarningsTracker() {
             onSaved={(goals) => { setProgress({ ...progress, goals }); setEditing(false); }}
             onCancel={() => setEditing(false)}
           />
-        ) : progress.canEdit ? (
+        ) : (
           <button type="button" onClick={() => setEditing(true)} className="block w-full text-center text-xs font-medium text-accent-ink hover:underline">
             Change your goals
           </button>
-        ) : (
-          <Link href="/subscription" className="block text-center text-xs text-zinc-500 transition-colors hover:text-accent-ink-hover">
-            Set your own goals with Pro
-          </Link>
         )}
       </div>
     </div>

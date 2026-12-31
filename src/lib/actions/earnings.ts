@@ -1,107 +1,64 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { FIRST_YEAR, type PaidGig } from "@/lib/earnings";
 import { giggerEarnings } from "@/lib/gig-payments";
+import { safeError } from "@/lib/safe-error";
+import { createClient } from "@/lib/supabase/server";
+
+type FinishedGigs = { ok: true; name: string; gigs: PaidGig[] } | { ok: false; error: string };
+type Person = { first_name: string | null; last_initial: string | null } | null;
+
+const LOAD_FAILED = "We couldn't load your earnings. Please try again.";
+const cents = (dollars: number) => Math.round(dollars * 100);
+const personName = (p: Person) =>
+  p?.first_name ? `${p.first_name}${p.last_initial ? ` ${p.last_initial}.` : ""}` : "A former member";
 
 /**
- * Get earnings summary for the current user.
+ * The signed-in member's finished gigs around a year. It reads a day extra on
+ * each side, because the browser decides which year a gig belongs to in the
+ * member's own time zone (yearlyEarnings).
  */
-export async function getEarningsSummary(year?: number) {
+export async function getFinishedGigs(year: number): Promise<FinishedGigs> {
+  if (!Number.isInteger(year) || year < FIRST_YEAR || year > new Date().getUTCFullYear() + 1) {
+    return { ok: false, error: LOAD_FAILED };
+  }
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return { ok: false, error: "Sign in to see your earnings." };
 
-  const targetYear = year ?? new Date().getFullYear();
-  const startDate = `${targetYear}-01-01`;
-  const endDate = `${targetYear}-12-31`;
+  const [hires, profile] = await Promise.all([
+    supabase
+      .from("nexgigs_hired_jobs")
+      .select(`
+        id, agreed_price, gigger_commission_rate, gigger_payout_cents, completed_at,
+        job:nexgigs_jobs(title, category, city),
+        poster:nexgigs_profiles!poster_id(first_name, last_initial)
+      `)
+      .eq("gigger_id", user.id)
+      .in("status", ["completed", "payment_released"])
+      .gte("completed_at", new Date(Date.UTC(year - 1, 11, 31)).toISOString())
+      .lt("completed_at", new Date(Date.UTC(year + 1, 0, 2)).toISOString()),
+    supabase.from("nexgigs_profiles").select("first_name, last_initial").eq("id", user.id).maybeSingle(),
+  ]);
+  if (hires.error) return { ok: false, error: safeError("earnings.load", hires.error, LOAD_FAILED) };
 
-  // Get all completed hired jobs for this gigger
-  const { data: jobs } = await supabase
-    .from("nexgigs_hired_jobs")
-    .select(`
-      id, agreed_price, gigger_commission_rate, gigger_payout_cents, completed_at, created_at,
-      job:nexgigs_jobs(title, category, city),
-      poster:nexgigs_profiles!poster_id(first_name, last_initial)
-    `)
-    .eq("gigger_id", user.id)
-    .in("status", ["completed", "payment_released"])
-    .gte("completed_at", startDate)
-    .lte("completed_at", endDate)
-    .order("completed_at", { ascending: false });
-
-  const completedJobs = jobs ?? [];
-  // Each hire keeps the commission rate the gigger had when hired, and the payout sent.
-  const earned = completedJobs.map((j) => giggerEarnings(j));
-  const sumCents = (pick: (e: (typeof earned)[number]) => number) =>
-    earned.reduce((sum, e) => sum + Math.round(pick(e) * 100), 0) / 100;
-
-  const totalEarned = sumCents((e) => e.gross);
-  const totalFees = sumCents((e) => e.fee);
-  const netEarnings = sumCents((e) => e.net);
-
-  // Monthly breakdown
-  const monthlyBreakdown: Array<{ month: string; earned: number; jobs: number }> = [];
-  for (let m = 0; m < 12; m++) {
-    const monthJobs = completedJobs.filter((j) => {
-      const d = new Date(j.completed_at as string);
-      return d.getMonth() === m;
-    });
-    const monthEarned = monthJobs.reduce(
-      (sum, j) => sum + Number(j.agreed_price ?? 0), 0
-    );
-    monthlyBreakdown.push({
-      month: new Date(targetYear, m).toLocaleString("en-US", { month: "short" }),
-      earned: monthEarned,
-      jobs: monthJobs.length,
-    });
-  }
-
-  return {
-    year: targetYear,
-    totalEarned,
-    totalFees,
-    netEarnings,
-    totalJobs: completedJobs.length,
-    monthlyBreakdown,
-    transactions: completedJobs.map((j, i) => ({
-      id: j.id,
-      amount: earned[i].gross,
-      fee: earned[i].fee,
-      net: earned[i].net,
-      date: j.completed_at as string,
-      jobTitle: String((j.job as unknown as Record<string, unknown>)?.title ?? "Unknown"),
-      category: String((j.job as unknown as Record<string, unknown>)?.category ?? ""),
-      city: String((j.job as unknown as Record<string, unknown>)?.city ?? ""),
-      poster: (() => {
-        const p = j.poster as unknown as Record<string, string> | null;
-        return p ? `${p.first_name} ${p.last_initial}.` : "Unknown";
-      })(),
-    })),
-    needs1099: totalEarned >= 600,
-  };
-}
-
-/**
- * Generate CSV data for earnings export.
- */
-export async function generateEarningsCSV(year?: number): Promise<string | null> {
-  const data = await getEarningsSummary(year);
-  if (!data) return null;
-
-  const headers = "Date,Job Title,Category,City,Client,Gross Amount,Platform Fee,Net Earnings";
-  const rows = data.transactions.map((t) =>
-    `${new Date(t.date).toLocaleDateString()},\"${t.jobTitle}\",\"${t.category}\",\"${t.city}\",\"${t.poster}\",${t.amount.toFixed(2)},${t.fee.toFixed(2)},${t.net.toFixed(2)}`
-  );
-
-  const summary = [
-    "",
-    `Total Gross Earnings,$${data.totalEarned.toFixed(2)}`,
-    `Total Platform Fees,$${data.totalFees.toFixed(2)}`,
-    `Total Net Earnings,$${data.netEarnings.toFixed(2)}`,
-    `Total Completed Jobs,${data.totalJobs}`,
-    `Year,${data.year}`,
-    `1099 Required (>=$600),${data.needs1099 ? "YES" : "NO"}`,
-  ];
-
-  return [headers, ...rows, ...summary].join("\n");
+  const gigs = (hires.data ?? []).flatMap((hire) => {
+    if (!hire.completed_at) return [];
+    const job = hire.job as unknown as { title: string; category: string; city: string } | null;
+    // Each hire keeps the fee rate it was made at, and the payout that was sent.
+    const pay = giggerEarnings(hire);
+    return [{
+      id: hire.id,
+      completedAt: hire.completed_at,
+      title: job?.title ?? "A gig that was removed",
+      category: job?.category ?? "",
+      city: job?.city ?? "",
+      client: personName(hire.poster as unknown as Person),
+      grossCents: cents(pay.gross),
+      feeCents: cents(pay.fee),
+      netCents: cents(pay.net),
+    }];
+  });
+  const me = profile.data;
+  return { ok: true, name: me?.first_name ? personName(me) : "", gigs };
 }
