@@ -219,7 +219,7 @@ function ApplicantManagementPageInner() {
   async function goToCheckout() {
     if (!hiring) return;
     setCheckoutBusy(true);
-    const result = await startGigHire(hiring.applicationId);
+    const result = await startGigHire(hiring.applicationId, hiring.preview.hirerTotalCents);
     if (!result.ok) {
       setCheckoutBusy(false);
       setHiring(null);
