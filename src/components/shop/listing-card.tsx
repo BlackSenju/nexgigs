@@ -6,7 +6,6 @@ import { Rating } from "@/components/ui/rating";
 import { cn } from "@/lib/utils";
 import { BusinessBadge } from "@/components/ui/business-badge";
 import { FounderBadge } from "@/components/ui/founder-badge";
-import { LevelBadge } from "@/components/ui/level-badge";
 
 /** Everything a listing card can show. Only `id`, `title` and `price` are required. */
 export interface ListingCardData {
@@ -118,7 +117,6 @@ export function ListingCard({ listing, target, headingLevel: Heading = "h2", cla
               ) : sellerName}
               <BusinessBadge userId={sellerId} className="ml-1" />
               <FounderBadge userId={sellerId} className="ml-1" />
-              <LevelBadge userId={sellerId} className="ml-1" />
             </p>
           )}
         </div>

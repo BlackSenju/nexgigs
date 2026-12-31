@@ -471,7 +471,7 @@ export async function generateWeeklyDigest(input: {
   city: string;
   skills: string[];
   recentJobs: Array<{ title: string; category: string; price: number }>;
-  stats: { gigsCompleted: number; earned: number; xp: number };
+  stats: { gigsCompleted: number; earned: number };
 }): Promise<string> {
   return await quickAI(
     `You are writing a friendly weekly email digest for NexGigs. Keep it short, encouraging, and actionable. Use the user's name. Highlight relevant jobs near them. Include their stats. End with a motivating call-to-action. Format as HTML for email. Keep it under 200 words.`,
@@ -480,7 +480,7 @@ City: ${input.city}
 Skills: ${input.skills.join(", ") || "not set yet"}
 Recent jobs in their area:
 ${input.recentJobs.map((j) => `- ${j.title} (${j.category}) $${j.price}`).join("\n") || "No new jobs this week"}
-Stats: ${input.stats.gigsCompleted} gigs done, $${input.stats.earned} earned, ${input.stats.xp} XP
+Stats: ${input.stats.gigsCompleted} gigs done, $${input.stats.earned} earned
 
 Write a personalized weekly digest email.`
   );

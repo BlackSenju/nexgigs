@@ -71,6 +71,7 @@ const nextConfig = {
       { source: "/learn/:path*", destination: "/shop", permanent: false },
       { source: "/insurance/:path*", destination: "/safety", permanent: false },
       { source: "/ghost-wall/:path*", destination: "/safety", permanent: false },
+      { source: "/rewards/:path*", destination: "/dashboard", permanent: false },
     ];
   },
   async headers() {

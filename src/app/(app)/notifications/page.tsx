@@ -41,7 +41,6 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   hired: Briefcase,
   message: MessageSquare,
   review: Star,
-  xp: Zap,
   shop_sale: ShoppingBag,
   order: ShoppingBag,
   system: Bell,

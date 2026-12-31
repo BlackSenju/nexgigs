@@ -42,7 +42,7 @@ export async function getJobApplications(jobId: string) {
     .eq("job_id", jobId)
     .order("created_at", { ascending: false });
 
-  // Get ratings and XP for each applicant
+  // Get ratings and finished gigs for each applicant
   const enriched = await Promise.all(
     (applications ?? []).map(async (app) => {
       const giggerId = app.gigger_id;
@@ -50,7 +50,7 @@ export async function getJobApplications(jobId: string) {
       if (!giggerId) return { ...app, gigger_rating: null, gigger_xp: null, gigger_skills: [] };
       const [ratingRes, xpRes, skillsRes] = await Promise.all([
         supabase.from("nexgigs_user_ratings").select("average_rating, total_ratings").eq("user_id", giggerId).single(),
-        supabase.from("nexgigs_user_xp").select("current_level, level_title, gigs_completed").eq("user_id", giggerId).single(),
+        supabase.from("nexgigs_user_xp").select("gigs_completed").eq("user_id", giggerId).single(),
         supabase.from("nexgigs_skills").select("skill_name").eq("user_id", giggerId).limit(5),
       ]);
       return {

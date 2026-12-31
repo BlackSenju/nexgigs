@@ -14,7 +14,6 @@ export const GIGGER_PLANS = {
     "1 AI rewrite per day",
     "1 AI Instant Match per day",
     "Distance & Near Me sorting",
-    "XP and levels",
   ],
   pro: [
     "Everything in Free",

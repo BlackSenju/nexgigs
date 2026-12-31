@@ -11,7 +11,7 @@
  */
 export const PROTECTED_PREFIXES = [
   "/dashboard", "/gigs", "/messages", "/saved", "/orders", "/notifications",
-  "/profile/me", "/settings", "/rewards", "/earnings", "/subscription",
+  "/profile/me", "/settings", "/earnings", "/subscription",
   "/jobs/post", "/jobs/ai-matches", "/shop/sell", "/storefront-preview",
   "/business", "/admin", "/account/leaving",
 ] as const;
