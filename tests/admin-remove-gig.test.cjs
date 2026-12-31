@@ -29,14 +29,14 @@ const { LIVE_HIRE_STATUSES } = load("src/lib/gig-payments.ts");
 const ME = "admin-1";
 
 /** A small stand-in database that really filters, updates and refuses to delete. */
-function database(tables, failing = {}) {
+function database(tables, failing = {}, onUpdate = () => {}) {
   const from = (table) => {
     let rows = tables[table];
     let change = null;
     const run = () => {
       const error = failing[`${table}:${change ? "update" : "select"}`];
       if (error) return { data: null, error };
-      if (change) rows.forEach((row) => Object.assign(row, change));
+      if (change) { rows.forEach((row) => Object.assign(row, change)); onUpdate(table, tables); }
       return { data: rows.map((row) => ({ ...row })), error: null };
     };
     const query = {
@@ -56,7 +56,7 @@ function database(tables, failing = {}) {
   return { from, rpc: async () => ({ error: null }), auth: { getUser: async () => ({ data: { user: { id: ME } } }) } };
 }
 
-function world({ admin = true, jobStatus = "open", hire = null, failing } = {}) {
+function world({ admin = true, jobStatus = "open", hire = null, failing, onUpdate } = {}) {
   const tables = {
     nexgigs_profiles: [{ id: ME, is_admin: admin, first_name: "Ann", last_initial: "A" }],
     nexgigs_jobs: [{ id: "g1", title: "Mow", status: jobStatus, poster_id: "p1" }, { id: "g2", title: "Paint", status: "open", poster_id: "p1" }],
@@ -67,7 +67,7 @@ function world({ admin = true, jobStatus = "open", hire = null, failing } = {}) 
     ],
   };
   const audit = [];
-  const client = database(tables, failing);
+  const client = database(tables, failing, onUpdate);
   const overrides = {
     "@/lib/supabase/server": { createClient: () => client },
     "@/lib/supabase/admin": { createAdminClient: () => client },
@@ -95,6 +95,21 @@ test("a gig with a hire under way is left alone, and the admin is told", async (
     const w = world({ hire });
     assert.match((await w.admin.adminRemoveJob("g1")).error, /Someone is hired/, hire);
     assert.deepEqual([status(w, "nexgigs_jobs", "g1"), status(w, "nexgigs_applications", "a1")], ["open", "pending"]);
+  }
+});
+
+test("a hire that starts at the same moment wins, and everything goes back as it was", async () => {
+  for (const moment of ["nexgigs_jobs", "nexgigs_applications"]) {
+    let started = false;
+    const w = world({ onUpdate: (table, tables) => {
+      if (table !== moment || started) return;
+      started = true;
+      tables.nexgigs_hired_jobs.push({ id: "h9", job_id: "g1", status: "awaiting_payment" });
+    } });
+    assert.match((await w.admin.adminRemoveJob("g1")).error, /Someone is hired/, moment);
+    assert.deepEqual([status(w, "nexgigs_jobs", "g1"), status(w, "nexgigs_applications", "a1"), status(w, "nexgigs_applications", "a2")],
+      ["open", "pending", "accepted"], moment);
+    assert.equal(w.audit.length, 0);
   }
 });
 
