@@ -212,6 +212,7 @@
   }
   html:has(body > [data-print-root]),
   body:has(> [data-print-root]) {
+    color-scheme: light !important;
     background: #fff !important;
   }
 }
