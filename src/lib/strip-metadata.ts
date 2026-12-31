@@ -144,12 +144,15 @@ function gif(bytes: Uint8Array): Uint8Array {
   if (!/^GIF8[79]a$/.test(text(bytes, 0, 6))) throw new Damaged();
   let at = 13 + colourTable(take(bytes, 0, 13)[10]);
   const parts = [take(bytes, 0, at)];
-  while (at < bytes.length) {
+  let pictures = 0;
+  while (at < bytes.length && bytes[at] !== 0x3b) {
     const start = at;
-    if (bytes[at] === 0x3b) return join([...parts, take(bytes, at, 1)]);
     if (bytes[at] === 0x2c) {
       at = afterBlocks(bytes, at + 10 + colourTable(take(bytes, at, 10)[9]) + 1);
       parts.push(take(bytes, start, at - start));
+      pictures += 1;
+    } else if (bytes[at] === 0x00) {
+      at += 1; // a spare end mark, which some apps leave between parts
     } else if (bytes[at] === 0x21) {
       const label = bytes[at + 1];
       at = afterBlocks(bytes, at + 2);
@@ -160,47 +163,128 @@ function gif(bytes: Uint8Array): Uint8Array {
       throw new Damaged();
     }
   }
-  throw new Damaged();
+  if (pictures === 0) throw new Damaged();
+  // Some apps leave out the end mark. Every viewer still opens the file.
+  return join([...parts, new Uint8Array([0x3b])]);
 }
 
 // ── MP4 and MOV ─────────────────────────────────────────────────────────
 
-/** Boxes that only hold other boxes and can have details inside them. */
-const BOX_PARENTS = new Set(["moov", "trak"]);
-/** Real files go two deep (moov, then trak). A crafted one could nest until the server runs out of stack. */
-const MAX_BOX_DEPTH = 4;
-/** Boxes of details: place, phone, title. */
-const BOX_DETAILS = new Set(["udta", "meta", "uuid"]);
+/** Boxes of details: place, phone, title. Unused space can hold leftovers of them. */
+const BOX_DETAILS = new Set(["udta", "meta", "uuid", "free", "skip"]);
+/** Boxes that start with when the video was made and last changed. */
+const BOX_TIMES = new Set(["mvhd", "tkhd", "mdhd"]);
 
-/**
- * Blanks detail boxes where they are instead of removing them, because the
- * file points at its sound and pictures by position.
- */
-function blankBoxes(out: Uint8Array, start: number, end: number, depth = 0): Set<string> {
-  if (depth > MAX_BOX_DEPTH) throw new Damaged();
-  const seen = new Set<string>();
+interface Box { name: string; start: number; body: number; end: number }
+
+/** The boxes side by side between two positions. A few spare bytes at the end are allowed. */
+function boxesIn(bytes: Uint8Array, start: number, end: number): Box[] {
+  const boxes: Box[] = [];
   let at = start;
-  while (at < end) {
-    const short = view(take(out, at, 8)).getUint32(0);
-    const name = text(out, at + 4, 4);
+  while (end - at >= 8) {
+    const short = view(take(bytes, at, 8)).getUint32(0);
     const header = short === 1 ? 16 : 8;
-    const size = short === 0 ? end - at : short === 1 ? Number(view(take(out, at, 16)).getBigUint64(8)) : short;
+    const size = short === 0 ? end - at : short === 1 ? Number(view(take(bytes, at, 16)).getBigUint64(8)) : short;
     if (size < header || at + size > end) throw new Damaged();
-    seen.add(name);
-    if (BOX_DETAILS.has(name)) {
-      out.set([0x66, 0x72, 0x65, 0x65], at + 4); // "free", which players skip
-      out.fill(0, at + header, at + size);
-    } else if (BOX_PARENTS.has(name)) {
-      blankBoxes(out, at + header, at + size, depth + 1);
-    }
+    boxes.push({ name: text(bytes, at + 4, 4), start: at, body: at + header, end: at + size });
     at += size;
   }
-  return seen;
+  return boxes;
+}
+
+function find(boxes: readonly Box[], name: string): Box {
+  const box = boxes.find((b) => b.name === name);
+  if (!box) throw new Damaged();
+  return box;
+}
+
+/** The nth 4-byte number in a box. */
+function word(bytes: Uint8Array, box: Box, index: number): number {
+  const at = box.body + index * 4;
+  if (at + 4 > box.end) throw new Damaged();
+  return view(bytes).getUint32(at);
+}
+
+// Boxes are blanked where they are instead of removed, because the file
+// points at its sound and pictures by position. `out` is always our own copy.
+
+function blank(out: Uint8Array, box: Box): void {
+  out.set([0x66, 0x72, 0x65, 0x65], box.start + 4); // "free", which players skip
+  out.fill(0, box.body, box.end);
+}
+
+function blankDetails(out: Uint8Array, boxes: readonly Box[]): void {
+  for (const box of boxes) {
+    if (BOX_DETAILS.has(box.name)) blank(out, box);
+    if (BOX_TIMES.has(box.name)) {
+      const [start, length] = [box.body + 4, out[box.body] === 1 ? 16 : 8];
+      if (start + length > box.end) throw new Damaged();
+      out.fill(0, start, start + length);
+    }
+  }
+}
+
+/** Blanks everything a track recorded, wherever in the file it was put. */
+function blankSamples(out: Uint8Array, media: readonly Box[]): void {
+  const info = find(media, "minf");
+  const table = find(boxesIn(out, info.body, info.end), "stbl");
+  const lists = boxesIn(out, table.body, table.end);
+  const sizes = find(lists, "stsz");
+  const groups = find(lists, "stsc");
+  const long = lists.some((box) => box.name === "co64");
+  const places = find(lists, long ? "co64" : "stco");
+
+  const [sameSize, samples] = [word(out, sizes, 1), word(out, sizes, 2)];
+  const [groupCount, chunks] = [word(out, groups, 1), word(out, places, 1)];
+  let sample = 0;
+  let group = 0;
+  let blanked = 0;
+  for (let chunk = 0; chunk < chunks && sample < samples; chunk += 1) {
+    while (group + 1 < groupCount && word(out, groups, 2 + (group + 1) * 3) <= chunk + 1) group += 1;
+    const count = Math.min(word(out, groups, 3 + group * 3), samples - sample);
+    let length = sameSize * count;
+    for (let i = 0; sameSize === 0 && i < count; i += 1) length += word(out, sizes, 3 + sample + i);
+    const start = long
+      ? word(out, places, 2 + chunk * 2) * 2 ** 32 + word(out, places, 3 + chunk * 2)
+      : word(out, places, 2 + chunk);
+    sample += count;
+    blanked += length;
+    // Real chunks don't overlap, so together they can't be longer than the file.
+    if (start + length > out.length || blanked > out.length) throw new Damaged();
+    out.fill(0, start, start + length);
+  }
+  if (sample < samples) throw new Damaged();
+}
+
+/** Cleans one track and says what kind it is. Anything but pictures and sound is blanked: some cameras log GPS there. */
+function cleanTrack(out: Uint8Array, track: Box, inPieces: boolean): string {
+  const parts = boxesIn(out, track.body, track.end);
+  const mediaBox = find(parts, "mdia");
+  const media = boxesIn(out, mediaBox.body, mediaBox.end);
+  const handler = find(media, "hdlr");
+  const kind = text(take(out, handler.body, 12), 8, 4);
+  if (kind === "vide" || kind === "soun") {
+    blankDetails(out, parts);
+    blankDetails(out, media);
+    return kind;
+  }
+  // A video saved in pieces lists its samples elsewhere, so we can't blank them all.
+  if (inPieces) throw new Damaged();
+  blankSamples(out, media);
+  blank(out, track);
+  return kind;
 }
 
 function video(bytes: Uint8Array): Uint8Array {
   const out = bytes.slice();
-  if (!blankBoxes(out, 0, out.length).has("moov")) throw new Damaged();
+  const top = boxesIn(out, 0, out.length);
+  const movie = find(top, "moov");
+  const parts = boxesIn(out, movie.body, movie.end);
+  const inPieces = top.some((box) => box.name === "moof");
+  const kinds = parts.filter((box) => box.name === "trak").map((track) => cleanTrack(out, track, inPieces));
+  if (!kinds.includes("vide")) throw new Damaged();
+  blankDetails(out, parts);
+  blankDetails(out, top);
   return out;
 }
 

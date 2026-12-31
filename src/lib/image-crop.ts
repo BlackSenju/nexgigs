@@ -55,6 +55,10 @@ export async function drawToBlob(
   // larger for a photo, so fall back to JPEG.
   const webp = await toBlob(canvas, "image/webp", 0.88);
   if (webp && webp.type === "image/webp") return webp;
+  // JPEG has no see-through, and would turn it black.
+  context.globalCompositeOperation = "destination-over";
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, width, height);
   const jpeg = await toBlob(canvas, "image/jpeg", 0.9);
   if (!jpeg) throw new Error("Your browser couldn't prepare this image.");
   return jpeg;

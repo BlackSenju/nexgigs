@@ -31,12 +31,13 @@ export function StepHeader({ step, name, title, description }: {
 }
 
 /** Goes to the previous step. Looks like the page's back button and sits in its place. */
-export function StepBackButton({ label, onClick }: { label: string; onClick: () => void }) {
+export function StepBackButton({ label, onClick, disabled = false }: { label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="mb-4 inline-flex min-h-9 items-center gap-1.5 rounded text-sm font-medium text-fg-muted transition-colors hover:text-foreground"
+      disabled={disabled}
+      className="mb-4 inline-flex min-h-9 items-center gap-1.5 rounded text-sm font-medium text-fg-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
     >
       <ArrowLeft aria-hidden="true" className="h-4 w-4" />
       {label}

@@ -31,7 +31,8 @@ const FIXTURES = require("./fixtures/photos-with-location.json");
 const file = (name) => new Uint8Array(Buffer.from(FIXTURES[name], "base64"));
 const has = (bytes, word) => Buffer.from(bytes).includes(word);
 const DETAILS = ["SECRETPHONE", "SECRETPLACE", "SECRETNOTE", "Exif", "eXIf", "EXIF", "XMP "];
-const PHOTOS = [["jpeg", "image/jpeg"], ["jpegProgressive", "image/jpeg"], ["png", "image/png"], ["webp", "image/webp"], ["gif", "image/gif"]];
+const PHOTOS = [["jpeg", "image/jpeg"], ["jpegProgressive", "image/jpeg"], ["png", "image/png"], ["webp", "image/webp"], ["gif", "image/gif"],
+  ["jpegCamera", "image/jpeg"], ["webpAnimated", "image/webp"]];
 
 // ── Taking the details out ───────────────────────────────────────────────
 
@@ -52,33 +53,90 @@ test("a phone's extra files after the picture are dropped too", () => {
   assert.equal(has(stripMetadata(motionPhoto, "image/jpeg"), "SECRETVIDEO"), false);
 });
 
-test("a GIF still loops", () => assert.ok(has(stripMetadata(file("gif"), "image/gif"), "NETSCAPE2.0")));
+test("what a picture needs to look right is kept", () => {
+  const before = file("jpegCamera");
+  const after = stripMetadata(before, "image/jpeg");
+  assert.ok(has(after, "ICC_PROFILE"), "its colours");
+  // The picture itself, restart marks included, is the same to the last byte.
+  const picture = (bytes) => Buffer.from(bytes).subarray(Buffer.from(bytes).indexOf(Buffer.from([0xff, 0xda])));
+  assert.ok(picture(before).includes(Buffer.from([0xff, 0xd0])), "the fixture has restart marks");
+  assert.deepEqual(picture(after), picture(before));
 
+  const moving = stripMetadata(file("webpAnimated"), "image/webp");
+  assert.equal(Buffer.from(moving).toString("latin1").split("ANMF").length - 1, 2, "both frames");
+  const flags = Buffer.from(moving).indexOf("VP8X") + 8;
+  assert.equal(moving[flags] & 0x0c, 0, "the header no longer claims details");
+  assert.equal(moving[flags] & 0x02, 0x02, "it still says it moves");
+  assert.equal(Buffer.from(moving).readUInt32LE(4), moving.length - 8);
+  assert.ok(has(stripMetadata(file("gif"), "image/gif"), "NETSCAPE2.0"), "a GIF still loops");
+});
+
+test("when a PNG was made is taken out", () => {
+  const whole = Buffer.from(file("png"));
+  const time = Buffer.from([0, 0, 0, 7, ...Buffer.from("tIME"), 0x07, 0xea, 12, 30, 9, 15, 0, 1, 2, 3, 4]);
+  const dated = new Uint8Array(Buffer.concat([whole.subarray(0, 33), time, whole.subarray(33)]));
+  assert.deepEqual(stripMetadata(dated, "image/png"), stripMetadata(file("png"), "image/png"));
+});
+
+test("a GIF with no end mark, or a spare one inside, still uploads", () => {
+  const whole = file("gif");
+  const clean = stripMetadata(whole, "image/gif");
+  assert.equal(whole.at(-1), 0x3b);
+  assert.deepEqual(stripMetadata(whole.slice(0, -1), "image/gif"), clean);
+  assert.deepEqual(stripMetadata(new Uint8Array([...whole.slice(0, -1), 0, 0x3b]), "image/gif"), clean);
+});
+
+const u32 = (...values) => { const b = Buffer.alloc(values.length * 4); values.forEach((v, i) => b.writeUInt32BE(v, i * 4)); return b; };
 const box = (name, ...content) => {
   const body = Buffer.concat(content.map((c) => Buffer.from(c)));
-  const head = Buffer.alloc(8);
-  head.writeUInt32BE(body.length + 8, 0);
-  head.write(name, 4, "latin1");
-  return Buffer.concat([head, body]);
+  return Buffer.concat([u32(body.length + 8), Buffer.from(name, "latin1"), body]);
 };
+const MADE = 0xe5e5e5e5;
+/** A track of `kind` whose two samples sit in one chunk at `place`. `wide` uses the 64-bit forms. */
+const track = (kind, place, sizes, wide = false) => box("trak",
+  wide ? box("tkhd", u32(0x01000000, 0, MADE, 0, MADE, 7)) : box("tkhd", u32(0, MADE, MADE, 7)),
+  box("mdia", box("mdhd", u32(0, MADE, MADE, 600)), box("hdlr", u32(0, 0), kind, u32(0, 0, 0)), box("udta", "SECRETNOTE"),
+    box("minf", box("stbl", box("stsc", u32(0, 1, 1, sizes.length, 1)), box("stsz", u32(0, 0, sizes.length, ...sizes)),
+      wide ? box("co64", u32(0, 1, 0, place)) : box("stco", u32(0, 1, place))))),
+  box("udta", "SECRETNOTE"));
+function movie({ wide = false, extra = [], kinds = ["vide", "soun", "meta"] } = {}) {
+  const media = { vide: "the pictures", soun: "the sound", meta: "SECRETGPS+43.03-87.90" };
+  const start = box("ftyp", "isom0000");
+  const data = box("mdat", ...kinds.map((k) => media[k]));
+  let place = start.length + 8;
+  const tracks = kinds.map((k) => { const at = place; place += media[k].length; return track(k, at, [4, media[k].length - 4], wide); });
+  return new Uint8Array(Buffer.concat([start, data,
+    box("moov", box("mvhd", u32(0, MADE, MADE, 600)), ...tracks, box("udta", box("\xa9xyz", "+43.0333-087.9000/")), box("meta", "SECRETPLACE")),
+    box("uuid", "SECRETPLACE"), box("free", "SECRETPLACE"), ...extra]));
+}
 
-test("a video loses its place without moving its sound or pictures", () => {
-  const movie = Buffer.concat([
-    box("ftyp", "isom0000"),
-    box("moov", box("mvhd", "timing"), box("trak", box("tkhd", "track"), box("udta", "SECRETNOTE")),
-      box("udta", box("\xa9xyz", "+43.0333-087.9000/")), box("meta", "SECRETPLACE")),
-    box("uuid", "SECRETPLACE"), box("mdat", "the video itself"),
-  ]);
+test("a video loses its place, time and hidden tracks without moving its sound or pictures", () => {
   for (const type of ["video/mp4", "video/quicktime"]) {
-    const after = stripMetadata(new Uint8Array(movie), type);
-    for (const word of ["+43.0333", "SECRETNOTE", "SECRETPLACE", "udta"]) assert.equal(has(after, word), false, word);
-    for (const word of ["mvhd", "timing", "tkhd"]) assert.ok(has(after, word), word);
-    assert.equal(after.length, movie.length);
-    assert.equal(Buffer.from(after).indexOf("the video itself"), movie.indexOf("the video itself"));
+    for (const wide of [false, true]) {
+      const before = movie({ wide });
+      const after = stripMetadata(before, type);
+      for (const word of ["43.03", "SECRET", "udta", "\xe5\xe5"]) {
+        assert.ok(has(before, Buffer.from(word, "latin1")), word);
+        assert.equal(has(after, Buffer.from(word, "latin1")), false, word);
+      }
+      assert.equal(after.length, before.length);
+      for (const word of ["the pictures", "the sound"]) {
+        assert.equal(Buffer.from(after).indexOf(word), Buffer.from(before).indexOf(word));
+      }
+      assert.equal(Buffer.from(after).toString("latin1").split("trak").length - 1, 2, "only pictures and sound are left");
+    }
   }
 });
 
-test("a video built to exhaust the server is refused", () => {
+test("a video saved in pieces uploads, unless it has a hidden track we can't fully blank", () => {
+  const pieces = [box("moof", box("mfhd", u32(0, 1))), box("mdat", "more")];
+  assert.ok(stripMetadata(movie({ kinds: ["vide", "soun"], extra: pieces }), "video/mp4"));
+  assert.equal(stripMetadata(movie({ extra: pieces }), "video/mp4"), null);
+  assert.ok(stripMetadata(movie({ extra: [Buffer.alloc(4)] }), "video/quicktime"), "spare bytes at the end are fine");
+  assert.equal(stripMetadata(movie({ kinds: ["soun"] }), "video/mp4"), null, "sound alone isn't a video");
+});
+
+test("a video built to tie up the server is refused quickly", () => {
   const levels = 100_000;
   const nested = new Uint8Array(levels * 8);
   const view = new DataView(nested.buffer);
@@ -87,6 +145,15 @@ test("a video built to exhaust the server is refused", () => {
     nested.set(Buffer.from("moov"), i * 8 + 4);
   }
   assert.equal(stripMetadata(nested, "video/mp4"), null);
+
+  // Hundreds of thousands of chunks that each claim the same 3 MB.
+  const chunks = 200_000;
+  const claims = box("moov", track("vide", 0, [1]), box("trak", box("mdia", box("hdlr", u32(0, 0), "meta"),
+    box("minf", box("stbl", box("stsc", u32(0, 1, 1, 1, 1)), box("stsz", u32(0, 3_000_000, chunks)),
+      box("stco", u32(0, chunks), Buffer.alloc(chunks * 4)))))));
+  const started = Date.now();
+  assert.equal(stripMetadata(new Uint8Array(Buffer.concat([claims, box("mdat", Buffer.alloc(3_000_000))])), "video/mp4"), null);
+  assert.ok(Date.now() - started < 2000);
 });
 
 test("a file that isn't what it says, or is cut short, is refused instead of passed on", () => {
@@ -240,6 +307,8 @@ test("Publish always stops spinning, and no page promises a size that can't uplo
   const page = source("src/app/(app)/shop/sell/page.tsx");
   const submit = page.slice(page.indexOf("async function handleSubmit"), page.indexOf("async function publish"));
   assert.match(submit, /finally \{\s+setUploadingImages\(false\);\s+setSubmitting\(false\);/);
+  // Going back mid-upload could undo a photo the seller just removed.
+  assert.match(page, /label="Back to details" disabled=\{submitting\}/);
   for (const path of ["shop/sell/page.tsx", "shop/sell/photo-picker.tsx", "profile/me/page.tsx"]) {
     assert.doesNotMatch(source(`src/app/(app)/${path}`), /10 ?MB/, path);
   }

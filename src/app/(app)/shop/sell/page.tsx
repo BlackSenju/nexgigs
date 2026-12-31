@@ -283,7 +283,7 @@ export default function SellPage() {
     <PageContainer width="narrow">
       {step === 0 && <BackButton fallbackHref="/profile/me" />}
       {step === 1 && <StepBackButton label="Change listing type" onClick={() => goToStep(0)} />}
-      {step === 2 && <StepBackButton label="Back to details" onClick={() => goToStep(1)} />}
+      {step === 2 && <StepBackButton label="Back to details" disabled={submitting} onClick={() => goToStep(1)} />}
 
       {step === 0 && (
         <StepHeader
