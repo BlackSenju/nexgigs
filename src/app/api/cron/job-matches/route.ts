@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, jobMatchesDigestEmail } from "@/lib/email";
+import { NO_POSTAL_ADDRESS, marketingRecipients, postalAddress } from "@/lib/marketing-email";
 import { calculateDistance } from "@/lib/distance";
 import { safeError } from "@/lib/safe-error";
 import { apiError } from "@/lib/api-response";
@@ -21,6 +22,9 @@ import { apiError } from "@/lib/api-response";
  * 3. For each gigger, filter jobs by matching skill category
  * 4. Rank by distance + recency, take top 5
  * 5. Send digest email only if matches exist (no empty digests)
+ *
+ * Members who unsubscribed are left out, and nothing is sent until
+ * EMAIL_POSTAL_ADDRESS is set (lib/marketing-email.ts).
  */
 
 type JobRow = {
@@ -49,6 +53,7 @@ interface CronResult {
   totalGiggers: number;
   emailsSent: number;
   emailsFailed: number;
+  skippedOptedOut: number;
   errors: string[];
 }
 
@@ -79,8 +84,16 @@ export async function GET(request: NextRequest) {
     totalGiggers: 0,
     emailsSent: 0,
     emailsFailed: 0,
+    skippedOptedOut: 0,
     errors: [],
   };
+
+  // No address, no marketing email. Said in the log as well, since nobody reads this answer.
+  const address = postalAddress();
+  if (!address) {
+    console.warn(`[cron.job-matches] ${NO_POSTAL_ADDRESS}`);
+    return NextResponse.json({ ...result, message: NO_POSTAL_ADDRESS });
+  }
 
   try {
     // 1. Fetch all jobs posted in the last 24 hours
@@ -144,7 +157,13 @@ export async function GET(request: NextRequest) {
     result.totalGiggers = allGiggers.length;
 
     // 3. For each gigger, match jobs and send digest
+    const recipients = await marketingRecipients(admin, allGiggers.map((gigger) => gigger.id));
     for (const gigger of allGiggers) {
+      const unsubscribe = recipients.get(gigger.id);
+      if (!unsubscribe) {
+        result.skippedOptedOut += 1;
+        continue;
+      }
       try {
         const giggerSkills = skillsByUser.get(gigger.id) ?? new Set<string>();
 
@@ -192,6 +211,8 @@ export async function GET(request: NextRequest) {
         // Build the email
         const email = jobMatchesDigestEmail({
           firstName: gigger.first_name,
+          unsubscribeUrl: unsubscribe.page,
+          postalAddress: address,
           matches: matching.map(({ job, distance }) => ({
             id: job.id,
             title: job.title,
@@ -206,7 +227,8 @@ export async function GET(request: NextRequest) {
         const sendResult = await sendEmail(
           giggerEmail,
           email.subject,
-          email.html
+          email.html,
+          { oneClickUnsubscribeUrl: unsubscribe.oneClick }
         );
 
         if (sendResult.success) {

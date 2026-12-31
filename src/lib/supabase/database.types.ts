@@ -627,6 +627,27 @@ export type Database = {
         }
         Relationships: []
       }
+      nexgigs_email_preferences: {
+        Row: {
+          created_at: string
+          marketing_opted_out_at: string | null
+          unsubscribe_token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          marketing_opted_out_at?: string | null
+          unsubscribe_token?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          marketing_opted_out_at?: string | null
+          unsubscribe_token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nexgigs_founder_badges: {
         Row: {
           created_at: string

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LeaveButton } from "./leave-button";
+import { UnsubscribeButton } from "@/components/unsubscribe-button";
+import { leaveFounderEmails } from "@/lib/actions/founders";
 
 export const metadata: Metadata = {
   title: "Stop founder emails | NexGigs",
@@ -30,7 +31,7 @@ export default function LeaveFoundersPage({ searchParams }: { searchParams: { t?
           We&apos;ll stop emailing you about the NexGigs launch. Your founding spot stays saved.
         </p>
         <div className="mt-8">
-          <LeaveButton token={token ?? ""} />
+          <UnsubscribeButton token={token ?? ""} action={leaveFounderEmails} done="Done. You won't get more founder emails." />
         </div>
       </div>
     </div>

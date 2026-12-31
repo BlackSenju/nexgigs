@@ -24,7 +24,7 @@ export function welcomeEmail(firstName: string): EmailTemplate {
 
   return {
     subject: `Welcome to NexGigs, ${name} 👋`,
-    preheader: "Here's how to earn your first dollar on NexGigs — takes 60 seconds.",
+    preheader: "Here's how to get started on NexGigs.",
     html: wrapEmail(
       `
       <h1 style="color:#ffffff;font-size:24px;font-weight:900;margin:0 0 12px;">
@@ -37,7 +37,7 @@ export function welcomeEmail(firstName: string): EmailTemplate {
 
       <div style="background:#0a0a0a;border:1px solid #262626;border-radius:12px;padding:20px;margin:20px 0;">
         <h3 style="color:#FF4D00;font-size:14px;font-weight:700;margin:0 0 12px;text-transform:uppercase;letter-spacing:0.5px;">
-          Get started in 60 seconds
+          Get started
         </h3>
         <table style="width:100%;border-collapse:collapse;">
           <tr>
@@ -46,7 +46,7 @@ export function welcomeEmail(firstName: string): EmailTemplate {
             </td>
             <td style="padding:8px 0;">
               <p style="color:#ffffff;font-size:14px;font-weight:700;margin:0 0 2px;">Build your profile with AI</p>
-              <p style="color:#71717a;font-size:12px;margin:0;">Our AI writes your bio and suggests pricing in 60 seconds</p>
+              <p style="color:#71717a;font-size:12px;margin:0;">Tell our AI what you do, and it drafts your bio and suggests pricing</p>
             </td>
           </tr>
           <tr>
@@ -55,7 +55,7 @@ export function welcomeEmail(firstName: string): EmailTemplate {
             </td>
             <td style="padding:8px 0;">
               <p style="color:#ffffff;font-size:14px;font-weight:700;margin:0 0 2px;">Browse local jobs</p>
-              <p style="color:#71717a;font-size:12px;margin:0;">Find gigs near you and apply with a single tap</p>
+              <p style="color:#71717a;font-size:12px;margin:0;">Find gigs near you and apply with your own price</p>
             </td>
           </tr>
           <tr>
@@ -64,7 +64,7 @@ export function welcomeEmail(firstName: string): EmailTemplate {
             </td>
             <td style="padding:8px 0;">
               <p style="color:#ffffff;font-size:14px;font-weight:700;margin:0 0 2px;">Post a job or list something</p>
-              <p style="color:#71717a;font-size:12px;margin:0;">Need help or have something to sell? We'll match you fast</p>
+              <p style="color:#71717a;font-size:12px;margin:0;">Need help or have something to sell? Put it in front of people nearby</p>
             </td>
           </tr>
         </table>
@@ -75,8 +75,8 @@ export function welcomeEmail(firstName: string): EmailTemplate {
 
       <div style="margin-top:24px;padding-top:20px;border-top:1px solid #262626;">
         <p style="color:#71717a;font-size:12px;line-height:1.5;margin:0;">
-          <strong style="color:#a1a1aa;">💡 Pro tip:</strong> Complete your profile to get 2x more applications.
-          Users with photos and skills get hired 4x faster than those without.
+          <strong style="color:#a1a1aa;">💡 Pro tip:</strong> Finish your profile first. A photo and your skills
+          show people who they're hiring.
         </p>
       </div>
 
@@ -85,7 +85,7 @@ export function welcomeEmail(firstName: string): EmailTemplate {
       </p>
       `,
       {
-        preheader: "Here's how to earn your first dollar on NexGigs — takes 60 seconds.",
+        preheader: "Here's how to get started on NexGigs.",
       }
     ),
   };
@@ -160,8 +160,8 @@ export function newApplicationEmail(input: {
       ${button("Review & Hire", `${BASE_URL}/gigs/applicants?jobId=${input.jobId}`)}
 
       <p style="color:#71717a;font-size:12px;line-height:1.5;margin:20px 0 0;">
-        <strong style="color:#a1a1aa;">⚡ Tip:</strong> The faster you respond, the better
-        the hire. Top posters respond within 2 hours on average.
+        <strong style="color:#a1a1aa;">Tip:</strong> Look at their profile and reviews first,
+        and message them with any questions before you hire.
       </p>
       `
     ),
@@ -215,8 +215,7 @@ export function newMessageEmail(input: {
       ${button("Reply Now", `${BASE_URL}/messages?conversation=${input.conversationId}`)}
 
       <p style="color:#71717a;font-size:12px;line-height:1.5;margin:20px 0 0;">
-        <strong style="color:#a1a1aa;">⚡ Fast responders get hired more.</strong>
-        Reply within an hour to boost your response rate.
+        Keep the conversation on NexGigs so there's a record of what you agreed.
       </p>
       `
     ),
@@ -224,12 +223,12 @@ export function newMessageEmail(input: {
 }
 
 // ────────────────────────────────────────────────────────────────
-// PHASE 2: Job Posted Confirmation (with upsell)
+// PHASE 2: Job Posted Confirmation
 // ────────────────────────────────────────────────────────────────
 
 /**
  * Sent to a poster immediately after they post a job.
- * Goal: confirmation + drive boost upsell + share link.
+ * Goal: confirmation + share link.
  */
 export function jobPostedEmail(input: {
   posterFirstName: string;
@@ -247,7 +246,7 @@ export function jobPostedEmail(input: {
       : "Open to bids";
 
   return {
-    subject: `Your job is live — we're finding candidates 🚀`,
+    subject: `Your job is live on NexGigs`,
     preheader: `"${input.jobTitle}" is now visible to giggers in your area.`,
     html: wrapEmail(
       `
@@ -256,8 +255,7 @@ export function jobPostedEmail(input: {
       </h1>
       <p style="color:#a1a1aa;font-size:15px;line-height:1.6;margin:0 0 20px;">
         Hey ${name}, your job <strong style="color:#ffffff;">"${jobTitle}"</strong>
-        is now visible to giggers in your area. You'll get a Discord ping and another
-        email the moment someone applies.
+        is now visible to giggers in your area. We'll email you when someone applies.
       </p>
 
       <div style="background:#0a0a0a;border:1px solid #262626;border-radius:12px;padding:16px 20px;margin:20px 0;">
@@ -267,23 +265,16 @@ export function jobPostedEmail(input: {
       </div>
 
       <h3 style="color:#ffffff;font-size:15px;font-weight:700;margin:24px 0 12px;">
-        Get applicants faster:
+        Help people decide to apply:
       </h3>
       <ul style="color:#a1a1aa;font-size:13px;line-height:1.8;margin:0 0 16px;padding-left:20px;">
-        <li><strong style="color:#ffffff;">Add photos</strong> — listings with photos get 3x more applications</li>
-        <li><strong style="color:#ffffff;">Be specific</strong> — detailed job descriptions attract better giggers</li>
-        <li><strong style="color:#ffffff;">Respond fast</strong> — top posters reply within 2 hours</li>
+        <li><strong style="color:#ffffff;">Be specific</strong>: say what needs doing, where, and when</li>
+        <li><strong style="color:#ffffff;">Share the link</strong>: send it to anyone who might know someone</li>
+        <li><strong style="color:#ffffff;">Reply to applicants</strong>: answer their questions so they can plan</li>
       </ul>
 
       ${button("View My Job", `${BASE_URL}/jobs/${input.jobId}`)}
       ${secondaryButton("Share Job", `${BASE_URL}/jobs/${input.jobId}`)}
-
-      <div style="margin-top:24px;padding-top:20px;border-top:1px solid #262626;">
-        <p style="color:#71717a;font-size:12px;line-height:1.5;margin:0;">
-          <strong style="color:#FF4D00;">💡 Want faster results?</strong> Boost this job
-          for $2.99 to feature it at the top of the job feed for 24 hours.
-        </p>
-      </div>
       `
     ),
   };
@@ -330,10 +321,10 @@ export function hiredEmail(input: {
         What happens next:
       </h3>
       <ol style="color:#a1a1aa;font-size:13px;line-height:1.8;margin:0 0 16px;padding-left:20px;">
-        <li>Stripe captures the authorized payment after the poster confirms completion</li>
-        <li>Message ${poster} to coordinate details</li>
-        <li>Complete the work and mark it done</li>
-        <li>Stripe sends your payout to your connected account on its normal payout schedule</li>
+        <li>Message ${poster} to agree the details</li>
+        <li>Do the work, then tap Mark done</li>
+        <li>You're paid when ${poster} confirms, or 3 days after you mark it done if they don't answer</li>
+        <li>Your payout reaches your bank on your Stripe payout schedule</li>
       </ol>
 
       ${button("Message the Poster", `${BASE_URL}/messages`)}
@@ -354,6 +345,8 @@ export function hiredEmail(input: {
  */
 export function jobMatchesDigestEmail(input: {
   firstName: string;
+  unsubscribeUrl: string;
+  postalAddress: string;
   matches: Array<{
     id: string;
     title: string;
@@ -389,15 +382,14 @@ export function jobMatchesDigestEmail(input: {
 
   return {
     subject: `🔥 ${count} new ${count === 1 ? "gig matches" : "gigs match"} your skills`,
-    preheader: `New jobs in Milwaukee matching what you do. Apply fast — early applications get seen more.`,
+    preheader: `New gigs that match your skills.`,
     html: wrapEmail(
       `
       <h1 style="color:#ffffff;font-size:22px;font-weight:900;margin:0 0 12px;">
         🔥 ${count} new ${count === 1 ? "gig matches" : "gigs match"} your skills
       </h1>
       <p style="color:#a1a1aa;font-size:15px;line-height:1.6;margin:0 0 20px;">
-        Morning ${name}! Here are the freshest jobs in your area matching your skills.
-        Early applicants get hired 4x more often.
+        Morning ${name}! These gigs were posted in the last day and match your skills.
       </p>
 
       ${matchRows}
@@ -405,9 +397,10 @@ export function jobMatchesDigestEmail(input: {
       ${button("See All Jobs", `${BASE_URL}/jobs`)}
 
       <p style="color:#71717a;font-size:11px;margin:20px 0 0;text-align:center;">
-        Not interested? <a href="${BASE_URL}/settings?tab=notifications" style="color:#71717a;text-decoration:underline;">Manage email preferences</a>
+        Not interested? <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#71717a;text-decoration:underline;">Unsubscribe from these emails</a>
       </p>
-      `
+      `,
+      { unsubscribeUrl: input.unsubscribeUrl, postalAddress: input.postalAddress }
     ),
   };
 }
@@ -422,6 +415,8 @@ export function jobMatchesDigestEmail(input: {
  */
 export function reengagementEmail(input: {
   firstName: string;
+  unsubscribeUrl: string;
+  postalAddress: string;
   newJobsCount: number;
   newGiggersCount: number;
   highlightedJobs?: Array<{
@@ -449,7 +444,7 @@ export function reengagementEmail(input: {
     .join("");
 
   return {
-    subject: `We miss you, ${name} — ${input.newJobsCount} new jobs in Milwaukee`,
+    subject: `We miss you, ${name} — ${input.newJobsCount} new ${input.newJobsCount === 1 ? "gig" : "gigs"} on NexGigs`,
     preheader: `Here's what you missed this week on NexGigs.`,
     html: wrapEmail(
       `
@@ -476,16 +471,17 @@ export function reengagementEmail(input: {
 
       ${
         jobRows
-          ? `<h3 style="color:#ffffff;font-size:14px;font-weight:700;margin:24px 0 8px;">Jobs picked for you</h3>${jobRows}`
+          ? `<h3 style="color:#ffffff;font-size:14px;font-weight:700;margin:24px 0 8px;">The newest gigs</h3>${jobRows}`
           : ""
       }
 
       ${button("Come Back to NexGigs", `${BASE_URL}/jobs`)}
 
       <p style="color:#71717a;font-size:11px;margin:20px 0 0;text-align:center;">
-        Not interested? <a href="${BASE_URL}/settings?tab=notifications" style="color:#71717a;text-decoration:underline;">Unsubscribe from these emails</a>
+        Not interested? <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#71717a;text-decoration:underline;">Unsubscribe from these emails</a>
       </p>
-      `
+      `,
+      { unsubscribeUrl: input.unsubscribeUrl, postalAddress: input.postalAddress }
     ),
   };
 }

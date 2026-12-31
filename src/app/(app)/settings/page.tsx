@@ -10,6 +10,7 @@ import { BackButton } from "@/components/ui/back-button";
 import { createClient } from "@/lib/supabase/client";
 import { ImageHeaderEditor } from "@/components/profile/image-header-editor";
 import { BusinessLogo } from "@/components/profile/business-logo";
+import { EmailPreferences } from "@/components/settings/email-preferences";
 import { FounderPerksCard } from "@/components/profile/founder-perks-card";
 import type { ImageKind } from "@/lib/profile-images";
 import { addSkill, removeSkill, updateProfile } from "@/lib/actions/profile";
@@ -332,6 +333,8 @@ export default function SettingsPage() {
         <p className="text-xs text-fg-muted mb-3">Saved on this device.</p>
         <ThemePicker />
       </div>
+
+      <EmailPreferences />
 
       {/* Account Links */}
       <div className="p-4 rounded-xl bg-card border border-line mb-4">

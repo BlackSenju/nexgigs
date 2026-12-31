@@ -2,8 +2,10 @@
  * Base HTML email wrapper for NexGigs.
  *
  * All customer-facing emails should go through wrapEmail() so they share
- * a consistent brand look, header, footer, and unsubscribe link (legally
- * required under CAN-SPAM).
+ * a consistent brand look, header and footer. Emails that promote NexGigs
+ * must also pass unsubscribeUrl and postalAddress (required under CAN-SPAM;
+ * see lib/marketing-email.ts). The rest are about the member's own account
+ * and have nothing to unsubscribe from, so they don't show the link.
  */
 
 import { siteUrl } from "@/lib/site-url";
@@ -19,8 +21,10 @@ export interface WrapOptions {
   readonly preheader?: string;
   /** Override the default footer tagline. */
   readonly tagline?: string;
-  /** Override the unsubscribe URL target. */
+  /** Where "Unsubscribe" goes. Left out of the footer when there is nothing to unsubscribe from. */
   readonly unsubscribeUrl?: string;
+  /** The business mailing address, required in marketing emails. */
+  readonly postalAddress?: string;
 }
 
 // The site that sent the email: nexgigs.com, or the preview on staging.
@@ -29,8 +33,15 @@ const BASE_URL = siteUrl();
 export function wrapEmail(content: string, options: WrapOptions = {}): string {
   const preheader = options.preheader ?? "";
   const tagline = options.tagline ?? "Your city. Your skill. Your money.";
-  const unsubscribeUrl =
-    options.unsubscribeUrl ?? `${BASE_URL}/settings?tab=notifications`;
+  const unsubscribe = options.unsubscribeUrl
+    ? `
+        &nbsp;&bull;&nbsp;
+        <a href="${escapeHtml(options.unsubscribeUrl)}" style="color:#71717a;text-decoration:underline;">Unsubscribe</a>`
+    : "";
+  const address = options.postalAddress
+    ? `
+      <p style="color:#71717a;font-size:11px;margin:8px 0 0;line-height:1.5;">NexGigs, ${escapeHtml(options.postalAddress)}</p>`
+    : "";
 
   return `<!DOCTYPE html>
 <html>
@@ -62,14 +73,12 @@ export function wrapEmail(content: string, options: WrapOptions = {}): string {
       <p style="color:#3f3f46;font-size:11px;margin:0 0 12px;">
         <a href="${BASE_URL}" style="color:#FF4D00;text-decoration:none;">nexgigs.com</a>
         &nbsp;&bull;&nbsp;
-        <a href="${BASE_URL}/contact" style="color:#71717a;text-decoration:none;">Contact</a>
-        &nbsp;&bull;&nbsp;
-        <a href="${unsubscribeUrl}" style="color:#71717a;text-decoration:none;">Unsubscribe</a>
+        <a href="${BASE_URL}/contact" style="color:#71717a;text-decoration:none;">Contact</a>${unsubscribe}
       </p>
       <p style="color:#3f3f46;font-size:10px;margin:8px 0 0;line-height:1.5;">
         NexGigs is a marketplace connecting people with independent service providers.
         All payments processed securely through Stripe. Milwaukee, WI.
-      </p>
+      </p>${address}
     </div>
   </div>
 </body>

@@ -68,6 +68,8 @@ function readObject(answer: string): Record<string, unknown> {
 }
 
 const filled = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
+/** The usable lines of a list in an AI answer. */
+const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter(filled) : []);
 
 const comparable = (text: string) => text.trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -325,38 +327,12 @@ ${input.recurringInterval ? `Recurring: ${input.recurringInterval}` : ""}
 Suggest competitive pricing for this listing. Include package tiers if it's a service, experience, or subscription. If this service could benefit from being offered as a subscription, mention it.`
   );
 
-  try {
-    let cleaned = result.trim();
-    if (cleaned.startsWith("```")) {
-      cleaned = cleaned.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
-    }
-    return JSON.parse(cleaned);
-  } catch {
-    // Fallback pricing based on listing type
-    const defaults: Record<string, number> = {
-      digital: 15,
-      product: 25,
-      service: 50,
-      experience: 40,
-      subscription: 75,
-    };
-    const base = defaults[input.listingType] ?? 30;
-    return {
-      suggestedPrice: base,
-      priceRange: { low: Math.round(base * 0.6), high: Math.round(base * 1.6) },
-      reasoning: "Based on typical marketplace pricing for this category.",
-      packages: {
-        basic: { price: Math.round(base * 0.6), description: "Basic package" },
-        standard: { price: base, description: "Standard package" },
-        premium: { price: Math.round(base * 1.6), description: "Premium package with extras" },
-      },
-      tips: [
-        "Research what others charge for similar services in your area",
-        "Start slightly lower to build reviews, then raise your price",
-        "Packages let buyers pick how much they want to spend",
-      ],
-    };
+  const answer = readObject(result);
+  const range = answer.priceRange as { low?: unknown; high?: unknown } | undefined;
+  if (typeof answer.suggestedPrice !== "number" || typeof range?.low !== "number" || typeof range?.high !== "number") {
+    throw new Error("AI pricing had no price");
   }
+  return { ...answer, tips: texts(answer.tips) } as Awaited<ReturnType<typeof suggestPricing>>;
 }
 
 /**
@@ -389,21 +365,9 @@ ${input.jobTitle ? `This is about the job: "${input.jobTitle}"` : ""}
 Generate 3 professional reply suggestions.`
   );
 
-  try {
-    let cleaned = result.trim();
-    if (cleaned.startsWith("\`\`\`")) {
-      cleaned = cleaned.replace(/^\`\`\`(?:json)?\n?/, "").replace(/\n?\`\`\`$/, "");
-    }
-    return JSON.parse(cleaned);
-  } catch {
-    return {
-      suggestions: [
-        "Thanks for reaching out! I'd be happy to discuss this further.",
-        "That sounds great. When would be a good time to connect?",
-        "I appreciate the offer. Let me review and get back to you shortly.",
-      ],
-    };
-  }
+  const suggestions = texts(readObject(result).suggestions);
+  if (suggestions.length === 0) throw new Error("AI gave no replies");
+  return { suggestions };
 }
 
 /**
@@ -452,25 +416,18 @@ Account type: ${input.isGigger ? "Gigger (earner)" : ""}${input.isPoster ? "Post
 Generate a professional NexGigs profile for this person.`
   );
 
-  try {
-    let cleaned = result.trim();
-    if (cleaned.startsWith("```")) {
-      cleaned = cleaned.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
-    }
-    return JSON.parse(cleaned);
-  } catch {
-    return {
-      bio: `Hey! I'm ${input.name} based in ${input.city}. I specialize in ${input.skills.slice(0, 3).join(", ")}. Let's work together!`,
-      serviceDescription: `I offer professional ${input.skills[0] ?? "services"} in the ${input.city} area.`,
-      suggestedHourlyRate: 35,
-      suggestedCategories: [],
-      profileTips: [
-        "Add a professional photo to increase trust",
-        "Upload portfolio examples of your work",
-        "Set competitive pricing for your area",
-      ],
-    };
+  const answer = readObject(result);
+  const { bio, serviceDescription, suggestedHourlyRate } = answer;
+  if (!filled(bio) || !filled(serviceDescription) || typeof suggestedHourlyRate !== "number") {
+    throw new Error("AI profile was incomplete");
   }
+  return {
+    bio,
+    serviceDescription,
+    suggestedHourlyRate,
+    suggestedCategories: texts(answer.suggestedCategories),
+    profileTips: texts(answer.profileTips),
+  };
 }
 
 /**
