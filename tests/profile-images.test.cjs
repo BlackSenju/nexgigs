@@ -384,8 +384,10 @@ test("removing a shop photo takes it out of the gallery and deletes only the mem
 test("the banner and pictures appear and can be changed everywhere they belong", () => {
   const read = (file) => readFileSync(root(file), "utf8");
   const pages = {
-    "src/app/(app)/profile/[id]/page.tsx": [/banner_url/, /<ProfileBanner url=\{profile\.banner_url/],
-    "src/app/(app)/profile/me/page.tsx": [/banner_url/, /<ProfileBanner url=\{profile\.banner_url/],
+    // Profiles hand the banner to the shared header, which shows it only when one was uploaded.
+    "src/app/(app)/profile/[id]/page.tsx": [/banner_url/, /bannerUrl=\{\(profile\.banner_url/],
+    "src/app/(app)/profile/me/page.tsx": [/banner_url/, /bannerUrl=\{\(profile\.banner_url/],
+    "src/components/profile/profile-header.tsx": [/<ProfileBanner url=\{bannerUrl\}/],
     "src/app/(app)/business/[id]/page.tsx": [/<ProfileBanner url=\{profile\.business_banner_url\}/, /<BusinessLogo url=\{profile\.business_logo_url\}/],
     "src/lib/actions/business.ts": [/business_banner_url/],
     "src/app/(app)/settings/page.tsx": [

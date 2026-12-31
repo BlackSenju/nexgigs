@@ -1,48 +1,44 @@
 "use client";
 
 import { ListingCard, ListingGrid, type ListingCardData } from "@/components/shop/listing-card";
-import { Avatar } from "@/components/ui/avatar";
-import { ProfileBanner } from "@/components/profile/profile-banner";
-import { Badge } from "@/components/ui/badge";
+import { ProfileBio } from "@/components/profile/profile-bio";
+import { ProfileBadges, ProfileHeader } from "@/components/profile/profile-header";
+import { ProfileProof } from "@/components/profile/profile-proof";
+import { ProfileSkills, toProfileSkill } from "@/components/profile/profile-skills";
+import { ProfileTabs, profileTabPanel } from "@/components/profile/profile-tabs";
+import { ReviewList, toProfileReview } from "@/components/profile/review-list";
+import { ShareProfileButton } from "@/components/profile/share-profile-button";
+import { WORK_TILE, WorkGrid, toWorkItem } from "@/components/profile/work-grid";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ChipGroup } from "@/components/ui/chip";
+import { ChipLink } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { DistanceBand } from "@/components/ui/distance-band";
-import { FounderBadge } from "@/components/ui/founder-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice, type NoticeTone } from "@/components/ui/notice";
 import { PageContainer, PageHeader } from "@/components/ui/page-header";
 import { formatDollars } from "@/components/ui/price";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/client";
-import { fetchTotalEarned } from "@/lib/total-earned";
 import { uploadPortfolioItem, deletePortfolioItem } from "@/lib/actions/uploads";
 import { deleteShopListing } from "@/lib/actions/shop";
+import { planLabel, type ProfileTab } from "@/lib/profile-view";
 import { LISTING_TYPE_LABELS, catalogPriceSuffix, tidyPlace } from "@/lib/shop-card";
-import {
-  CheckCircle, ExternalLink, Image as ImageIcon, Plus, Settings, Share2,
-  ShieldCheck, ShoppingBag, Star, Trash2, Upload,
-} from "lucide-react";
+import { fetchTotalEarned } from "@/lib/total-earned";
+import { cn } from "@/lib/utils";
+import { ExternalLink, Plus, Settings, Share2, ShoppingBag, Star, Trash2, Upload } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 
-const TABS = ["Portfolio", "Gigs", "Shop", "Reviews"] as const;
-type Tab = (typeof TABS)[number];
-
-// The member's subscription, named as the plan it is. Not a mark of quality.
-const PLAN_LABELS: Record<string, string> = {
-  pro: "Pro plan",
-  elite: "Elite plan",
-  business_starter: "Business plan",
-  business_growth: "Business plan",
-  enterprise: "Business plan",
-};
+const TAB_IDS = "me";
+const SETUP_LINK = "text-sm font-semibold text-accent-ink hover:text-accent-ink-hover";
+const COULD_NOT_LOAD = "We couldn't load this. Refresh the page to try again.";
+const NOTHING_FAILED = { proof: false, work: false, shop: false, reviews: false };
 
 type PendingDelete = { kind: "portfolio" | "listing"; id: string };
+type Row = Record<string, unknown>;
 
 /** One of my own listings as the shared listing card shows it. */
-function toOwnCard(item: Record<string, unknown>): ListingCardData {
+function toOwnCard(item: Row): ListingCardData {
   const type = typeof item.listing_type === "string" ? item.listing_type : null;
   return {
     id: String(item.id),
@@ -55,34 +51,21 @@ function toOwnCard(item: Record<string, unknown>): ListingCardData {
   };
 }
 
-/** The stars one reviewer gave, with the score in words for screen readers. */
-function ReviewStars({ score }: { score: number }) {
-  const stars = Math.max(0, Math.min(5, Math.round(score)));
-  if (stars === 0) return null;
-  return (
-    <span role="img" aria-label={`${stars} out of 5`} className="inline-flex items-center gap-0.5 text-foreground">
-      {Array.from({ length: stars }, (_, i) => (
-        <Star key={i} aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
-      ))}
-    </span>
-  );
-}
-
 function ProfileSkeleton() {
   return (
     <PageContainer width="narrow">
-      <SkeletonGroup label="Loading your profile" className="space-y-6">
+      <SkeletonGroup label="Loading your profile" className="space-y-5">
         <div className="flex items-center gap-4">
           <Skeleton className="h-20 w-20 rounded-full" />
           <div className="flex-1 space-y-2">
-            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-7 w-40" />
             <Skeleton className="h-4 w-32" />
           </div>
         </div>
-        <Skeleton className="h-20 w-full rounded-card" />
-        <Skeleton className="h-10 w-full rounded-full" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-square rounded-card" />)}
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-11 w-full" />
+        <div className="grid grid-cols-3 gap-1 sm:gap-2">
+          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-square rounded-control" />)}
         </div>
       </SkeletonGroup>
     </PageContainer>
@@ -91,18 +74,20 @@ function ProfileSkeleton() {
 
 export default function MyProfilePage() {
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<Tab>("Portfolio");
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Parts that failed to load say so; they never pass for "nothing here yet".
+  const [failed, setFailed] = useState(NOTHING_FAILED);
+  const [activeTab, setActiveTab] = useState<ProfileTab>("work");
   const [uploadingPortfolio, setUploadingPortfolio] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
-  const [profile, setProfile] = useState<Record<string, unknown> | null>(null);
-  const [skills, setSkills] = useState<Array<Record<string, unknown>>>([]);
-  const [portfolio, setPortfolio] = useState<Array<Record<string, unknown>>>([]);
-  const [shopItems, setShopItems] = useState<Array<Record<string, unknown>>>([]);
-  const [reviews, setReviews] = useState<Array<Record<string, unknown>>>([]);
-  const [gigCounts, setGigCounts] = useState({ completed: 0, active: 0, posted: 0 });
+  const [profile, setProfile] = useState<Row | null>(null);
+  const [skills, setSkills] = useState<Row[]>([]);
+  const [portfolio, setPortfolio] = useState<Row[]>([]);
+  const [shopItems, setShopItems] = useState<Row[]>([]);
+  const [reviews, setReviews] = useState<Row[]>([]);
   const [gigsCompleted, setGigsCompleted] = useState(0);
   const [earned, setEarned] = useState<number | null>(null);
-  const [rating, setRating] = useState<Record<string, unknown> | null>(null);
+  const [rating, setRating] = useState<Row | null>(null);
   const portfolioInputRef = useRef<HTMLInputElement>(null);
   const [portfolioTitle, setPortfolioTitle] = useState("");
   const [portfolioCategory, setPortfolioCategory] = useState("");
@@ -118,26 +103,36 @@ export default function MyProfilePage() {
       try {
         const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) {
-          setLoading(false);
-          return;
-        }
+        if (!user) return;
         setUserId(user.id);
 
-        // Use maybeSingle() so missing rows return null instead of erroring
-        const [profileRes, skillsRes, portfolioRes, activityRes, ratingRes, reviewsRes, shopRes, activeRes, completedRes, postedRes, earnedTotal] = await Promise.all([
-          supabase.from("nexgigs_profiles").select("id, first_name, last_initial, avatar_url, banner_url, bio, city, state, identity_verified, background_checked").eq("id", user.id).maybeSingle(),
+        // maybeSingle() so a missing row returns null instead of an error.
+        const [profileRes, skillsRes, portfolioRes, activityRes, ratingRes, reviewsRes, shopRes, subRes, earnedTotal] = await Promise.all([
+          supabase.from("nexgigs_profiles").select("id, first_name, last_initial, avatar_url, banner_url, bio, city, state, identity_verified, background_checked, created_at").eq("id", user.id).maybeSingle(),
           supabase.from("nexgigs_skills").select("*").eq("user_id", user.id),
           supabase.from("nexgigs_portfolio").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
           supabase.from("nexgigs_user_xp").select("gigs_completed").eq("user_id", user.id).maybeSingle(),
           supabase.from("nexgigs_user_ratings").select("*").eq("user_id", user.id).maybeSingle(),
           supabase.from("nexgigs_ratings").select("*, rater:nexgigs_profiles!rater_id(first_name, last_initial)").eq("ratee_id", user.id).order("created_at", { ascending: false }).limit(20),
           supabase.from("nexgigs_shop_items").select("*").eq("seller_id", user.id).eq("is_active", true),
-          supabase.from("nexgigs_hired_jobs").select("id", { count: "exact", head: true }).eq("gigger_id", user.id).eq("status", "active"),
-          supabase.from("nexgigs_hired_jobs").select("id", { count: "exact", head: true }).eq("gigger_id", user.id).eq("status", "completed"),
-          supabase.from("nexgigs_jobs").select("id", { count: "exact", head: true }).eq("poster_id", user.id),
+          supabase.from("nexgigs_subscriptions").select("tier").eq("user_id", user.id).eq("status", "active").order("created_at", { ascending: false }).limit(1).maybeSingle(),
           fetchTotalEarned(supabase, user.id),
         ]);
+
+        if (profileRes.error) {
+          console.error("Own profile failed to load", profileRes.error);
+          setLoadFailed(true);
+        }
+        const parts = { skills: skillsRes, portfolio: portfolioRes, activity: activityRes, rating: ratingRes, reviews: reviewsRes, listings: shopRes };
+        for (const [name, result] of Object.entries(parts)) {
+          if (result.error) console.error(`Own profile ${name} failed to load`, result.error);
+        }
+        setFailed({
+          proof: Boolean(activityRes.error || ratingRes.error),
+          work: Boolean(portfolioRes.error),
+          shop: Boolean(shopRes.error),
+          reviews: Boolean(reviewsRes.error),
+        });
 
         setProfile(profileRes.data);
         setSkills(skillsRes.data ?? []);
@@ -147,18 +142,10 @@ export default function MyProfilePage() {
         setRating(ratingRes.data);
         setReviews(reviewsRes.data ?? []);
         setShopItems(shopRes.data ?? []);
-        setGigCounts({ active: activeRes.count ?? 0, completed: completedRes.count ?? 0, posted: postedRes.count ?? 0 });
-
-        // Fetch subscription tier (maybeSingle so missing row is OK)
-        const { data: sub } = await supabase
-          .from("nexgigs_subscriptions")
-          .select("tier")
-          .eq("user_id", user.id)
-          .eq("status", "active")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (sub?.tier) setUserTier(sub.tier);
+        if (subRes.data?.tier) setUserTier(subRes.data.tier);
+      } catch (error) {
+        console.error("Own profile failed to load", error);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -237,23 +224,28 @@ export default function MyProfilePage() {
       setShopCopied(true);
       setTimeout(() => setShopCopied(false), 2000);
     } catch {
-      setNotice({ tone: "warning", text: "We couldn't copy the link. Open your public shop and copy it from the address bar." });
+      setNotice({ tone: "warning", text: "We couldn't copy the link. Open your public shop and copy its link from the top of your browser." });
     }
   }
 
   if (loading) return <ProfileSkeleton />;
   if (!profile) return (
     <PageContainer width="narrow">
-      <PageHeader
-        title="Finish setting up your profile"
-        description="We don't have your profile details yet. Add them in settings and they'll show up here."
-      />
-      <ButtonLink href="/settings">Go to settings</ButtonLink>
+      {loadFailed ? (
+        <Notice tone="danger" title="We couldn't load your profile">
+          Check your connection and refresh the page.
+        </Notice>
+      ) : (
+        <>
+          <PageHeader
+            title="Finish setting up your profile"
+            description="We don't have your profile details yet. Add them in settings and they'll show up here."
+          />
+          <ButtonLink href="/settings">Go to settings</ButtonLink>
+        </>
+      )}
     </PageContainer>
   );
-
-  const avgRating = Number(rating?.average_rating ?? 0);
-  const totalRatings = Number(rating?.total_ratings ?? 0);
 
   const firstName = String(profile.first_name ?? "");
   const lastInitial = String(profile.last_initial ?? "");
@@ -262,92 +254,82 @@ export default function MyProfilePage() {
     tidyPlace(profile.city as string | null),
     (profile.state as string | null)?.trim().toUpperCase(),
   ].filter(Boolean).join(", ");
-  const planLabel = PLAN_LABELS[userTier];
+  const work = portfolio.map(toWorkItem);
+  const hasBio = Boolean((profile.bio as string | null)?.trim());
 
   return (
-    <PageContainer width="narrow" className="space-y-6">
-      <ProfileBanner url={profile.banner_url as string | null} className="rounded-card" />
-      <header className="!mt-0 flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <div className="-mt-10 ml-4 w-fit rounded-full ring-4 ring-background">
-            <Avatar src={profile.avatar_url as string} firstName={firstName} lastInitial={lastInitial} size="xl" />
-          </div>
-          <div className="mt-3 min-w-0">
-            <h1 className="page-title">{firstName} {lastInitial}.</h1>
-            <FounderBadge userId={userId} size="md" className="mt-2" />
-            <DistanceBand miles={null} place={place} className="mt-2 text-sm" />
-          </div>
-        </div>
-        <ButtonLink href="/settings" variant="ghost" size="sm" aria-label="Settings">
-          <Settings aria-hidden="true" className="h-4 w-4" />
-        </ButtonLink>
-      </header>
+    <PageContainer width="narrow" className="space-y-5">
+      <ProfileHeader
+        userId={userId}
+        firstName={firstName}
+        lastInitial={lastInitial}
+        avatarUrl={(profile.avatar_url as string | null) ?? null}
+        bannerUrl={(profile.banner_url as string | null) ?? null}
+        place={place}
+        action={
+          <ButtonLink href="/settings" variant="ghost" size="sm" aria-label="Settings" className="shrink-0">
+            <Settings aria-hidden="true" className="h-5 w-5" />
+          </ButtonLink>
+        }
+      />
 
-      {(Boolean(profile.identity_verified) || Boolean(profile.background_checked) || planLabel) && (
-        <ul className="flex flex-wrap gap-2">
-          {Boolean(profile.identity_verified) && (
-            <li><Badge tone="success"><ShieldCheck aria-hidden="true" className="h-3 w-3" /> ID verified</Badge></li>
-          )}
-          {Boolean(profile.background_checked) && (
-            <li><Badge tone="success"><CheckCircle aria-hidden="true" className="h-3 w-3" /> Background checked</Badge></li>
-          )}
-          {planLabel && <li><Badge>{planLabel}</Badge></li>}
-        </ul>
+      <ProfileBadges
+        identityVerified={Boolean(profile.identity_verified)}
+        backgroundChecked={Boolean(profile.background_checked)}
+        planLabel={planLabel(userTier)}
+      />
+
+      {!failed.proof && (
+        <ProfileProof
+          gigsCompleted={gigsCompleted}
+          averageRating={rating?.average_rating}
+          totalRatings={rating?.total_ratings}
+          createdAt={profile.created_at as string | null}
+        />
       )}
 
-      {Boolean(profile.bio) && (
-        <p className="whitespace-pre-wrap text-sm leading-6 text-fg-muted">{profile.bio as string}</p>
+      {hasBio ? (
+        <ProfileBio bio={profile.bio as string} />
+      ) : (
+        <p><Link href="/settings" className={SETUP_LINK}>Add one line about what you do</Link></p>
       )}
 
-      {skills.length > 0 && (
-        <ul aria-label="Skills" className="flex flex-wrap gap-2">
-          {skills.map((skill) => (
-            <li key={skill.id as string}><Badge>{skill.skill_name as string}</Badge></li>
-          ))}
-        </ul>
+      {skills.length > 0 ? (
+        <ProfileSkills skills={skills.map(toProfileSkill)} />
+      ) : (
+        <p><Link href="/settings" className={SETUP_LINK}>Add a skill</Link></p>
       )}
-
-      <dl className="flex items-stretch justify-around gap-2 rounded-card border border-line bg-card px-2 py-4 text-center shadow-card">
-        <div className="flex flex-col-reverse">
-          <dt className="text-xs text-fg-muted">Gigs completed</dt>
-          <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{gigsCompleted}</dd>
-        </div>
-        {totalRatings > 0 && avgRating > 0 && (
-          <div className="flex flex-col-reverse">
-            <dt className="text-xs text-fg-muted">{totalRatings} {totalRatings === 1 ? "review" : "reviews"}</dt>
-            <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{avgRating.toFixed(1)}</dd>
-          </div>
-        )}
-        <div className="flex flex-col-reverse">
-          <dt className="text-xs text-fg-muted">Earned</dt>
-          <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{earned === null ? "—" : formatDollars(Math.round(earned))}</dd>
-        </div>
-      </dl>
 
       <div className="flex gap-2">
-        <ButtonLink href="/settings" variant="outline" className="flex-1">Edit profile</ButtonLink>
-        <ButtonLink href="/earnings" variant="outline" className="flex-1">Earnings</ButtonLink>
+        <ButtonLink href="/settings" className="flex-[2]">Edit profile</ButtonLink>
+        {userId && (
+          <ShareProfileButton
+            userId={userId}
+            name={`${firstName} ${lastInitial}.`}
+            className="flex-1"
+            onStart={() => setNotice(null)}
+            onFailed={(url) => setNotice({ tone: "warning", text: `We couldn't share the link. Your profile is at ${url}` })}
+          />
+        )}
       </div>
 
-      <ChipGroup
-        label="Profile section"
-        options={TABS.map((tab) => ({ key: tab, label: tab }))}
-        active={activeTab}
-        onSelect={setActiveTab}
-      />
+      <nav aria-label="Your account" className="flex flex-wrap gap-2">
+        <ChipLink href="/gigs">My gigs</ChipLink>
+        {/* Only the owner sees this page, so the amount is theirs alone. No "$0" for a new member. */}
+        <ChipLink href="/earnings">
+          Earnings{earned !== null && earned >= 1 ? ` · ${formatDollars(Math.round(earned))}` : ""}
+        </ChipLink>
+      </nav>
+
+      <ProfileTabs idPrefix={TAB_IDS} active={activeTab} onSelect={setActiveTab} />
 
       <div aria-live="polite">
         {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       </div>
 
-      {activeTab === "Portfolio" && (
-        <section aria-labelledby="me-portfolio">
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 id="me-portfolio" className="section-title">Portfolio</h2>
-            <Button variant="outline" size="sm" aria-expanded={showUpload} onClick={() => setShowUpload(!showUpload)}>
-              <Plus aria-hidden="true" className="h-4 w-4" /> Add work
-            </Button>
-          </div>
+      {activeTab === "work" && (
+        <section {...profileTabPanel(TAB_IDS, "work")}>
+          {failed.work && <Notice tone="warning" className="mb-4">{COULD_NOT_LOAD}</Notice>}
           {showUpload && (
             <Card padding="sm" className="mb-4 space-y-4">
               <div>
@@ -365,66 +347,34 @@ export default function MyProfilePage() {
               <input ref={portfolioInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4" className="hidden" onChange={handlePortfolioUpload} />
             </Card>
           )}
-          {portfolio.length > 0 ? (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {portfolio.map((item) => {
-                const title = (item.title as string | null) || "Portfolio item";
-                return (
-                  <li key={item.id as string} className="relative aspect-square overflow-hidden rounded-card border border-line bg-surface-raised">
-                    {(item.media_type as string) === "video" ? (
-                      <video src={item.media_url as string} controls preload="metadata" aria-label={title} className="h-full w-full object-cover" />
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.media_url as string} alt={title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete({ kind: "portfolio", id: item.id as string })}
-                      aria-label={`Delete ${title}`}
-                      className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-background/80 text-fg-muted backdrop-blur transition-colors hover:text-danger"
-                    >
-                      <Trash2 aria-hidden="true" className="h-4 w-4" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <EmptyState
-              icon={ImageIcon}
-              headingLevel="h3"
-              title="No portfolio items yet"
-              description="Add photos or videos of your work so people can see what you do."
-            />
+          <WorkGrid items={work} onDelete={(item) => setPendingDelete({ kind: "portfolio", id: item.id })}>
+            <li className={cn(WORK_TILE, "bg-transparent")}>
+              <button
+                type="button"
+                aria-expanded={showUpload}
+                onClick={() => setShowUpload(!showUpload)}
+                className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-control border border-dashed border-accent text-xs font-semibold text-foreground transition-colors hover:bg-card focus-visible:outline-offset-[-2px]"
+              >
+                <Plus aria-hidden="true" className="h-5 w-5 text-accent-ink" />
+                Add work
+              </button>
+            </li>
+            {work.length === 0 && !failed.work && [0, 1].map((slot) => (
+              <li key={slot} aria-hidden="true" className="aspect-square rounded-control border border-dashed border-line-strong" />
+            ))}
+          </WorkGrid>
+          {work.length === 0 && !failed.work && (
+            <p className="mt-3 text-sm leading-6 text-fg-muted">
+              Photos and videos of your work show here first, so people can see what you do.
+            </p>
           )}
         </section>
       )}
 
-      {activeTab === "Gigs" && (
-        <section aria-labelledby="me-gigs">
-          <h2 id="me-gigs" className="section-title mb-4">Gigs</h2>
-          <ul className="grid grid-cols-3 gap-3">
-            {([["Active", gigCounts.active], ["Completed", gigCounts.completed], ["Posted", gigCounts.posted]] as const).map(([label, count]) => (
-              <li key={label}>
-                <Link href="/gigs" className="block rounded-card border border-line bg-card p-4 text-center shadow-card transition-colors hover:border-line-strong">
-                  <span className="block text-xl font-bold tabular-nums tracking-tight text-foreground">{count}</span>
-                  <span className="block text-xs text-fg-muted">{label}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            <ButtonLink href="/gigs" className="flex-1">View all gigs</ButtonLink>
-            <ButtonLink href="/jobs/post" variant="outline" className="flex-1">Post a gig</ButtonLink>
-          </div>
-        </section>
-      )}
-
-      {activeTab === "Shop" && (
-        <section aria-labelledby="me-shop">
-          <h2 id="me-shop" className="section-title mb-4">Shop</h2>
+      {activeTab === "shop" && (
+        <section {...profileTabPanel(TAB_IDS, "shop")}>
           <div className="mb-4 flex flex-wrap gap-2">
-            <ButtonLink href="/shop/sell" className="w-full sm:w-auto">
+            <ButtonLink href="/shop/sell" variant="outline" className="w-full sm:w-auto">
               <Plus aria-hidden="true" className="h-4 w-4" /> List something for sale
             </ButtonLink>
             {userId && (
@@ -438,11 +388,13 @@ export default function MyProfilePage() {
               </>
             )}
           </div>
-          {shopItems.length > 0 ? (
+          {failed.shop ? (
+            <Notice tone="warning">{COULD_NOT_LOAD}</Notice>
+          ) : shopItems.length > 0 ? (
             <ListingGrid className="lg:grid-cols-2 xl:grid-cols-2">
               {shopItems.map((item) => (
                 <div key={item.id as string} className="relative flex">
-                  <ListingCard listing={toOwnCard(item)} headingLevel="h3" className="flex-1" />
+                  <ListingCard listing={toOwnCard(item)} headingLevel="h2" className="flex-1" />
                   {/* Sits above the card's stretched link so it can be pressed on its own. */}
                   <button
                     type="button"
@@ -458,7 +410,6 @@ export default function MyProfilePage() {
           ) : (
             <EmptyState
               icon={ShoppingBag}
-              headingLevel="h3"
               title="Nothing for sale yet"
               description="List a product or a service and it shows up in the shop and on your public shop page."
             />
@@ -466,28 +417,15 @@ export default function MyProfilePage() {
         </section>
       )}
 
-      {activeTab === "Reviews" && (
-        <section aria-labelledby="me-reviews">
-          <h2 id="me-reviews" className="section-title mb-4">Reviews</h2>
-          {reviews.length > 0 ? (
-            <ul className="space-y-3">
-              {reviews.map((review) => {
-                const rater = review.rater as Record<string, string> | null;
-                return (
-                  <li key={review.id as string} className="rounded-card border border-line bg-card p-4 shadow-card">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold text-foreground">{rater ? `${rater.first_name} ${rater.last_initial}.` : "Anonymous"}</span>
-                      <ReviewStars score={Number(review.overall_score ?? 0)} />
-                    </div>
-                    {Boolean(review.review_text) && <p className="mt-2 text-sm leading-6 text-fg-muted">{review.review_text as string}</p>}
-                  </li>
-                );
-              })}
-            </ul>
+      {activeTab === "reviews" && (
+        <section {...profileTabPanel(TAB_IDS, "reviews")}>
+          {failed.reviews ? (
+            <Notice tone="warning">{COULD_NOT_LOAD}</Notice>
+          ) : reviews.length > 0 ? (
+            <ReviewList reviews={reviews.map(toProfileReview)} />
           ) : (
             <EmptyState
               icon={Star}
-              headingLevel="h3"
               title="No reviews yet"
               description="Reviews from people you work with appear here after a gig is completed."
             />

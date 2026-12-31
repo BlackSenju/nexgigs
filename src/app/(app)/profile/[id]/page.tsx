@@ -1,168 +1,202 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { SafetyActions } from "@/components/safety/safety-actions";
 import { useEffect, useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
-import { ProfileBanner } from "@/components/profile/profile-banner";
-import { Badge } from "@/components/ui/badge";
+import { Bookmark, Image as ImageIcon, MessageSquare, ShoppingBag, Star } from "lucide-react";
+import { ProfileBio } from "@/components/profile/profile-bio";
+import { ProfileBadges, ProfileHeader } from "@/components/profile/profile-header";
+import { ProfileProof } from "@/components/profile/profile-proof";
+import { ProfileSkills, toProfileSkill } from "@/components/profile/profile-skills";
+import { ProfileTabs, profileTabPanel } from "@/components/profile/profile-tabs";
+import { ReviewList, toProfileReview } from "@/components/profile/review-list";
+import { ShareProfileButton } from "@/components/profile/share-profile-button";
+import { WorkGrid, toWorkItem } from "@/components/profile/work-grid";
+import { SafetyActions } from "@/components/safety/safety-actions";
+import { ListingCard, ListingGrid, type ListingCardData } from "@/components/shop/listing-card";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { DistanceBand } from "@/components/ui/distance-band";
-import { FounderBadge } from "@/components/ui/founder-badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { PageContainer, PageHeader } from "@/components/ui/page-header";
-import { Rating } from "@/components/ui/rating";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { firstTabWithContent, planLabel, type ProfileTab } from "@/lib/profile-view";
+import { LISTING_TYPE_LABELS, catalogPriceSuffix, tidyPlace } from "@/lib/shop-card";
 import { createClient } from "@/lib/supabase/client";
-import { tidyPlace } from "@/lib/shop-card";
 import { cn } from "@/lib/utils";
-import {
-  Bookmark,
-  CheckCircle,
-  Image as ImageIcon,
-  MessageSquare,
-  ShieldCheck,
-  Star,
-} from "lucide-react";
 
-// The member's subscription, named as the plan it is. Not a mark of quality.
-const PLAN_LABELS: Record<string, string> = {
-  pro: "Pro plan",
-  elite: "Elite plan",
-  business_starter: "Business plan",
-  business_growth: "Business plan",
-  enterprise: "Business plan",
-};
+const TAB_IDS = "profile";
+const TALENT_POOL_TIERS = ["business_growth", "enterprise"];
+const COULD_NOT_LOAD = "We couldn't load this. Refresh the page to try again.";
+const NOTHING_FAILED = { proof: false, work: false, shop: false, reviews: false };
 
-/** The stars one reviewer gave, with the score in words for screen readers. */
-function ReviewStars({ score }: { score: number }) {
-  const stars = Math.max(0, Math.min(5, Math.round(score)));
-  if (stars === 0) return null;
-  return (
-    <span role="img" aria-label={`${stars} out of 5`} className="inline-flex items-center gap-0.5 text-foreground">
-      {Array.from({ length: stars }, (_, i) => (
-        <Star key={i} aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
-      ))}
-    </span>
-  );
+type Row = Record<string, unknown>;
+
+// Named columns, not `*`: a profile row also holds payment and contact fields.
+const PUBLIC_PROFILE_COLUMNS =
+  "id, first_name, last_initial, avatar_url, banner_url, bio, city, state, languages, identity_verified, background_checked, is_poster, is_gigger, created_at, shop_closed_at";
+
+const SHOP_ITEM_COLUMNS = "id, title, price, image_url, listing_type, recurring_interval, total_sold, created_at";
+
+/** One of this member's listings as the shared listing card shows it. */
+function toListingCard(item: Row): ListingCardData {
+  const type = typeof item.listing_type === "string" ? item.listing_type : null;
+  return {
+    id: String(item.id),
+    title: String(item.title ?? ""),
+    price: Number(item.price),
+    priceSuffix: catalogPriceSuffix(type, item.recurring_interval as string | null | undefined),
+    imageUrl: (item.image_url as string | null | undefined) ?? null,
+    typeLabel: type ? LISTING_TYPE_LABELS[type] ?? null : null,
+    soldCount: Number(item.total_sold ?? 0),
+  };
 }
 
 function ProfileSkeleton() {
   return (
     <PageContainer width="narrow">
-      <SkeletonGroup label="Loading profile" className="space-y-6">
+      <SkeletonGroup label="Loading profile" className="space-y-5">
         <div className="flex items-center gap-4">
           <Skeleton className="h-20 w-20 rounded-full" />
           <div className="flex-1 space-y-2">
-            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-7 w-40" />
             <Skeleton className="h-4 w-32" />
           </div>
         </div>
+        <Skeleton className="h-10 w-full" />
         <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-20 w-full" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 rounded-card" />)}
+        <div className="grid grid-cols-3 gap-1 sm:gap-2">
+          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-square rounded-control" />)}
         </div>
       </SkeletonGroup>
     </PageContainer>
   );
 }
 
-const PUBLIC_PROFILE_COLUMNS =
-  "id, first_name, last_initial, avatar_url, banner_url, bio, city, state, languages, identity_verified, background_checked, is_poster, is_gigger, created_at";
-
 export default function PublicProfilePage() {
   const id = String(useParams().id);
-  const [profile, setProfile] = useState<Record<string, unknown> | null>(null);
-  const [skills, setSkills] = useState<Array<Record<string, unknown>>>([]);
-  const [portfolio, setPortfolio] = useState<Array<Record<string, unknown>>>([]);
-  const [ratings, setRatings] = useState<Array<Record<string, unknown>>>([]);
-  const [userRating, setUserRating] = useState<Record<string, unknown> | null>(null);
-  const [activity, setActivity] = useState<{ gigs_completed: number | null } | null>(null);
+  const [profile, setProfile] = useState<Row | null>(null);
+  const [skills, setSkills] = useState<Row[]>([]);
+  const [portfolio, setPortfolio] = useState<Row[]>([]);
+  const [shopItems, setShopItems] = useState<Row[]>([]);
+  const [ratings, setRatings] = useState<Row[]>([]);
+  const [userRating, setUserRating] = useState<Row | null>(null);
+  const [gigsCompleted, setGigsCompleted] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Parts that failed to load say so; they never pass for "nothing here yet".
+  const [failed, setFailed] = useState(NOTHING_FAILED);
+  const [activeTab, setActiveTab] = useState<ProfileTab>("work");
   const [userTier, setUserTier] = useState("free");
   const [viewerTier, setViewerTier] = useState("free");
   const [isInPool, setIsInPool] = useState(false);
   const [poolLoading, setPoolLoading] = useState(false);
   const [poolFailed, setPoolFailed] = useState(false);
   const [viewerId, setViewerId] = useState<string | null>(null);
+  const [isSelf, setIsSelf] = useState(false);
+  const [unsharedUrl, setUnsharedUrl] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchProfile() {
-      const supabase = createClient();
+      try {
+        const supabase = createClient();
 
-      const [
-        { data: profileData },
-        { data: skillsData },
-        { data: portfolioData },
-        { data: ratingData },
-        { data: activityData },
-        { data: reviewsData },
-        { data: hidden },
-      ] = await Promise.all([
-        // Named columns, not `*`: a profile row also holds payment and contact fields.
-        supabase.from("nexgigs_profiles").select(PUBLIC_PROFILE_COLUMNS).eq("id", id).single(),
-        supabase.from("nexgigs_skills").select("*").eq("user_id", id),
-        supabase.from("nexgigs_portfolio").select("*").eq("user_id", id).order("created_at", { ascending: false }),
-        supabase.from("nexgigs_user_ratings").select("*").eq("user_id", id).single(),
-        supabase.from("nexgigs_user_xp").select("gigs_completed").eq("user_id", id).single(),
-        supabase.from("nexgigs_ratings").select(`
-          *, rater:nexgigs_profiles!rater_id(first_name, last_initial)
-        `).eq("ratee_id", id).order("created_at", { ascending: false }).limit(10),
-        // Suspended, or waiting out the 30 days after asking to delete their account.
-        supabase.rpc("nexgigs_is_suspended", { p_user_id: id as string }),
-      ]);
+        const [profileRes, skillsRes, portfolioRes, ratingRes, activityRes, reviewsRes, shopRes, hiddenRes] = await Promise.all([
+          supabase.from("nexgigs_profiles").select(PUBLIC_PROFILE_COLUMNS).eq("id", id).maybeSingle(),
+          supabase.from("nexgigs_skills").select("*").eq("user_id", id),
+          supabase.from("nexgigs_portfolio").select("*").eq("user_id", id).order("created_at", { ascending: false }),
+          supabase.from("nexgigs_user_ratings").select("*").eq("user_id", id).maybeSingle(),
+          supabase.from("nexgigs_user_xp").select("gigs_completed").eq("user_id", id).maybeSingle(),
+          supabase.from("nexgigs_ratings").select(`
+            *, rater:nexgigs_profiles!rater_id(first_name, last_initial)
+          `).eq("ratee_id", id).order("created_at", { ascending: false }).limit(10),
+          supabase.from("nexgigs_shop_items").select(SHOP_ITEM_COLUMNS).eq("seller_id", id).eq("is_active", true).order("created_at", { ascending: false }),
+          // Suspended, or waiting out the 30 days after asking to delete their account.
+          supabase.rpc("nexgigs_is_suspended", { p_user_id: id }),
+        ]);
 
-      // Fail closed: if the check errors or returns nothing, don't show the
-      // profile. Signed-out visitors can run this check too.
-      if (hidden !== false) {
-        setProfile(null);
-        setLoading(false);
-        return;
-      }
-      setProfile(profileData);
-      setSkills(skillsData ?? []);
-      setPortfolio(portfolioData ?? []);
-      setUserRating(ratingData);
-      setActivity(activityData);
-      setRatings(reviewsData ?? []);
+        const parts = { profile: profileRes, skills: skillsRes, portfolio: portfolioRes, rating: ratingRes, activity: activityRes, reviews: reviewsRes, listings: shopRes, "suspended check": hiddenRes };
+        for (const [name, result] of Object.entries(parts)) {
+          if (result.error) console.error(`Profile ${name} failed to load`, result.error);
+        }
 
-      // Fetch subscription tier
-      const { data: sub } = await supabase
-        .from("nexgigs_subscriptions")
-        .select("tier")
-        .eq("user_id", id as string)
-        .eq("status", "active")
-        .limit(1)
-        .single();
-      if (sub?.tier) setUserTier(sub.tier);
+        // Fail closed: if the check errors or returns nothing, don't show the
+        // profile. Signed-out visitors can run this check too.
+        const hidden = hiddenRes.data;
+        if (hidden !== false) {
+          // A failed check still hides the profile, but says so honestly.
+          if (hiddenRes.error) setLoadFailed(true);
+          setProfile(null);
+          return;
+        }
+        if (profileRes.error) {
+          setLoadFailed(true);
+          setProfile(null);
+          return;
+        }
 
-      // Check viewer's subscription and talent pool status
-      const { data: { user: viewer } } = await supabase.auth.getUser();
-      if (viewer && viewer.id !== id) {
-        setViewerId(viewer.id);
-        const { data: viewerSub } = await supabase
+        const member = profileRes.data as Row | null;
+        const portfolioData = portfolioRes.data ?? [];
+        const reviewsData = reviewsRes.data ?? [];
+        // A closed shop keeps its listings off the profile, as on the shop page.
+        const listings = member?.shop_closed_at ? [] : ((shopRes.data as Row[] | null) ?? []);
+        setProfile(member);
+        setSkills(skillsRes.data ?? []);
+        setPortfolio(portfolioData);
+        setShopItems(listings);
+        setUserRating(ratingRes.data);
+        setGigsCompleted(activityRes.data?.gigs_completed ?? 0);
+        setRatings(reviewsData);
+        setFailed({
+          proof: Boolean(activityRes.error || ratingRes.error),
+          work: Boolean(portfolioRes.error),
+          shop: Boolean(shopRes.error),
+          reviews: Boolean(reviewsRes.error),
+        });
+        setActiveTab(firstTabWithContent({
+          work: portfolioData.length,
+          shop: listings.length,
+          reviews: reviewsData.length,
+        }));
+
+        const { data: sub } = await supabase
           .from("nexgigs_subscriptions")
           .select("tier")
-          .eq("user_id", viewer.id)
+          .eq("user_id", id)
           .eq("status", "active")
           .limit(1)
-          .single();
-        const vTier = viewerSub?.tier ?? "free";
-        setViewerTier(vTier);
+          .maybeSingle();
+        if (sub?.tier) setUserTier(sub.tier);
 
-        if (["business_growth", "enterprise"].includes(vTier)) {
-          const { data: poolEntry } = await supabase
-            .from("nexgigs_talent_pool")
-            .select("id")
-            .eq("business_user_id", viewer.id)
-            .eq("gigger_id", id as string)
+        // The visitor's own plan and talent pool, when they are signed in.
+        const { data: { user: viewer } } = await supabase.auth.getUser();
+        if (viewer?.id === id) setIsSelf(true);
+        if (viewer && viewer.id !== id) {
+          setViewerId(viewer.id);
+          const { data: viewerSub } = await supabase
+            .from("nexgigs_subscriptions")
+            .select("tier")
+            .eq("user_id", viewer.id)
+            .eq("status", "active")
+            .limit(1)
             .maybeSingle();
-          setIsInPool(!!poolEntry);
-        }
-      }
+          const vTier = viewerSub?.tier ?? "free";
+          setViewerTier(vTier);
 
-      setLoading(false);
+          if (TALENT_POOL_TIERS.includes(vTier)) {
+            const { data: poolEntry } = await supabase
+              .from("nexgigs_talent_pool")
+              .select("id")
+              .eq("business_user_id", viewer.id)
+              .eq("gigger_id", id)
+              .maybeSingle();
+            setIsInPool(!!poolEntry);
+          }
+        }
+      } catch (error) {
+        console.error("Profile failed to load", error);
+        setLoadFailed(true);
+      } finally {
+        setLoading(false);
+      }
     }
     if (id) fetchProfile();
   }, [id]);
@@ -172,11 +206,19 @@ export default function PublicProfilePage() {
   if (!profile) {
     return (
       <PageContainer width="narrow">
-        <PageHeader
-          title="Profile not found"
-          description="This profile isn't available. Check the link, or head back to see what's nearby."
-        />
-        <ButtonLink href="/">Go to home</ButtonLink>
+        {loadFailed ? (
+          <Notice tone="danger" title="We couldn't load this profile">
+            Check your connection and refresh the page.
+          </Notice>
+        ) : (
+          <>
+            <PageHeader
+              title="Profile not found"
+              description="This profile isn't available. Check the link, or head back to see what's nearby."
+            />
+            <ButtonLink href="/">Go to home</ButtonLink>
+          </>
+        )}
       </PageContainer>
     );
   }
@@ -191,7 +233,7 @@ export default function PublicProfilePage() {
         .from("nexgigs_talent_pool")
         .delete()
         .eq("business_user_id", viewerId)
-        .eq("gigger_id", id as string);
+        .eq("gigger_id", id);
       if (!error) setIsInPool(false);
       else {
         console.error("Talent pool removal failed", error);
@@ -201,7 +243,7 @@ export default function PublicProfilePage() {
       const { error } = await supabase
         .from("nexgigs_talent_pool")
         .upsert(
-          { business_user_id: viewerId, gigger_id: id as string, tags: [] },
+          { business_user_id: viewerId, gigger_id: id, tags: [] },
           { onConflict: "business_user_id,gigger_id" }
         );
       if (!error) setIsInPool(true);
@@ -213,193 +255,162 @@ export default function PublicProfilePage() {
     setPoolLoading(false);
   }
 
-  const showTalentPoolBtn = viewerId && ["business_growth", "enterprise"].includes(viewerTier);
+  const showTalentPoolBtn = viewerId && TALENT_POOL_TIERS.includes(viewerTier);
 
-  const avgRating = Number(userRating?.average_rating ?? 0);
   const totalRatings = Number(userRating?.total_ratings ?? 0);
+  const hireAgain = Number(userRating?.would_hire_again_percentage);
 
   const firstName = String(profile.first_name ?? "");
   const lastInitial = String(profile.last_initial ?? "");
+  const name = `${firstName} ${lastInitial}.`;
   // The public city and state only; nothing narrower is shown on a profile.
   const place = [
     tidyPlace(profile.city as string | null),
     (profile.state as string | null)?.trim().toUpperCase(),
   ].filter(Boolean).join(", ");
-  const planLabel = PLAN_LABELS[userTier];
   const languages = (profile.languages as string[] | null) ?? [];
-
-  // Only numbers that come from this member's own records; nothing is shown
-  // for a figure that has no reviews or activity behind it.
-  const stats = [
-    activity ? { label: "Gigs completed", value: String(activity.gigs_completed ?? 0) } : null,
-    totalRatings > 0 ? { label: "5-star reviews", value: String(Number(userRating?.five_star_count ?? 0)) } : null,
-    totalRatings > 0 && userRating?.would_hire_again_percentage != null
-      ? { label: "Would hire again", value: `${Number(userRating.would_hire_again_percentage)}%` }
-      : null,
-  ].filter((stat): stat is { label: string; value: string } => stat !== null);
+  const work = portfolio.map(toWorkItem);
+  const shopClosed = Boolean(profile.shop_closed_at);
 
   return (
-    <PageContainer width="narrow" className="space-y-8">
-      <header>
-        <ProfileBanner url={profile.banner_url as string | null} className="rounded-card" />
-        <div className="-mt-10 ml-4 w-fit rounded-full ring-4 ring-background">
-          <Avatar
-            src={profile.avatar_url as string | null}
-            firstName={firstName}
-            lastInitial={lastInitial}
-            size="xl"
-          />
-        </div>
-        <div className="mt-3">
-          <div className="min-w-0">
-            <h1 className="page-title">{firstName} {lastInitial}.</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <FounderBadge userId={id} size="md" />
-              <DistanceBand miles={null} place={place} className="text-sm" />
-              <Rating average={avgRating} count={totalRatings} className="text-sm" />
-            </div>
-          </div>
-        </div>
+    <PageContainer width="narrow" className="space-y-5">
+      <ProfileHeader
+        userId={id}
+        firstName={firstName}
+        lastInitial={lastInitial}
+        avatarUrl={(profile.avatar_url as string | null) ?? null}
+        bannerUrl={(profile.banner_url as string | null) ?? null}
+        place={place}
+      />
 
-        {(Boolean(profile.identity_verified) || Boolean(profile.background_checked) || planLabel) && (
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {Boolean(profile.identity_verified) && (
-              <li><Badge tone="success"><ShieldCheck aria-hidden="true" className="h-3 w-3" /> ID verified</Badge></li>
-            )}
-            {Boolean(profile.background_checked) && (
-              <li><Badge tone="success"><CheckCircle aria-hidden="true" className="h-3 w-3" /> Background checked</Badge></li>
-            )}
-            {planLabel && <li><Badge>{planLabel}</Badge></li>}
-          </ul>
-        )}
+      <ProfileBadges
+        identityVerified={Boolean(profile.identity_verified)}
+        backgroundChecked={Boolean(profile.background_checked)}
+        planLabel={planLabel(userTier)}
+      />
 
-        <div className="mt-6 flex flex-wrap gap-2">
-          <ButtonLink href={`/messages?to=${id as string}`} className="flex-1">
-            <MessageSquare aria-hidden="true" className="h-4 w-4" /> Message
-          </ButtonLink>
-          {showTalentPoolBtn && (
-            <Button
-              variant="outline"
-              aria-pressed={isInPool}
-              onClick={handleTalentPoolToggle}
-              loading={poolLoading}
-            >
-              {!poolLoading && <Bookmark aria-hidden="true" className={cn("h-4 w-4", isInPool && "fill-current")} />}
-              {isInPool ? "In talent pool" : "Save to talent pool"}
-            </Button>
+      {!failed.proof && (
+        <ProfileProof
+          gigsCompleted={gigsCompleted}
+          averageRating={userRating?.average_rating}
+          totalRatings={userRating?.total_ratings}
+          createdAt={profile.created_at as string | null}
+        />
+      )}
+
+      <ProfileBio bio={profile.bio as string | null} />
+
+      <ProfileSkills skills={skills.map(toProfileSkill)} />
+
+      <div>
+        <div className="flex gap-2">
+          {isSelf ? (
+            <ButtonLink href="/settings" className="flex-[2]">Edit profile</ButtonLink>
+          ) : (
+            <ButtonLink href={`/messages?to=${id}`} className="flex-[2]">
+              <MessageSquare aria-hidden="true" className="h-4 w-4" /> Message
+            </ButtonLink>
           )}
+          <ShareProfileButton userId={id} name={name} className="flex-1" onStart={() => setUnsharedUrl(null)} onFailed={setUnsharedUrl} />
         </div>
+        {showTalentPoolBtn && (
+          <Button
+            variant="outline"
+            aria-pressed={isInPool}
+            onClick={handleTalentPoolToggle}
+            loading={poolLoading}
+            className="mt-2 w-full"
+          >
+            {!poolLoading && <Bookmark aria-hidden="true" className={cn("h-4 w-4", isInPool && "fill-current")} />}
+            {isInPool ? "In talent pool" : "Save to talent pool"}
+          </Button>
+        )}
         {viewerId && viewerId !== id && (
-          <SafetyActions
-            target={{ type: "member", id }}
-            member={{ id, name: `${firstName} ${lastInitial}.` }}
-            className="mt-2"
-          />
+          <SafetyActions target={{ type: "member", id }} member={{ id, name }} className="mt-2" />
         )}
         <div aria-live="polite">
           {poolFailed && (
             <Notice tone="danger" className="mt-3">We couldn&apos;t update your talent pool. Try again.</Notice>
           )}
+          {unsharedUrl && (
+            <Notice tone="warning" className="mt-3">We couldn&apos;t share the link. This profile is at {unsharedUrl}</Notice>
+          )}
         </div>
-      </header>
+      </div>
 
-      {Boolean(profile.bio) && (
-        <section aria-labelledby="profile-about">
-          <h2 id="profile-about" className="section-title">About</h2>
-          <p className="mt-3 whitespace-pre-wrap text-base leading-7 text-fg-muted">{profile.bio as string}</p>
+      <ProfileTabs idPrefix={TAB_IDS} active={activeTab} onSelect={setActiveTab} />
+
+      {activeTab === "work" && (
+        <section {...profileTabPanel(TAB_IDS, "work")}>
+          {failed.work ? (
+            <Notice tone="warning">{COULD_NOT_LOAD}</Notice>
+          ) : work.length > 0 ? (
+            <WorkGrid items={work} />
+          ) : (
+            <EmptyState
+              icon={ImageIcon}
+              title="No work to show yet"
+              description={`${firstName} hasn't added photos or videos of their work yet.`}
+            />
+          )}
         </section>
       )}
 
-      {stats.length > 0 && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {stats.map((stat) => (
-            <div key={stat.label} className="flex flex-col-reverse rounded-card border border-line bg-card p-4 shadow-card">
-              <dt className="mt-1 text-xs text-fg-muted">{stat.label}</dt>
-              <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
-      {skills.length > 0 && (
-        <section aria-labelledby="profile-skills">
-          <h2 id="profile-skills" className="section-title">Skills</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {skills.map((skill) => {
-              const years = Number(skill.experience_years);
-              return (
-                <li
-                  key={skill.id as string}
-                  className="rounded-full border border-line-strong bg-surface-raised px-3 py-1 text-sm text-foreground"
-                >
-                  {skill.skill_name as string}
-                  {years > 0 && <span className="ml-2 text-xs text-fg-muted">{years} {years === 1 ? "yr" : "yrs"}</span>}
-                </li>
-              );
-            })}
-          </ul>
+      {activeTab === "shop" && (
+        <section {...profileTabPanel(TAB_IDS, "shop")}>
+          {failed.shop ? (
+            <Notice tone="warning">{COULD_NOT_LOAD}</Notice>
+          ) : shopClosed ? (
+            <Notice tone="info">
+              <strong>This shop is closed for now.</strong> {firstName} isn&apos;t taking orders at the moment. Check back later.
+            </Notice>
+          ) : shopItems.length > 0 ? (
+            <>
+              <ListingGrid className="lg:grid-cols-2 xl:grid-cols-2">
+                {shopItems.map((item) => (
+                  <ListingCard key={String(item.id)} listing={toListingCard(item)} headingLevel="h2" />
+                ))}
+              </ListingGrid>
+              <ButtonLink href={`/shop/seller/${id}`} variant="outline" size="sm" className="mt-4">
+                See the whole shop
+              </ButtonLink>
+            </>
+          ) : (
+            <EmptyState
+              icon={ShoppingBag}
+              title="Nothing for sale right now"
+              description={`${firstName} has no active listings at the moment.`}
+            />
+          )}
         </section>
       )}
 
-      {portfolio.length > 0 && (
-        <section aria-labelledby="profile-portfolio">
-          <h2 id="profile-portfolio" className="section-title">Portfolio</h2>
-          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {portfolio.map((item) => {
-              const title = (item.title as string | null) ?? "";
-              const mediaUrl = item.media_url as string | null;
-              return (
-                <li key={item.id as string}>
-                  <figure className="overflow-hidden rounded-card border border-line bg-card">
-                    <div className="grid aspect-square place-items-center bg-surface-raised">
-                      {!mediaUrl ? (
-                        <ImageIcon aria-hidden="true" className="h-6 w-6 text-fg-subtle" />
-                      ) : (item.media_type as string) === "video" ? (
-                        <video src={mediaUrl} controls preload="metadata" aria-label={title || "Portfolio video"} className="h-full w-full object-cover" />
-                      ) : (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={mediaUrl} alt={title ? "" : "Portfolio item"} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                      )}
-                    </div>
-                    {title && <figcaption className="truncate px-3 py-2 text-xs text-fg-muted">{title}</figcaption>}
-                  </figure>
-                </li>
-              );
-            })}
-          </ul>
+      {activeTab === "reviews" && (
+        <section {...profileTabPanel(TAB_IDS, "reviews")}>
+          {failed.reviews ? (
+            <Notice tone="warning">{COULD_NOT_LOAD}</Notice>
+          ) : ratings.length > 0 ? (
+            <>
+              {totalRatings > 0 && Number.isFinite(hireAgain) && hireAgain > 0 && (
+                <p className="mb-3 text-sm text-fg-muted">
+                  {hireAgain}% of {totalRatings} {totalRatings === 1 ? "reviewer" : "reviewers"} would hire {firstName} again.
+                </p>
+              )}
+              <ReviewList reviews={ratings.map(toProfileReview)} />
+            </>
+          ) : (
+            <EmptyState
+              icon={Star}
+              title="No reviews yet"
+              description="Reviews appear here after a gig is completed."
+            />
+          )}
         </section>
       )}
 
-      {ratings.length > 0 && (
-        <section aria-labelledby="profile-reviews">
-          <h2 id="profile-reviews" className="section-title">
-            Reviews <span className="font-normal text-fg-muted">({totalRatings})</span>
-          </h2>
-          <ul className="mt-3 space-y-3">
-            {ratings.map((review) => {
-              const rater = review.rater as Record<string, string> | null;
-              return (
-                <li key={review.id as string} className="rounded-card border border-line bg-card p-4 shadow-card">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-foreground">
-                      {rater ? `${rater.first_name} ${rater.last_initial}.` : "Anonymous"}
-                    </span>
-                    <ReviewStars score={Number(review.overall_score ?? 0)} />
-                  </div>
-                  {Boolean(review.review_text) && (
-                    <p className="mt-2 text-sm leading-6 text-fg-muted">{review.review_text as string}</p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      {languages.length > 0 && (
+        <p className="border-t border-line pt-5 text-xs text-fg-subtle">Languages: {languages.join(", ")}</p>
       )}
-
-      <p className="border-t border-line pt-6 text-xs text-fg-subtle">
-        Member since {new Date(profile.created_at as string).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-        {languages.length > 0 && ` · Languages: ${languages.join(", ")}`}
-      </p>
     </PageContainer>
   );
 }
