@@ -12,6 +12,7 @@ import { safeError } from "@/lib/safe-error";
 const shorten = (text: string, max: number) => text.slice(0, max).replace(/[\uD800-\uDBFF]$/, "");
 const textField = (value: unknown, max: number) => (typeof value === "string" ? shorten(value, max) : "");
 
+const MAX_DESCRIPTION = 10_000;
 const MAX_EARLIER = 3;
 const MAX_EARLIER_LENGTH = 1500;
 
@@ -38,9 +39,12 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json();
   const { type, price, content } = body;
-  // Longer than any form allows. It only caps what one request can cost.
+  // Long text costs more per request. A cut description would lose facts in the rewrite, so it is refused.
+  if (typeof body.description === "string" && body.description.length > MAX_DESCRIPTION) {
+    return apiError("invalid_request", `This description is too long for AI help. Keep it under ${MAX_DESCRIPTION.toLocaleString("en-US")} characters.`);
+  }
   const title = textField(body.title, 300);
-  const description = textField(body.description, 10_000);
+  const description = textField(body.description, MAX_DESCRIPTION);
   const category = textField(body.category, 100);
 
   // Which daily allowance each request uses. Pricing and replies have their

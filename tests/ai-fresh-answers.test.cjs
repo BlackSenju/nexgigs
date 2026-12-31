@@ -111,12 +111,15 @@ test("a new rewrite keeps the member's own facts, and new tips make new points",
   assert.match(asked(), /points not covered above/);
 });
 
-test("failed answers are free, so requests are limited and long text is cut", async () => {
+test("failed answers are free, so requests are limited and long text is refused", async () => {
   const over = route(async () => TIPS, false);
   assert.equal((await over.ask({ type: "job_description" })).status, 429);
   assert.deepEqual([over.seen.sent, over.seen.limits], [null, [["aiPerUser", "u1"]]]);
   const { seen, ask } = route(async () => TIPS);
-  await ask({ type: "job_description", title: { a: 1 }, description: "x".repeat(50_000), previous: ["y".repeat(1499) + "\u{1F600}"] });
+  const long = await ask({ type: "rewrite", description: "x".repeat(10_001) });
+  assert.match(long.body.error, /too long for AI help/);
+  assert.equal(seen.sent, null);
+  await ask({ type: "job_description", title: { a: 1 }, description: "x".repeat(10_000), previous: ["y".repeat(1499) + "\u{1F600}"] });
   assert.deepEqual([seen.sent.title, seen.sent.description.length], ["", 10_000]);
   assert.equal(seen.sent.previous[0], "y".repeat(1499));
 });
