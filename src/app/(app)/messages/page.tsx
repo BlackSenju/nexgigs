@@ -80,6 +80,8 @@ async function openFromLink(params: MessagesLink): Promise<LinkTarget> {
   }
 }
 
+const REPLY_IDEAS_FAILED = "Reply ideas aren't available right now. Try again later.";
+
 export default function MessagesPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConvo, setSelectedConvo] = useState<string | null>(null);
@@ -246,9 +248,11 @@ export default function MessagesPage() {
           setAiSuggestions([]);
           suggestionsTimerRef.current = null;
         }, 30000);
+      } else {
+        setNotice(typeof data.error === "string" ? data.error : REPLY_IDEAS_FAILED);
       }
     } catch {
-      // Silently fail — AI is optional
+      setNotice(REPLY_IDEAS_FAILED);
     } finally {
       setSuggestingReply(false);
     }

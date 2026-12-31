@@ -145,13 +145,7 @@ export async function POST(request: NextRequest) {
       } catch (error) {
         safeError("ai.reply", error);
         await giveBack(use);
-        return NextResponse.json({
-          suggestions: [
-            "Thanks for reaching out! I'd be happy to discuss this further.",
-            "That sounds great. When would be a good time to connect?",
-            "I appreciate the offer. Let me review and get back to you shortly.",
-          ],
-        });
+        return apiError("server_error", "Reply ideas aren't available right now. This one wasn't counted, so try again later.");
       }
     }
 

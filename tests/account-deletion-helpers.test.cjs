@@ -63,7 +63,7 @@ test("the database and the app agree on the grace period and blocker kinds", () 
   for (const kind of BLOCKER_KINDS) assert.match(sql, new RegExp(`'${kind}'`), kind);
 });
 
-test("deletion emails keep the usual email-settings link, never a link to delete the account", () => {
+test("deletion emails have nothing to unsubscribe from, and never link to deleting the account", () => {
   const { deletionRequestedEmail, accountErasedEmail } = load("src/lib/emails/account.ts");
   const requested = deletionRequestedEmail({ firstName: "Sam <b>", scheduledFor: "2027-01-01T04:24:42Z" });
   assert.equal(requested.subject, "Your NexGigs account will be deleted on December 31, 2026");
@@ -71,7 +71,7 @@ test("deletion emails keep the usual email-settings link, never a link to delete
   assert.match(requested.html, /href="https:\/\/nexgigs\.com\/login\?redirect=\/account\/leaving"/);
   assert.match(requested.html, /Sign in before December 31, 2026 to keep it\./, "dated preview text");
   for (const { html } of [requested, accountErasedEmail()]) {
-    assert.match(html, /href="https:\/\/nexgigs\.com\/settings\?tab=notifications"[^>]*>Unsubscribe</);
+    assert.doesNotMatch(html, /unsubscribe/i);
     assert.doesNotMatch(html, /account\/delete/);
     assert.doesNotMatch(html, /escrow/i);
   }

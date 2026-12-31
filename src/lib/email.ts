@@ -30,6 +30,11 @@ async function within<T>(ms: number, work: Promise<T>): Promise<T> {
   }
 }
 
+interface SendOptions {
+  /** For marketing emails: gives mail apps their own Unsubscribe button, which posts here (RFC 8058). */
+  oneClickUnsubscribeUrl?: string;
+}
+
 interface EmailResult {
   success: boolean;
   error?: string;
@@ -38,7 +43,8 @@ interface EmailResult {
 export async function sendEmail(
   to: string,
   subject: string,
-  html: string
+  html: string,
+  options: SendOptions = {}
 ): Promise<EmailResult> {
   if (!process.env.RESEND_API_KEY) {
     console.warn("[Email] RESEND_API_KEY not configured, skipping email");
@@ -51,6 +57,12 @@ export async function sendEmail(
       to,
       subject,
       html,
+      ...(options.oneClickUnsubscribeUrl && {
+        headers: {
+          "List-Unsubscribe": `<${options.oneClickUnsubscribeUrl}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+      }),
     }));
 
     if (error) {

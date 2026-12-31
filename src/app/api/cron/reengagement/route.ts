@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, reengagementEmail } from "@/lib/email";
+import { NO_POSTAL_ADDRESS, marketingRecipients, postalAddress } from "@/lib/marketing-email";
 import { safeError } from "@/lib/safe-error";
 import { apiError } from "@/lib/api-response";
 
@@ -21,12 +22,16 @@ import { apiError } from "@/lib/api-response";
  *    - Top 3 most recent jobs
  * 3. Send re-engagement email with "here's what you missed" pitch
  * 4. Skip users with no new jobs matching (don't spam them)
+ *
+ * Members who unsubscribed are left out, and nothing is sent until
+ * EMAIL_POSTAL_ADDRESS is set (lib/marketing-email.ts).
  */
 
 interface CronResult {
   totalDormant: number;
   emailsSent: number;
   emailsFailed: number;
+  skippedOptedOut: number;
   skippedNoMatches: number;
   errors: string[];
 }
@@ -58,9 +63,17 @@ export async function GET(request: NextRequest) {
     totalDormant: 0,
     emailsSent: 0,
     emailsFailed: 0,
+    skippedOptedOut: 0,
     skippedNoMatches: 0,
     errors: [],
   };
+
+  // No address, no marketing email. Said in the log as well, since nobody reads this answer.
+  const address = postalAddress();
+  if (!address) {
+    console.warn(`[cron.reengagement] ${NO_POSTAL_ADDRESS}`);
+    return NextResponse.json({ ...result, message: NO_POSTAL_ADDRESS });
+  }
 
   try {
     // 1. Fetch users who haven't logged in in 7-14 days
@@ -140,7 +153,13 @@ export async function GET(request: NextRequest) {
     }
 
     // 3. Send a re-engagement email to each dormant user
+    const recipients = await marketingRecipients(admin, dormantUsers.map((user) => user.id));
     for (const user of dormantUsers) {
+      const unsubscribe = recipients.get(user.id);
+      if (!unsubscribe) {
+        result.skippedOptedOut += 1;
+        continue;
+      }
       try {
         // Fetch the user's first name for personalization
         const { data: profile } = await admin
@@ -153,6 +172,8 @@ export async function GET(request: NextRequest) {
 
         const email = reengagementEmail({
           firstName,
+          unsubscribeUrl: unsubscribe.page,
+          postalAddress: address,
           newJobsCount: newJobsCount ?? 0,
           newGiggersCount: newGiggersCount ?? 0,
           highlightedJobs: (topJobs ?? []).map((j) => ({
@@ -164,7 +185,9 @@ export async function GET(request: NextRequest) {
           })),
         });
 
-        const sendResult = await sendEmail(user.email, email.subject, email.html);
+        const sendResult = await sendEmail(user.email, email.subject, email.html, {
+          oneClickUnsubscribeUrl: unsubscribe.oneClick,
+        });
 
         if (sendResult.success) {
           result.emailsSent += 1;

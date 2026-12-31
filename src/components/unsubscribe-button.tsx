@@ -3,9 +3,14 @@
 import { useState } from "react";
 import { CheckCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { leaveFounderEmails } from "@/lib/actions/founders";
 
-export function LeaveButton({ token }: { token: string }) {
+/** The button an "Unsubscribe" link opens. `action` is the server action that stops those emails. */
+export function UnsubscribeButton({ token, action, done }: {
+  token: string;
+  action: (token: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** Said once it worked. */
+  done: string;
+}) {
   const [state, setState] = useState<"idle" | "working" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -13,7 +18,7 @@ export function LeaveButton({ token }: { token: string }) {
     setState("working");
     setError(null);
     try {
-      const result = await leaveFounderEmails(token);
+      const result = await action(token);
       if (result.ok) {
         setState("done");
         return;
@@ -29,7 +34,7 @@ export function LeaveButton({ token }: { token: string }) {
     return (
       <div className="space-y-2">
         <CheckCircle className="w-8 h-8 text-green-400 mx-auto" />
-        <p className="text-sm text-zinc-300">Done. You won&apos;t get more founder emails.</p>
+        <p className="text-sm text-zinc-300">{done}</p>
       </div>
     );
   }
