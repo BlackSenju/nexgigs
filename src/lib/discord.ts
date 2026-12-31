@@ -43,6 +43,7 @@ type NotificationEvent =
   | "storefront_published"
   | "feature_request"
   | "testimonial"
+  | "support_ticket"
   | "security_alert";
 
 function getEmbedForEvent(
@@ -231,6 +232,20 @@ function getEmbedForEvent(
         timestamp,
       };
 
+    case "support_ticket":
+      // No names or words here; the email to ADMIN_EMAIL and the admin Support tab have them.
+      return {
+        title: "New support ticket",
+        description: "Answer it in admin, under Support.",
+        color: COLORS.orange,
+        fields: [
+          { name: "Priority", value: String(data.priority), inline: true },
+          { name: "Category", value: String(data.category), inline: true },
+        ],
+        footer: { text: "NexGigs Support" },
+        timestamp,
+      };
+
     default:
       return {
         title: String(event),
@@ -265,22 +280,52 @@ const EVENT_CHANNEL_MAP: Record<NotificationEvent, WebhookChannel> = {
   storefront_published: "signups",
   feature_request: "signups",
   testimonial: "signups",
+  support_ticket: "security",
   security_alert: "security",
 };
 
-function getWebhookUrl(channel: WebhookChannel): string | undefined {
-  // Try channel-specific webhook first, fall back to general
-  const channelEnvMap: Record<WebhookChannel, string> = {
-    signups: "DISCORD_WEBHOOK_SIGNUPS",
-    jobs: "DISCORD_WEBHOOK_JOBS",
-    payments: "DISCORD_WEBHOOK_PAYMENTS",
-    security: "DISCORD_WEBHOOK_SECURITY",
-  };
+const CHANNEL_SETTING: Record<WebhookChannel, string> = {
+  signups: "DISCORD_WEBHOOK_SIGNUPS",
+  jobs: "DISCORD_WEBHOOK_JOBS",
+  payments: "DISCORD_WEBHOOK_PAYMENTS",
+  security: "DISCORD_WEBHOOK_SECURITY",
+};
+const GENERAL_SETTING = "DISCORD_WEBHOOK_URL";
 
-  return process.env[channelEnvMap[channel]] || process.env.DISCORD_WEBHOOK_URL;
+/** How long to wait for Discord, so a slow answer never holds up what the member is doing. */
+const TIMEOUT_MS = 5000;
+/** Discord refuses a whole message when a field is empty or longer than this. */
+const MAX_FIELD = 1024;
+
+/** The channel's own webhook, or the general one, and the name of the setting it came from. */
+function getWebhook(channel: WebhookChannel): { url: string; setting: string } | null {
+  for (const setting of [CHANNEL_SETTING[channel], GENERAL_SETTING]) {
+    const url = process.env[setting];
+    if (url) return { url, setting };
+  }
+  return null;
 }
 
-export async function notifyDiscord(
+const withFilledFields = (embed: DiscordEmbed): DiscordEmbed => ({
+  ...embed,
+  fields: embed.fields?.map((field) => ({ ...field, value: field.value.trim().slice(0, MAX_FIELD) || "—" })),
+});
+
+/** Why Discord refused, and what to do about it. Never includes the webhook address, which is a secret. */
+async function refusalReason(response: Response, setting: string): Promise<string> {
+  if (response.status === 401 || response.status === 404) {
+    return `Discord no longer accepts the webhook in ${setting} (${response.status}). `
+      + `Create a new webhook in Discord, save it as ${setting} in Vercel, and redeploy.`;
+  }
+  const body = await response.text().catch(() => "");
+  return `Discord answered ${response.status} to the webhook in ${setting}: ${body.slice(0, 200)}`;
+}
+
+/**
+ * Posts one alert, and throws when it doesn't arrive. For notifyAdmin, which
+ * reports each channel's result. Everything else uses notifyDiscord.
+ */
+export async function postToDiscord(
   event: NotificationEvent,
   data: Record<string, string | number | boolean>
 ): Promise<void> {
@@ -289,28 +334,39 @@ export async function notifyDiscord(
     console.info(`[discord] ADMIN_ALERTS=off, not posting "${event}" to #${channel}`);
     return;
   }
-  const webhookUrl = getWebhookUrl(channel);
-  if (!webhookUrl) {
+  const webhook = getWebhook(channel);
+  if (!webhook) {
     throw new Error(
-      `No Discord webhook configured for channel "${channel}". Set DISCORD_WEBHOOK_${channel.toUpperCase()} or DISCORD_WEBHOOK_URL.`
+      `No Discord webhook configured for channel "${channel}". Set ${CHANNEL_SETTING[channel]} or ${GENERAL_SETTING}.`
     );
   }
 
-  const embed = getEmbedForEvent(event, data);
+  let response: Response;
+  try {
+    response = await fetch(webhook.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "NexGigs", embeds: [withFilledFields(getEmbedForEvent(event, data))] }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    // The original message can contain the address, so only its kind is kept.
+    throw new Error(`Discord couldn't be reached with the webhook in ${webhook.setting} (${error instanceof Error ? error.name : "unknown error"})`);
+  }
+  if (!response.ok) throw new Error(await refusalReason(response, webhook.setting));
+}
 
-  const response = await fetch(webhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      username: "NexGigs",
-      embeds: [embed],
-    }),
-  });
-
-  if (!response.ok) {
-    const body = await response.text().catch(() => "");
-    throw new Error(
-      `Discord webhook returned ${response.status}: ${body.slice(0, 200)}`
-    );
+/**
+ * Posts one alert. Never throws: an alert that doesn't arrive is logged, and
+ * the sign-in, payment or webhook that sent it carries on.
+ */
+export async function notifyDiscord(
+  event: NotificationEvent,
+  data: Record<string, string | number | boolean>
+): Promise<void> {
+  try {
+    await postToDiscord(event, data);
+  } catch (error) {
+    console.error(`[discord] alert "${event}" was NOT delivered. ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 }

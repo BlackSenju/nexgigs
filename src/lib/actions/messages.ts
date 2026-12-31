@@ -146,31 +146,35 @@ export async function sendMessage(conversationId: string, content: string) {
 
   const recipientId = isP1 ? convo.participant_2_id : convo.participant_1_id;
   if (recipientId && recipientId !== user.id && message.conversation_id) {
-    sendNewMessageEmail({
-      senderUserId: user.id,
-      recipientUserId: recipientId,
-      conversationId,
-      messagePreview: content.trim(),
-    }).catch((err) => safeError("messages.email", err));
-
-    // Only alert after the database allows the message. The Inbox still
-    // records every message when a burst is grouped or delivery fails.
-    try {
-      if (await withinLimit("messageAlertPerThread", `${recipientId}:${message.conversation_id}`)) {
-        await sendNotification({
-          userId: recipientId,
-          type: "message",
-          title: "New message on NexGigs",
-          body: "Open the conversation to read your message.",
-          link: `/messages?conversation=${encodeURIComponent(message.conversation_id)}`,
-        });
-      }
-    } catch (error) {
-      safeError("messages.alert", error);
-    }
+    // Both are waited for: on Vercel, work still running when the answer is
+    // sent can be frozen and lost. Neither can fail the message itself.
+    await Promise.all([
+      sendNewMessageEmail({
+        senderUserId: user.id,
+        recipientUserId: recipientId,
+        conversationId,
+        messagePreview: content.trim(),
+      }).catch((err) => safeError("messages.email", err)),
+      alertRecipient(recipientId, message.conversation_id).catch((err) => safeError("messages.alert", err)),
+    ]);
   }
 
   return { message: messageWithWarnings };
+}
+
+/**
+ * The in-app notice and phone alert for a message the database accepted. The
+ * Inbox still records every message when a burst is grouped into one alert.
+ */
+async function alertRecipient(recipientId: string, conversationId: string): Promise<void> {
+  if (!(await withinLimit("messageAlertPerThread", `${recipientId}:${conversationId}`))) return;
+  await sendNotification({
+    userId: recipientId,
+    type: "message",
+    title: "New message on NexGigs",
+    body: "Open the conversation to read your message.",
+    link: `/messages?conversation=${encodeURIComponent(conversationId)}`,
+  });
 }
 
 /**

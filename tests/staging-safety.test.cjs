@@ -85,7 +85,7 @@ test("with alerts muted, a missing webhook no longer throws, so webhooks and sig
   });
 });
 
-test("with alerts on, Production behaviour is unchanged: it posts, and a missing webhook still fails loudly", async () => {
+test("with alerts on, Production behaviour is unchanged: it posts, and postToDiscord still reports a missing webhook", async () => {
   let posted;
   await withEnv({ ADMIN_ALERTS: undefined, DISCORD_WEBHOOK_SIGNUPS: "https://discord.example/hook" }, () =>
     withFetch(async (url) => { posted = url; return { ok: true }; }, () =>
@@ -93,7 +93,7 @@ test("with alerts on, Production behaviour is unchanged: it posts, and a missing
   assert.equal(posted, "https://discord.example/hook");
 
   await withEnv({ ADMIN_ALERTS: undefined, ...NO_WEBHOOKS }, () =>
-    assert.rejects(discord.notifyDiscord("security_alert", { message: "x", user: "system" }),
+    assert.rejects(discord.postToDiscord("security_alert", { message: "x", user: "system" }),
       /No Discord webhook configured/));
 });
 

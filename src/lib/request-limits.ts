@@ -84,6 +84,8 @@ export const LIMITS = {
   reviewPerUser: { max: 20, windowSeconds: 10 * 60 },
   /** Testimonials written or changed by one account. Each one emails NexGigs. */
   testimonialPerUser: { max: 5, windowSeconds: 60 * 60 },
+  /** Support tickets from one account. Each one emails NexGigs. */
+  supportTicketPerUser: { max: 5, windowSeconds: 60 * 60 },
   /** Instant-match lookups by one account. Each one compares member locations. */
   instantMatchPerUser: { max: 12, windowSeconds: 10 * 60 },
   /** AI requests by one account. Each one costs money, and a failed one doesn't use up the daily allowance. */

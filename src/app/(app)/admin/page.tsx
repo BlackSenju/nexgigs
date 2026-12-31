@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
+import { Notice } from "@/components/ui/notice";
 import {
   Users,
   Briefcase,
@@ -55,6 +56,7 @@ export default function AdminPage() {
   const [ghostReports, setGhostReports] = useState<Array<Record<string, unknown>>>([]);
   const [auditLog, setAuditLog] = useState<Array<Record<string, unknown>>>([]);
   const [supportTickets, setSupportTickets] = useState<Array<Record<string, unknown>>>([]);
+  const [ticketsError, setTicketsError] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -87,7 +89,8 @@ export default function AdminPage() {
       setJobs(jobsData);
       setGhostReports(ghostData);
       setAuditLog(auditData);
-      setSupportTickets(ticketsData);
+      setSupportTickets(ticketsData.tickets);
+      setTicketsError(ticketsData.error ?? null);
       setLoading(false);
     }
     load();
@@ -253,6 +256,7 @@ export default function AdminPage() {
       {tab === "Support" && (
         <SupportManagement
           tickets={supportTickets}
+          loadError={ticketsError}
           setSupportTickets={setSupportTickets}
         />
       )}
@@ -547,15 +551,18 @@ const STATUS_BADGE: Record<string, string> = {
 
 function SupportManagement({
   tickets,
+  loadError,
   setSupportTickets,
 }: {
   tickets: Array<Record<string, unknown>>;
+  loadError: string | null;
   setSupportTickets: (t: Array<Record<string, unknown>>) => void;
 }) {
   const [filter, setFilter] = useState<"all" | "open" | "resolved">("all");
   const [respondingTo, setRespondingTo] = useState<string | null>(null);
   const [responseText, setResponseText] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
 
   const filtered = tickets
     .filter((t) => {
@@ -572,8 +579,12 @@ function SupportManagement({
   async function handleRespond(ticketId: string) {
     if (!responseText.trim()) return;
     setSending(true);
-    const result = await respondToTicket(ticketId, responseText);
-    if (!result.error) {
+    setSendError(null);
+    const result = await respondToTicket(ticketId, responseText)
+      .catch(() => ({ error: "We couldn't send that answer. Check your connection and try again." }));
+    if (result.error) {
+      setSendError(result.error);
+    } else {
       setSupportTickets(
         tickets.map((t) =>
           t.id === ticketId
@@ -604,6 +615,9 @@ function SupportManagement({
           </button>
         ))}
       </div>
+
+      {loadError && <Notice tone="danger">{loadError}</Notice>}
+      {sendError && <Notice tone="danger">{sendError}</Notice>}
 
       <p className="text-xs text-zinc-500">{filtered.length} ticket{filtered.length !== 1 ? "s" : ""}</p>
 
@@ -686,7 +700,7 @@ function SupportManagement({
           </div>
         );
       })}
-      {filtered.length === 0 && <EmptyMsg text="No support tickets found." />}
+      {filtered.length === 0 && !loadError && <EmptyMsg text="No support tickets found." />}
     </div>
   );
 }

@@ -4,6 +4,16 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendNotification } from "@/lib/notifications";
 import { safeError } from "@/lib/safe-error";
+import { notifyAdmin } from "@/lib/admin-notify";
+import { withinLimit } from "@/lib/request-limits";
+
+export interface TicketMember {
+  id: string;
+  first_name: string;
+  last_initial: string;
+  city: string;
+  state: string;
+}
 
 const TIER_PRIORITY: Record<string, string> = {
   enterprise: "vip",
@@ -36,6 +46,9 @@ export async function createTicket(input: {
   if (!input.subject.trim() || !input.description.trim() || !input.category.trim()) {
     return { error: "All fields are required" };
   }
+  if (!(await withinLimit("supportTicketPerUser", user.id))) {
+    return { error: "You've sent a lot of tickets in the last hour. Wait a little, then try again." };
+  }
 
   // Get user's tier for priority
   const { data: sub } = await supabase
@@ -64,7 +77,31 @@ export async function createTicket(input: {
 
   if (error) return { error: safeError("support.createTicket", error, "We couldn't save that. Please try again.") };
 
+  await alertAdmin(input, priority, user.email);
+
   return { ticket, responseTime: TIER_RESPONSE_TIME[priority] ?? "48 hours" };
+}
+
+/** Tells NexGigs a ticket is waiting. The ticket is already saved, so a failure is only logged. */
+async function alertAdmin(
+  input: { subject: string; description: string; category: string },
+  priority: string,
+  email: string | undefined,
+) {
+  const alert = await notifyAdmin({
+    eventType: "support_ticket",
+    title: "New support ticket",
+    description: "Answer it in admin, under Support.",
+    metadata: {
+      Priority: priority,
+      Category: input.category.trim(),
+      Subject: input.subject.trim(),
+      Message: input.description.trim().slice(0, 2000),
+      From: email,
+    },
+  });
+  if (!alert.discord.sent) safeError("support.alert.discord", alert.discord.error);
+  if (!alert.email.sent) safeError("support.alert.email", alert.email.error);
 }
 
 export async function getMyTickets() {
@@ -118,20 +155,31 @@ async function isCurrentUserAdmin(): Promise<boolean> {
   return data?.is_admin === true;
 }
 
+const TICKETS_FAILED = "We couldn't load the support tickets. Refresh the page, and check the server log if it keeps happening.";
+
 export async function getAllTickets() {
   // SECURITY: Admin only
   const admin = await isCurrentUserAdmin();
-  if (!admin) return [];
+  if (!admin) return { tickets: [] };
 
   // Use admin client to bypass RLS so we can see all tickets
   const supabase = createAdminClient();
-  const { data } = await supabase
+  const { data: tickets, error } = await supabase
     .from("nexgigs_support_tickets")
-    .select(
-      "*, user:nexgigs_profiles!user_id(first_name, last_initial, city, state)"
-    )
+    .select("*")
     .order("created_at", { ascending: false });
-  return data ?? [];
+  if (error) return { tickets: [], error: safeError("support.getAllTickets", error, TICKETS_FAILED) };
+
+  // user_id points at the sign-in, not the profile, so the two can't be joined in one query.
+  const memberIds = Array.from(new Set(tickets.map((t) => t.user_id)));
+  const { data: members, error: membersError } = memberIds.length > 0
+    ? await supabase.from("nexgigs_profiles").select("id, first_name, last_initial, city, state").in("id", memberIds)
+    : { data: [], error: null };
+  // Without names the tickets are still worth showing.
+  if (membersError) safeError("support.getAllTickets.members", membersError);
+
+  const memberById = new Map((members ?? []).map((m): [string, TicketMember] => [m.id, m]));
+  return { tickets: tickets.map((t) => ({ ...t, user: memberById.get(t.user_id) ?? null })) };
 }
 
 export async function respondToTicket(ticketId: string, response: string) {
@@ -166,7 +214,7 @@ export async function respondToTicket(ticketId: string, response: string) {
       title: "Support ticket resolved",
       body: `Your ticket "${ticket.subject}" has been responded to.`,
       link: "/support",
-    }).catch(() => {});
+    }).catch((err) => safeError("support.respondToTicket.notify", err));
   }
 
   return { success: true };
