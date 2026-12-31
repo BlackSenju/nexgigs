@@ -14,6 +14,22 @@ function getResend(): Resend {
 const FROM_EMAIL =
   process.env.EMAIL_FROM ?? "NexGigs <onboarding@resend.dev>";
 
+/** How long to wait for Resend. People are waiting on some of these, so a stuck send can't hold them up. */
+const SEND_TIMEOUT_MS = 10_000;
+
+/** Rejects if the work takes longer than `ms`. The work itself may still finish. */
+async function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer in ${ms / 1000} seconds`)), ms);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 interface EmailResult {
   success: boolean;
   error?: string;
@@ -30,12 +46,12 @@ export async function sendEmail(
   }
 
   try {
-    const { error } = await getResend().emails.send({
+    const { error } = await within(SEND_TIMEOUT_MS, getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject,
       html,
-    });
+    }));
 
     if (error) {
       console.error("[Email] Failed to send:", error);

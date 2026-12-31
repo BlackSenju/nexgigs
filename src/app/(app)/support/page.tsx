@@ -14,20 +14,13 @@ import {
   MessageSquare,
 } from "lucide-react";
 import Link from "next/link";
+import { SUPPORT_CATEGORIES } from "@/lib/support-categories";
 import {
   createTicket,
   getMyTickets,
   getMyPriority,
 } from "@/lib/actions/support";
 
-const CATEGORIES = [
-  { value: "general", label: "General" },
-  { value: "payment", label: "Payment" },
-  { value: "account", label: "Account" },
-  { value: "technical", label: "Technical" },
-  { value: "report_user", label: "Report User" },
-  { value: "other", label: "Other" },
-];
 
 const PRIORITY_COLORS: Record<string, string> = {
   vip: "text-yellow-400",
@@ -174,7 +167,7 @@ export default function SupportPage() {
               onChange={(e) => setCategory(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-line-strong bg-background text-foreground text-sm focus:outline-none focus:border-brand-orange"
             >
-              {CATEGORIES.map((c) => (
+              {SUPPORT_CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>
@@ -253,7 +246,7 @@ export default function SupportPage() {
               </div>
               <div className="flex items-center gap-2 text-xs text-zinc-500">
                 <span className="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
-                  {CATEGORIES.find((c) => c.value === ticket.category)?.label ??
+                  {SUPPORT_CATEGORIES.find((c) => c.value === ticket.category)?.label ??
                     (ticket.category as string)}
                 </span>
                 <span>

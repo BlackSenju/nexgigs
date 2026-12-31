@@ -157,7 +157,7 @@ export function newApplicationEmail(input: {
         </table>
       </div>
 
-      ${button("Review & Hire", `${BASE_URL}/jobs/${input.jobId}/applicants`)}
+      ${button("Review & Hire", `${BASE_URL}/gigs/applicants?jobId=${input.jobId}`)}
 
       <p style="color:#71717a;font-size:12px;line-height:1.5;margin:20px 0 0;">
         <strong style="color:#a1a1aa;">⚡ Tip:</strong> The faster you respond, the better

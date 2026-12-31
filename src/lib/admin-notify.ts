@@ -11,7 +11,7 @@
  */
 
 import { sendEmail } from "@/lib/email";
-import { notifyDiscord } from "@/lib/discord";
+import { postToDiscord } from "@/lib/discord";
 import { adminAlertsMuted } from "@/lib/admin-alerts";
 import { siteUrl } from "@/lib/site-url";
 
@@ -86,7 +86,7 @@ export async function notifyAdmin(
 export const notifyAdminSync = notifyAdmin;
 
 async function sendDiscord(n: AdminNotification): Promise<void> {
-  // Map our admin events to the existing notifyDiscord event types
+  // Map our admin events to the existing postToDiscord event types
   const discordEventMap: Record<AdminNotification["eventType"], string> = {
     new_signup: "new_signup",
     new_subscription: "subscription_upgraded",
@@ -95,7 +95,7 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
     payment_failed: "security_alert",
     ghost_reported: "ghost_report",
     report_submitted: "security_alert",
-    support_ticket: "security_alert",
+    support_ticket: "support_ticket",
     security_alert: "security_alert",
     account_deleted: "security_alert",
     feature_request: "feature_request",
@@ -105,10 +105,10 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
 
   const event = discordEventMap[n.eventType];
 
-  // Flatten metadata into the data shape that notifyDiscord expects.
+  // Flatten metadata into the data shape that postToDiscord expects.
   // For new_signup we map specific fields it knows about.
   if (n.eventType === "new_signup") {
-    await notifyDiscord("new_signup", {
+    await postToDiscord("new_signup", {
       name: String(n.metadata?.name ?? n.title),
       accountType: String(n.metadata?.accountType ?? "member"),
       city: String(n.metadata?.city ?? ""),
@@ -119,7 +119,7 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
 
   if (n.eventType === "feature_request") {
     // Business, zip and source only: contact details stay out of Discord.
-    await notifyDiscord("feature_request", {
+    await postToDiscord("feature_request", {
       business: String(n.metadata?.Business ?? n.title),
       zip: String(n.metadata?.Zip ?? ""),
       area: String(n.metadata?.Area ?? ""),
@@ -130,15 +130,24 @@ async function sendDiscord(n: AdminNotification): Promise<void> {
 
   if (n.eventType === "testimonial") {
     // Stars and role only: the words are in the email and the admin tab.
-    await notifyDiscord("testimonial", {
+    await postToDiscord("testimonial", {
       stars: Number(n.metadata?.Stars ?? 0),
       role: String(n.metadata?.Role ?? ""),
     });
     return;
   }
 
+  if (n.eventType === "support_ticket") {
+    // Priority and category only: who wrote and what they said are in the email and the admin tab.
+    await postToDiscord("support_ticket", {
+      priority: String(n.metadata?.Priority ?? ""),
+      category: String(n.metadata?.Category ?? ""),
+    });
+    return;
+  }
+
   // Generic fallback — pass title + description as the message
-  await notifyDiscord(event as Parameters<typeof notifyDiscord>[0], {
+  await postToDiscord(event as Parameters<typeof postToDiscord>[0], {
     message: `${n.title}${n.description ? ` — ${n.description}` : ""}`,
     user: String(n.metadata?.email ?? n.metadata?.userId ?? "unknown"),
     ip: "n/a",
