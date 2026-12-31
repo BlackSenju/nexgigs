@@ -170,8 +170,16 @@ function gif(bytes: Uint8Array): Uint8Array {
 
 // ── MP4 and MOV ─────────────────────────────────────────────────────────
 
-/** Boxes of details: place, phone, title. Unused space can hold leftovers of them. */
-const BOX_DETAILS = new Set(["udta", "meta", "uuid", "free", "skip"]);
+/**
+ * The boxes a player needs, by where they sit. Everything else is blanked:
+ * place, phone and title have standard boxes, but cameras also make up their own.
+ */
+const BOX_KEEP = {
+  file: new Set(["ftyp", "styp", "wide", "moov", "mdat", "moof", "mfra", "sidx"]),
+  movie: new Set(["mvhd", "iods", "trak", "mvex"]),
+  track: new Set(["tkhd", "tapt", "edts", "tref", "mdia"]),
+  media: new Set(["mdhd", "elng", "hdlr", "minf"]),
+} as const;
 /** Boxes that start with when the video was made and last changed. */
 const BOX_TIMES = new Set(["mvhd", "tkhd", "mdhd"]);
 
@@ -213,9 +221,9 @@ function blank(out: Uint8Array, box: Box): void {
   out.fill(0, box.body, box.end);
 }
 
-function blankDetails(out: Uint8Array, boxes: readonly Box[]): void {
+function blankDetails(out: Uint8Array, boxes: readonly Box[], keep: ReadonlySet<string>): void {
   for (const box of boxes) {
-    if (BOX_DETAILS.has(box.name)) blank(out, box);
+    if (!keep.has(box.name)) blank(out, box);
     if (BOX_TIMES.has(box.name)) {
       const [start, length] = [box.body + 4, out[box.body] === 1 ? 16 : 8];
       if (start + length > box.end) throw new Damaged();
@@ -224,8 +232,11 @@ function blankDetails(out: Uint8Array, boxes: readonly Box[]): void {
   }
 }
 
-/** Blanks everything a track recorded, wherever in the file it was put. */
-function blankSamples(out: Uint8Array, media: readonly Box[]): void {
+/**
+ * Blanks everything a track recorded, wherever in the file it was put.
+ * `allowance` is how many bytes may still be blanked. Returns what's left.
+ */
+function blankSamples(out: Uint8Array, media: readonly Box[], allowance: number): number {
   const info = find(media, "minf");
   const table = find(boxesIn(out, info.body, info.end), "stbl");
   const lists = boxesIn(out, table.body, table.end);
@@ -238,7 +249,7 @@ function blankSamples(out: Uint8Array, media: readonly Box[]): void {
   const [groupCount, chunks] = [word(out, groups, 1), word(out, places, 1)];
   let sample = 0;
   let group = 0;
-  let blanked = 0;
+  let left = allowance;
   for (let chunk = 0; chunk < chunks && sample < samples; chunk += 1) {
     while (group + 1 < groupCount && word(out, groups, 2 + (group + 1) * 3) <= chunk + 1) group += 1;
     const count = Math.min(word(out, groups, 3 + group * 3), samples - sample);
@@ -248,31 +259,33 @@ function blankSamples(out: Uint8Array, media: readonly Box[]): void {
       ? word(out, places, 2 + chunk * 2) * 2 ** 32 + word(out, places, 3 + chunk * 2)
       : word(out, places, 2 + chunk);
     sample += count;
-    blanked += length;
-    // Real chunks don't overlap, so together they can't be longer than the file.
-    if (start + length > out.length || blanked > out.length) throw new Damaged();
+    left -= length;
+    if (start + length > out.length || left < 0) throw new Damaged();
     out.fill(0, start, start + length);
   }
   if (sample < samples) throw new Damaged();
+  return left;
 }
 
-/** Cleans one track and says what kind it is. Anything but pictures and sound is blanked: some cameras log GPS there. */
-function cleanTrack(out: Uint8Array, track: Box, inPieces: boolean): string {
+/** Cleans one track. Anything but pictures and sound is blanked: some cameras log GPS there. */
+function cleanTrack(
+  out: Uint8Array, track: Box, inPieces: boolean, allowance: number,
+): { kind: string; allowance: number } {
   const parts = boxesIn(out, track.body, track.end);
   const mediaBox = find(parts, "mdia");
   const media = boxesIn(out, mediaBox.body, mediaBox.end);
   const handler = find(media, "hdlr");
   const kind = text(take(out, handler.body, 12), 8, 4);
   if (kind === "vide" || kind === "soun") {
-    blankDetails(out, parts);
-    blankDetails(out, media);
-    return kind;
+    blankDetails(out, parts, BOX_KEEP.track);
+    blankDetails(out, media, BOX_KEEP.media);
+    return { kind, allowance };
   }
   // A video saved in pieces lists its samples elsewhere, so we can't blank them all.
   if (inPieces) throw new Damaged();
-  blankSamples(out, media);
+  const left = blankSamples(out, media, allowance);
   blank(out, track);
-  return kind;
+  return { kind, allowance: left };
 }
 
 function video(bytes: Uint8Array): Uint8Array {
@@ -281,10 +294,17 @@ function video(bytes: Uint8Array): Uint8Array {
   const movie = find(top, "moov");
   const parts = boxesIn(out, movie.body, movie.end);
   const inPieces = top.some((box) => box.name === "moof");
-  const kinds = parts.filter((box) => box.name === "trak").map((track) => cleanTrack(out, track, inPieces));
-  if (!kinds.includes("vide")) throw new Damaged();
-  blankDetails(out, parts);
-  blankDetails(out, top);
+  // Real tracks don't overlap, so all of them together can't be longer than the file.
+  let allowance = out.length;
+  let hasPictures = false;
+  for (const track of parts.filter((box) => box.name === "trak")) {
+    const cleaned = cleanTrack(out, track, inPieces, allowance);
+    allowance = cleaned.allowance;
+    hasPictures = hasPictures || cleaned.kind === "vide";
+  }
+  if (!hasPictures) throw new Damaged();
+  blankDetails(out, parts, BOX_KEEP.movie);
+  blankDetails(out, top, BOX_KEEP.file);
   return out;
 }
 

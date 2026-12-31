@@ -107,7 +107,7 @@ function movie({ wide = false, extra = [], kinds = ["vide", "soun", "meta"] } = 
   const tracks = kinds.map((k) => { const at = place; place += media[k].length; return track(k, at, [4, media[k].length - 4], wide); });
   return new Uint8Array(Buffer.concat([start, data,
     box("moov", box("mvhd", u32(0, MADE, MADE, 600)), ...tracks, box("udta", box("\xa9xyz", "+43.0333-087.9000/")), box("meta", "SECRETPLACE")),
-    box("uuid", "SECRETPLACE"), box("free", "SECRETPLACE"), ...extra]));
+    box("uuid", "SECRETPLACE"), box("free", "SECRETPLACE"), box("gps ", "SECRETPLACE"), ...extra]));
 }
 
 test("a video loses its place, time and hidden tracks without moving its sound or pictures", () => {
@@ -145,6 +145,14 @@ test("a video built to tie up the server is refused quickly", () => {
     nested.set(Buffer.from("moov"), i * 8 + 4);
   }
   assert.equal(stripMetadata(nested, "video/mp4"), null);
+
+  // Thousands of hidden tracks that each claim the same 3 MB.
+  const hidden = box("trak", box("mdia", box("hdlr", u32(0, 0), "meta"), box("minf", box("stbl",
+    box("stsc", u32(0, 1, 1, 1, 1)), box("stsz", u32(0, 3_000_000, 1)), box("stco", u32(0, 1, 0))))));
+  const crowd = box("moov", track("vide", 0, [1]), ...Array(5000).fill(hidden));
+  const first = Date.now();
+  assert.equal(stripMetadata(new Uint8Array(Buffer.concat([box("mdat", Buffer.alloc(3_000_000)), crowd])), "video/mp4"), null);
+  assert.ok(Date.now() - first < 500);
 
   // Hundreds of thousands of chunks that each claim the same 3 MB.
   const chunks = 200_000;
