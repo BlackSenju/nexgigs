@@ -10,13 +10,11 @@ import { ChipGroup } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DistanceBand } from "@/components/ui/distance-band";
 import { FounderBadge } from "@/components/ui/founder-badge";
-import { LevelBadge } from "@/components/ui/level-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice, type NoticeTone } from "@/components/ui/notice";
 import { PageContainer, PageHeader } from "@/components/ui/page-header";
 import { formatDollars } from "@/components/ui/price";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
-import { levelLabel, showsLevelBadge } from "@/lib/levels";
 import { createClient } from "@/lib/supabase/client";
 import { fetchTotalEarned } from "@/lib/total-earned";
 import { uploadPortfolioItem, deletePortfolioItem } from "@/lib/actions/uploads";
@@ -102,7 +100,7 @@ export default function MyProfilePage() {
   const [shopItems, setShopItems] = useState<Array<Record<string, unknown>>>([]);
   const [reviews, setReviews] = useState<Array<Record<string, unknown>>>([]);
   const [gigCounts, setGigCounts] = useState({ completed: 0, active: 0, posted: 0 });
-  const [xp, setXp] = useState<Record<string, unknown> | null>(null);
+  const [gigsCompleted, setGigsCompleted] = useState(0);
   const [earned, setEarned] = useState<number | null>(null);
   const [rating, setRating] = useState<Record<string, unknown> | null>(null);
   const portfolioInputRef = useRef<HTMLInputElement>(null);
@@ -127,11 +125,11 @@ export default function MyProfilePage() {
         setUserId(user.id);
 
         // Use maybeSingle() so missing rows return null instead of erroring
-        const [profileRes, skillsRes, portfolioRes, xpRes, ratingRes, reviewsRes, shopRes, activeRes, completedRes, postedRes, earnedTotal] = await Promise.all([
+        const [profileRes, skillsRes, portfolioRes, activityRes, ratingRes, reviewsRes, shopRes, activeRes, completedRes, postedRes, earnedTotal] = await Promise.all([
           supabase.from("nexgigs_profiles").select("id, first_name, last_initial, avatar_url, banner_url, bio, city, state, identity_verified, background_checked").eq("id", user.id).maybeSingle(),
           supabase.from("nexgigs_skills").select("*").eq("user_id", user.id),
           supabase.from("nexgigs_portfolio").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
-          supabase.from("nexgigs_user_xp").select("*").eq("user_id", user.id).maybeSingle(),
+          supabase.from("nexgigs_user_xp").select("gigs_completed").eq("user_id", user.id).maybeSingle(),
           supabase.from("nexgigs_user_ratings").select("*").eq("user_id", user.id).maybeSingle(),
           supabase.from("nexgigs_ratings").select("*, rater:nexgigs_profiles!rater_id(first_name, last_initial)").eq("ratee_id", user.id).order("created_at", { ascending: false }).limit(20),
           supabase.from("nexgigs_shop_items").select("*").eq("seller_id", user.id).eq("is_active", true),
@@ -144,7 +142,7 @@ export default function MyProfilePage() {
         setProfile(profileRes.data);
         setSkills(skillsRes.data ?? []);
         setPortfolio(portfolioRes.data ?? []);
-        setXp(xpRes.data);
+        setGigsCompleted(activityRes.data?.gigs_completed ?? 0);
         setEarned(earnedTotal);
         setRating(ratingRes.data);
         setReviews(reviewsRes.data ?? []);
@@ -265,7 +263,6 @@ export default function MyProfilePage() {
     (profile.state as string | null)?.trim().toUpperCase(),
   ].filter(Boolean).join(", ");
   const planLabel = PLAN_LABELS[userTier];
-  const level = xp ? levelLabel(Number(xp.current_level ?? 1), String(xp.level_title ?? "Task Starter")) : "XP and levels";
 
   return (
     <PageContainer width="narrow" className="space-y-6">
@@ -279,9 +276,6 @@ export default function MyProfilePage() {
             <h1 className="page-title">{firstName} {lastInitial}.</h1>
             <FounderBadge userId={userId} size="md" className="mt-2" />
             <DistanceBand miles={null} place={place} className="mt-2 text-sm" />
-            <Link href="/rewards" className="mt-1 block w-fit rounded text-xs text-fg-subtle underline-offset-2 hover:text-foreground hover:underline">
-              {showsLevelBadge(Number(xp?.current_level)) ? <LevelBadge userId={userId} size="md" label={level} /> : level}
-            </Link>
           </div>
         </div>
         <ButtonLink href="/settings" variant="ghost" size="sm" aria-label="Settings">
@@ -316,7 +310,7 @@ export default function MyProfilePage() {
       <dl className="flex items-stretch justify-around gap-2 rounded-card border border-line bg-card px-2 py-4 text-center shadow-card">
         <div className="flex flex-col-reverse">
           <dt className="text-xs text-fg-muted">Gigs completed</dt>
-          <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{Number(xp?.gigs_completed ?? 0)}</dd>
+          <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{gigsCompleted}</dd>
         </div>
         {totalRatings > 0 && avgRating > 0 && (
           <div className="flex flex-col-reverse">
@@ -324,12 +318,6 @@ export default function MyProfilePage() {
             <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{avgRating.toFixed(1)}</dd>
           </div>
         )}
-        <div className="flex flex-col-reverse">
-          <dt className="text-xs text-fg-muted">
-            <Link href="/rewards" className="rounded underline underline-offset-2 hover:text-foreground">XP</Link>
-          </dt>
-          <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{Number(xp?.total_xp ?? 0).toLocaleString("en-US")}</dd>
-        </div>
         <div className="flex flex-col-reverse">
           <dt className="text-xs text-fg-muted">Earned</dt>
           <dd className="text-xl font-bold tabular-nums tracking-tight text-foreground">{earned === null ? "—" : formatDollars(Math.round(earned))}</dd>

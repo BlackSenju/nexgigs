@@ -60,24 +60,9 @@ test("How it works, Contact, Terms and Privacy drop claims the app can't keep", 
   assert.match(privacy, /Last updated: December 22, 2026/);
 });
 
-test("XP can't be spent, and the XP page says so", () => {
+test("XP and rewards can't be spent anywhere", () => {
   assert.ok(!existsSync(root("src/lib/actions/rewards.ts")), "no action takes XP");
-  const page = source("src/app/(app)/rewards/page.tsx").replace(/\s+/g, " ");
-  assert.match(page, /you can&apos;t spend XP/);
-  assert.match(page, /doesn&apos;t change where you&apos;re listed/);
-  assert.doesNotMatch(page, /redeem|credit|cash/i);
   assert.doesNotMatch(source("src/components/onboarding/tour-overlay.tsx"), /redeem|credits/i);
-});
-
-test("the XP page lists every way to earn XP, and nothing that isn't given", () => {
-  const { XP_ACTIONS } = load("src/lib/constants.ts");
-  const page = source("src/app/(app)/rewards/page.tsx");
-  const listed = [...page.matchAll(/XP_ACTIONS\.(\w+)/g)].map((m) => m[1]);
-  assert.deepEqual([...listed].sort(), Object.keys(XP_ACTIONS).sort());
-  // tests/xp-awards.test.cjs runs each of these against the real database function.
-  for (const path of ["src/app/(app)/how-it-works/page.tsx", "src/components/onboarding/tour-overlay.tsx"]) {
-    assert.match(source(path), /Earn XP when a gig you worked or hired for is finished, and for reviews/, path);
-  }
 });
 
 test("plans list what they include, and the rest is in one Not available yet list", () => {

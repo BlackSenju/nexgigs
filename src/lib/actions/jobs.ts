@@ -90,7 +90,7 @@ export async function getJobById(jobId: string) {
   // View tracking is now handled by trackJobView() in analytics.ts
   // Called from the client-side job detail page component
 
-  // A gig whose poster's account is gone has no rating or level to show.
+  // A gig whose poster's account is gone has no rating or history to show.
   if (!job.poster_id) return { job: { ...job, poster_rating: null, poster_xp: null } };
 
   // Get poster rating
@@ -100,10 +100,10 @@ export async function getJobById(jobId: string) {
     .eq("user_id", job.poster_id)
     .single();
 
-  // Get poster XP
+  // Get what the poster has done here before
   const { data: posterXp } = await supabase
     .from("nexgigs_user_xp")
-    .select("current_level, level_title, gigs_completed, jobs_posted")
+    .select("gigs_completed, jobs_posted")
     .eq("user_id", job.poster_id)
     .single();
 

@@ -101,18 +101,19 @@ export function LocationPreferences() {
   if (state === "loading" || state === "guest") return null;
 
   return (
-    <section aria-labelledby="nearby-alerts" className="mb-6 rounded-xl border border-line bg-card p-4 sm:p-5">
-      <h2 id="nearby-alerts" className="flex items-center gap-2 text-sm font-semibold">
-        <MapPin aria-hidden="true" className="h-4 w-4 text-accent-ink" /> Nearby gig alerts
+    <section aria-labelledby="nearby-alerts" className="relative py-5 pl-10">
+      <h2 id="nearby-alerts" className="font-semibold">
+        <MapPin aria-hidden="true" className="absolute left-0 top-5 h-6 w-6 text-accent-ink" /> Nearby gigs
       </h2>
-      <p className="mt-2 text-sm leading-6 text-zinc-400">
+      <p className="mt-1 text-sm leading-6 text-fg-muted">
         {state === "on"
           ? `We match you with gigs posted near${city ? ` ${city}` : " your saved location"}.`
-          : "Share your approximate location once so we can match you with gigs posted nearby."}
+          : "Save your location once to find gigs nearby."}
+        {" "}Pro and Elite members also get alerts when several nearby gigs match their skills.
       </p>
       {(state === "on" || state === "off") && (
-        <Button type="button" variant="outline" size="sm" className="mt-3" disabled={saving} onClick={update}>
-          {saving ? "Updating…" : state === "on" ? "Turn off nearby alerts" : "Use my location"}
+        <Button type="button" variant="outline" size="sm" className="mt-3 min-h-11" disabled={saving} onClick={update}>
+          {saving ? "Updating…" : state === "on" ? "Remove saved location" : "Use my location"}
         </Button>
       )}
       {state === "unsupported" && <p className="mt-2 text-sm text-zinc-300">Location isn&apos;t available on this device.</p>}

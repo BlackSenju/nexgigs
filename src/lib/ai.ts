@@ -44,6 +44,35 @@ async function quickAI(systemPrompt: string, userPrompt: string): Promise<string
   return withoutFence(text);
 }
 
+/** What the member has already been shown for this listing, so asking again gets something new. */
+function alreadySeen(previous: string[] | undefined, instruction: string): string {
+  if (!previous?.length) return "";
+  const answers = previous.map((answer, i) => `--- Answer ${i + 1} ---\n${answer}`).join("\n");
+  return `
+
+They have already seen these answers and asked again, so they want something different:
+${answers}
+--- End ---
+${instruction}`;
+}
+
+/** The JSON object in an AI answer. Throws when there isn't one, so the use is given back. */
+function readObject(answer: string): Record<string, unknown> {
+  try {
+    const value: unknown = JSON.parse(answer);
+    if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
+  } catch (error) {
+    console.error("[ai] answer was not JSON:", error);
+  }
+  throw new Error("AI answer couldn't be read");
+}
+
+const filled = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
+
+const comparable = (text: string) => text.trim().toLowerCase().replace(/\s+/g, " ");
+
+export class RepeatedAnswer extends Error {}
+
 /**
  * AI Job Matching — find the best jobs for a gigger based on their skills and location.
  */
@@ -74,43 +103,41 @@ Return the top 3-5 matching categories as a JSON array.`
 }
 
 /**
- * Smart Job Description — suggest improvements to a job posting.
+ * Tips on what to add to a listing. Advice only: writing the new text is professionalRewrite's job.
  */
 export async function improveJobDescription(input: {
   title: string;
   description: string;
   category: string;
   price?: number;
-}): Promise<{
-  suggestions: string[];
-  improvedDescription?: string;
-}> {
-  const result = await quickAI(
-    `You are a job posting consultant for NexGigs marketplace. Analyze the listing and provide actionable tips. Return ONLY valid JSON — no markdown, no backticks. Format: {"suggestions": ["tip1", "tip2", "tip3"], "improvedDescription": "better version or null"}`,
+  previous?: string[];
+}): Promise<{ suggestions: string[] }> {
+  const answer = readObject(await quickAI(
+    `You help people write listings on NexGigs, a local gig marketplace. Return ONLY valid JSON, no markdown, no backticks. Format: {"suggestions": ["tip1", "tip2", "tip3"]}
+
+- Tips must fit this one listing: name the detail that is missing and why it matters for this kind of work. Skip advice that would fit any listing.
+- Give advice, not a rewritten listing. Keep each tip to one or two short sentences.
+- Never make up statistics or facts about the work.
+- Don't mention payment methods.`,
     `Category: ${input.category}
 Title: ${input.title}
 Description: ${input.description}
-${input.price ? `Budget: $${input.price}` : "No budget set"}
+${input.price ? `Budget: $${input.price}` : "Budget, place and start date are asked for separately, so don't give tips about them."}
 
-Give 3-4 specific, actionable tips to improve this listing. If the description could be better, provide an improved version.`
-  );
+Give 3-4 specific, actionable tips to improve this listing.${alreadySeen(input.previous, "Give only tips that make points not covered above.")}`
+  ));
 
-  try {
-    let cleaned = result.trim();
-    if (cleaned.startsWith("\`\`\`")) {
-      cleaned = cleaned.replace(/^\`\`\`(?:json)?\n?/, "").replace(/\n?\`\`\`$/, "");
-    }
-    return JSON.parse(cleaned);
-  } catch {
-    return {
-      suggestions: [
-        "Add more details about what exactly needs to be done",
-        "Include your timeline or deadline",
-        "Mention if you provide tools/materials or the gigger needs their own",
-        input.price ? "Your budget is set — great! This attracts more applicants." : "Consider adding a budget — jobs with budgets get 3x more applicants",
-      ],
-    };
-  }
+  const tips = Array.isArray(answer.suggestions) ? answer.suggestions.filter(filled) : [];
+  if (tips.length === 0) throw new Error("AI answer couldn't be read");
+  const seen = new Set(input.previous?.flatMap((text) => text.split("\n").map(comparable)));
+  const suggestions = tips.filter((tip) => {
+    const key = comparable(tip);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (!suggestions.length) throw new RepeatedAnswer();
+  return { suggestions };
 }
 
 /**
@@ -186,11 +213,12 @@ export async function professionalRewrite(input: {
   category: string;
   type: "job" | "shop";
   price?: number;
+  previous?: string[];
 }): Promise<{
   rewrittenTitle: string;
   rewrittenDescription: string;
 }> {
-  const result = await quickAI(
+  const answer = readObject(await quickAI(
     `You are an expert copywriter. Your ONLY job is to rewrite listings for a gig economy marketplace called NexGigs. You MUST significantly improve the text — never return the same text the user gave you.
 
 CRITICAL RULES:
@@ -202,8 +230,11 @@ CRITICAL RULES:
 6. Fix ALL grammar, spelling, and punctuation
 7. Make it sound professional but friendly and approachable
 8. Keep the original meaning but make it MUCH better
-9. If the description is short, expand it with helpful context
-10. NEVER return the original text unchanged`,
+9. If the description is short, expand it with helpful context, but never invent facts
+10. NEVER return the original text unchanged
+11. Open with what makes this listing different. No greeting, and no stock lines like "I'm looking for someone reliable" or "I look forward to hearing from you"
+12. Let the work decide the layout. Don't use the same headings and lists every time
+13. Don't mention payment methods`,
     `This is a ${input.type} listing in the "${input.category}" category.
 ${input.price ? `Budget: $${input.price}` : ""}
 
@@ -211,39 +242,18 @@ ORIGINAL TITLE: ${input.title}
 
 ORIGINAL DESCRIPTION: ${input.description}
 
-Now rewrite BOTH the title and description to be significantly better, more professional, and clearer. Return ONLY the JSON object.`
-  );
+Now rewrite BOTH the title and description to be significantly better, more professional, and clearer. Return ONLY the JSON object.${alreadySeen(input.previous, "Use clearly different wording, another way to open and another structure. Keep every fact from the original and add none.")}`
+  ));
 
-  try {
-    // Try to extract JSON from the response (handle markdown wrapping)
-    let cleaned = result.trim();
-    // Remove markdown code blocks if present
-    if (cleaned.startsWith("```")) {
-      cleaned = cleaned.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
-    }
-    const parsed = JSON.parse(cleaned);
-    // Verify we actually got different text back
-    if (parsed.rewrittenDescription === input.description) {
-      // AI returned the same text — force improvement
-      return {
-        rewrittenTitle: parsed.rewrittenTitle || input.title,
-        rewrittenDescription: input.description + "\n\n(AI was unable to improve this description. Try adding more details about what you need done, your timeline, and any specific requirements.)",
-      };
-    }
-    return parsed;
-  } catch {
-    // JSON parsing failed — try to extract useful text anyway
-    const titleMatch = result.match(/"rewrittenTitle"\s*:\s*"([^"]+)"/);
-    const descMatch = result.match(/"rewrittenDescription"\s*:\s*"([^"]+)"/);
-    if (titleMatch && descMatch) {
-      return { rewrittenTitle: titleMatch[1], rewrittenDescription: descMatch[1] };
-    }
-    // Complete fallback — return a helpful message
-    return {
-      rewrittenTitle: input.title,
-      rewrittenDescription: "AI rewrite failed. Please try again or manually improve your description by adding:\n• What exactly needs to be done\n• Your timeline or deadline\n• Any tools or materials needed\n• Your budget or pay range",
-    };
+  if (!filled(answer.rewrittenDescription)) throw new Error("AI answer couldn't be read");
+  const next = comparable(answer.rewrittenDescription);
+  if ([input.description, ...(input.previous ?? [])].some((text) => comparable(text) === next)) {
+    throw new RepeatedAnswer();
   }
+  return {
+    rewrittenTitle: filled(answer.rewrittenTitle) ? answer.rewrittenTitle : input.title,
+    rewrittenDescription: answer.rewrittenDescription,
+  };
 }
 
 /**
@@ -471,7 +481,7 @@ export async function generateWeeklyDigest(input: {
   city: string;
   skills: string[];
   recentJobs: Array<{ title: string; category: string; price: number }>;
-  stats: { gigsCompleted: number; earned: number; xp: number };
+  stats: { gigsCompleted: number; earned: number };
 }): Promise<string> {
   return await quickAI(
     `You are writing a friendly weekly email digest for NexGigs. Keep it short, encouraging, and actionable. Use the user's name. Highlight relevant jobs near them. Include their stats. End with a motivating call-to-action. Format as HTML for email. Keep it under 200 words.`,
@@ -480,7 +490,7 @@ City: ${input.city}
 Skills: ${input.skills.join(", ") || "not set yet"}
 Recent jobs in their area:
 ${input.recentJobs.map((j) => `- ${j.title} (${j.category}) $${j.price}`).join("\n") || "No new jobs this week"}
-Stats: ${input.stats.gigsCompleted} gigs done, $${input.stats.earned} earned, ${input.stats.xp} XP
+Stats: ${input.stats.gigsCompleted} gigs done, $${input.stats.earned} earned
 
 Write a personalized weekly digest email.`
   );

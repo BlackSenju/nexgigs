@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { DistanceBand } from "@/components/ui/distance-band";
 import { FounderBadge } from "@/components/ui/founder-badge";
-import { LevelBadge } from "@/components/ui/level-badge";
 import { Notice } from "@/components/ui/notice";
 import { PageContainer, PageHeader } from "@/components/ui/page-header";
 import { Rating } from "@/components/ui/rating";
@@ -79,7 +78,7 @@ export default function PublicProfilePage() {
   const [portfolio, setPortfolio] = useState<Array<Record<string, unknown>>>([]);
   const [ratings, setRatings] = useState<Array<Record<string, unknown>>>([]);
   const [userRating, setUserRating] = useState<Record<string, unknown> | null>(null);
-  const [userXp, setUserXp] = useState<Record<string, unknown> | null>(null);
+  const [activity, setActivity] = useState<{ gigs_completed: number | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [userTier, setUserTier] = useState("free");
   const [viewerTier, setViewerTier] = useState("free");
@@ -97,7 +96,7 @@ export default function PublicProfilePage() {
         { data: skillsData },
         { data: portfolioData },
         { data: ratingData },
-        { data: xpData },
+        { data: activityData },
         { data: reviewsData },
         { data: hidden },
       ] = await Promise.all([
@@ -106,7 +105,7 @@ export default function PublicProfilePage() {
         supabase.from("nexgigs_skills").select("*").eq("user_id", id),
         supabase.from("nexgigs_portfolio").select("*").eq("user_id", id).order("created_at", { ascending: false }),
         supabase.from("nexgigs_user_ratings").select("*").eq("user_id", id).single(),
-        supabase.from("nexgigs_user_xp").select("*").eq("user_id", id).single(),
+        supabase.from("nexgigs_user_xp").select("gigs_completed").eq("user_id", id).single(),
         supabase.from("nexgigs_ratings").select(`
           *, rater:nexgigs_profiles!rater_id(first_name, last_initial)
         `).eq("ratee_id", id).order("created_at", { ascending: false }).limit(10),
@@ -125,7 +124,7 @@ export default function PublicProfilePage() {
       setSkills(skillsData ?? []);
       setPortfolio(portfolioData ?? []);
       setUserRating(ratingData);
-      setUserXp(xpData);
+      setActivity(activityData);
       setRatings(reviewsData ?? []);
 
       // Fetch subscription tier
@@ -232,12 +231,11 @@ export default function PublicProfilePage() {
   // Only numbers that come from this member's own records; nothing is shown
   // for a figure that has no reviews or activity behind it.
   const stats = [
-    userXp ? { label: "Gigs completed", value: String(Number(userXp.gigs_completed ?? 0)) } : null,
+    activity ? { label: "Gigs completed", value: String(activity.gigs_completed ?? 0) } : null,
     totalRatings > 0 ? { label: "5-star reviews", value: String(Number(userRating?.five_star_count ?? 0)) } : null,
     totalRatings > 0 && userRating?.would_hire_again_percentage != null
       ? { label: "Would hire again", value: `${Number(userRating.would_hire_again_percentage)}%` }
       : null,
-    userXp ? { label: "XP", value: Number(userXp.total_xp ?? 0).toLocaleString("en-US") } : null,
   ].filter((stat): stat is { label: string; value: string } => stat !== null);
 
   return (
@@ -257,7 +255,6 @@ export default function PublicProfilePage() {
             <h1 className="page-title">{firstName} {lastInitial}.</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
               <FounderBadge userId={id} size="md" />
-              <LevelBadge userId={id} size="md" />
               <DistanceBand miles={null} place={place} className="text-sm" />
               <Rating average={avgRating} count={totalRatings} className="text-sm" />
             </div>

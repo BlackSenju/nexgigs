@@ -68,6 +68,20 @@ export function budgetLabel(form: GigForm): string {
   return "Open to bids";
 }
 
+/**
+ * The amounts for the kind of pay that is picked. One typed before switching
+ * to another kind is left out: it would be saved without ever being shown.
+ */
+export function chosenPay(form: GigForm) {
+  const amount = (type: string, value: string) => (form.pricingType === type && value ? Number(value) : undefined);
+  return {
+    price: amount("fixed", form.price),
+    priceMin: amount("range", form.priceMin),
+    priceMax: amount("range", form.priceMax),
+    hourlyRate: amount("hourly", form.hourlyRate),
+  };
+}
+
 /** "Bay View, Milwaukee, WI 53202", built from what the poster typed. */
 export function locationLabel(form: GigForm): string {
   const place = [form.neighborhood, form.city, form.state].filter(Boolean).join(", ");

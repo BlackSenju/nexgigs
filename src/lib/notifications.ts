@@ -21,7 +21,7 @@ export async function sendNotification(input: {
     is_read: false,
   });
   if (error) throw error;
-  if (!["application", "hired", "order", "system", "demand"].includes(input.type)) return;
+  if (!["application", "hired", "message", "order", "system", "demand"].includes(input.type)) return;
 
   const { data: subscriptions } = await admin.from("nexgigs_push_subscriptions")
     .select("endpoint, p256dh_key, auth_key")
@@ -32,7 +32,7 @@ export async function sendNotification(input: {
       title: input.title,
       body: "Open NexGigs to see the update.",
       link: input.link ?? "/notifications",
-      tag: input.type,
+      tag: input.type === "message" ? `message:${input.link}` : input.type,
     });
     return result.expired ? subscription.endpoint : null;
   }))).filter((endpoint): endpoint is string => endpoint !== null);

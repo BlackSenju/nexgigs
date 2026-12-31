@@ -42,8 +42,8 @@ export default async function DashboardPage() {
   // An email sign-up's welcome email waits until they've confirmed.
   await sendPendingWelcome(user, profile?.first_name as string | undefined);
 
-  const [{ data: xp }, earned, onboarding, unread] = await Promise.all([
-    supabase.from("nexgigs_user_xp").select("gigs_completed, total_xp").eq("user_id", user.id).maybeSingle(),
+  const [{ data: activity }, earned, onboarding, unread] = await Promise.all([
+    supabase.from("nexgigs_user_xp").select("gigs_completed").eq("user_id", user.id).maybeSingle(),
     fetchTotalEarned(supabase, user.id),
     getOnboardingStatus(),
     getUnreadCount(),
@@ -51,9 +51,8 @@ export default async function DashboardPage() {
 
   const location = [profile?.city, profile?.state].filter(Boolean).join(", ");
   const stats = [
-    { label: "Gigs completed", value: Number(xp?.gigs_completed ?? 0).toLocaleString("en-US") },
+    { label: "Gigs completed", value: Number(activity?.gigs_completed ?? 0).toLocaleString("en-US") },
     { label: "Total earned", value: earned === null ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(earned) },
-    { label: "XP", value: Number(xp?.total_xp ?? 0).toLocaleString("en-US"), href: "/rewards" },
   ];
 
   const nextSteps = [
@@ -126,13 +125,11 @@ export default async function DashboardPage() {
 
       <section aria-labelledby="dashboard-summary">
         <h2 id="dashboard-summary" className="mb-3 text-lg font-semibold">Your totals</h2>
-        <dl className="grid gap-3 sm:grid-cols-3">
-          {stats.map(({ label, value, href }) => (
+        <dl className="grid gap-3 sm:grid-cols-2">
+          {stats.map(({ label, value }) => (
             <div key={label} className="rounded-xl border border-line bg-card p-4">
               <dt className="text-sm text-zinc-400">{label}</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {href ? <Link href={href} className="hover:text-accent-ink-hover">{value}</Link> : value}
-              </dd>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>

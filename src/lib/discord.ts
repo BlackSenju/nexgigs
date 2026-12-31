@@ -8,7 +8,7 @@ const COLORS = {
   red: 0xff1a1a,      // alerts, ghost reports, security
   blue: 0x3b82f6,     // messages, info
   gold: 0xfbbf24,     // payments, earnings
-  purple: 0xa855f7,   // XP, levels, milestones
+  purple: 0xa855f7,   // milestones
   white: 0xffffff,    // general
 } as const;
 

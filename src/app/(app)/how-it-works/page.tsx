@@ -4,7 +4,7 @@ import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import {
   Search, PlusCircle, MessageSquare, CreditCard, Star, Shield,
-  MapPin, User, Briefcase, ShoppingBag, Zap,
+  MapPin, User, Briefcase, ShoppingBag,
   ArrowRight, CheckCircle,
 } from "lucide-react";
 import Link from "next/link";
@@ -15,12 +15,12 @@ const FOR_GIGGERS = [
   { step: "3", title: "Apply With a Bid", desc: "Found a job you want? Submit your bid amount. Your profile, portfolio, and ratings speak for you.", icon: PlusCircle },
   { step: "4", title: "Get Hired and Communicate", desc: "The poster reviews all applicants and picks you. Use in-app messaging to coordinate details.", icon: MessageSquare },
   { step: "5", title: "Complete the Job and Get Paid", desc: "The poster pays when they hire you. Do the work, then tap Mark done. Your share is paid out when they confirm, or 3 days after you mark it done if they don't answer.", icon: CreditCard },
-  { step: "6", title: "Get Rated and Earn XP", desc: "Both of you review each other. Reviews show once you have both left one, or 14 days after the job. You both earn XP when the gig is paid out, and more for a written review of over 20 characters.", icon: Star },
+  { step: "6", title: "Get Rated", desc: "Both of you review each other. Reviews show once you have both left one, or 14 days after the job.", icon: Star },
 ];
 
 const FOR_POSTERS = [
   { step: "1", title: "Post a Job", desc: "Describe what you need done, set your budget, choose a category, and add your location.", icon: PlusCircle },
-  { step: "2", title: "Review Applicants", desc: "Giggers will apply with bids. Compare their profiles, ratings, portfolios, and XP levels.", icon: User },
+  { step: "2", title: "Review Applicants", desc: "Giggers will apply with bids. Compare their profiles, ratings, and portfolios.", icon: User },
   { step: "3", title: "Hire the Best Fit", desc: "Choose who you want and pay the gig price plus your service fee through Stripe. It's paid out to the gigger when the job is done. Either of you can cancel before then for a full refund.", icon: CheckCircle },
   { step: "4", title: "Communicate", desc: "Message each other in the app to agree on the details and share updates.", icon: MessageSquare },
   { step: "5", title: "Confirm and Pay", desc: "When the gigger marks the job done, confirm it to pay them, or report a problem within 3 days. With no answer, it's confirmed and paid out.", icon: CreditCard },
@@ -33,7 +33,6 @@ const FEATURES_EXPLAINED = [
   { icon: MessageSquare, name: "In-App Messaging", desc: "Message other members inside NexGigs, so the whole conversation is in one place." },
   { icon: CreditCard, name: "Stripe Payments", desc: "The poster pays through Stripe when hiring. It's paid out to the gigger when the job is done, and refunded in full if the gig is cancelled first." },
   { icon: Star, name: "Rating System", desc: "Both parties rate each other after every job. Quality, punctuality, and communication on a 5-star scale." },
-  { icon: Zap, name: "XP and Levels", desc: "Earn XP when a gig you worked or hired for is finished, and for reviews. From level 2, a badge with your level shows on your profile, gigs, shop listings and applications." },
   { icon: Briefcase, name: "Your Gigs Tab", desc: "Track everything in one place: Active gigs you are working, Completed gigs, and Jobs you posted. Tap any card to manage it." },
   { icon: ShoppingBag, name: "Shop", desc: "Sell digital products, physical items, services, experiences, or subscriptions. Offer package tiers (Basic/Standard/Premium). 10% platform commission." },
 ];

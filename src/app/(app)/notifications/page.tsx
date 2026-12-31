@@ -41,7 +41,6 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   hired: Briefcase,
   message: MessageSquare,
   review: Star,
-  xp: Zap,
   shop_sale: ShoppingBag,
   order: ShoppingBag,
   system: Bell,
@@ -110,8 +109,13 @@ export default function NotificationsPage() {
     <div className="mx-auto max-w-2xl px-4 py-8">
       <BackButton fallbackHref="/dashboard" />
 
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="page-title">Notifications</h1>
+      <h1 className="page-title mb-3">Notifications</h1>
+      <div className="divide-y divide-line border-y border-line">
+        <PushPreferences />
+        <LocationPreferences />
+      </div>
+      <div className="mt-7 mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Recent activity</h2>
         {unreadCount > 0 && (
           <Button
             variant="ghost"
@@ -125,18 +129,12 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      <PushPreferences />
-      <LocationPreferences />
-
       {loading ? (
         <div className="flex justify-center py-20">
           <Loader2 className="w-6 h-6 text-zinc-500 animate-spin" />
         </div>
       ) : notifications.length === 0 ? (
-        <div className="text-center py-20">
-          <Bell className="w-10 h-10 text-zinc-600 mx-auto mb-3" />
-          <p className="text-zinc-500">No notifications yet</p>
-        </div>
+        <p className="text-sm text-fg-muted">No notifications yet.</p>
       ) : (
         <div className="space-y-2">
           {notifications.map((n) => {
@@ -155,7 +153,7 @@ export default function NotificationsPage() {
                 <div className="relative mt-0.5 shrink-0">
                   <Icon className="w-5 h-5 text-zinc-400" />
                   {!n.is_read && (
-                    <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-blue-500" />
+                    <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-accent"><span className="sr-only">Unread</span></span>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">

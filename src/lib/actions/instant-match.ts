@@ -136,10 +136,10 @@ async function searchGiggers(supabase: Supabase, posterId: string, job: Gig): Pr
       error: "No matching giggers found in your area yet",
     };
 
-  // Fetch full profiles, XP, and ratings for all candidates
+  // Fetch full profiles, finished gigs, and ratings for all candidates
   const candidateIds = filteredIds.slice(0, 50);
 
-  const [{ data: profiles }, { data: xpData }, { data: ratingData }, { data: planData, error: planError }] =
+  const [{ data: profiles }, { data: activityData }, { data: ratingData }, { data: planData, error: planError }] =
     await Promise.all([
       supabase
         .from("nexgigs_profiles")
@@ -149,7 +149,7 @@ async function searchGiggers(supabase: Supabase, posterId: string, job: Gig): Pr
         .in("id", candidateIds),
       supabase
         .from("nexgigs_user_xp")
-        .select("user_id, gigs_completed, total_xp")
+        .select("user_id, gigs_completed")
         .in("user_id", candidateIds),
       supabase
         .from("nexgigs_user_ratings")
@@ -198,9 +198,9 @@ async function searchGiggers(supabase: Supabase, posterId: string, job: Gig): Pr
 
   // Score all candidates
   const scored: MatchResult[] = (profiles ?? []).map((profile) => {
-    const xp = xpData?.find((x) => x.user_id === profile.id);
+    const activity = activityData?.find((x) => x.user_id === profile.id);
     const rating = ratingData?.find((r) => r.user_id === profile.id);
-    const gigsCompleted = xp?.gigs_completed ?? 0;
+    const gigsCompleted = activity?.gigs_completed ?? 0;
     const avgRating = Number(rating?.average_rating ?? 0);
     const totalRatings = rating?.total_ratings ?? 0;
     const activeCount = activeJobCounts[profile.id] ?? 0;

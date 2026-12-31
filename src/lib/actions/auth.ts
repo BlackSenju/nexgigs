@@ -93,7 +93,7 @@ export async function signup(input: SignupInput, next?: string | null) {
     return { error: safeError("auth.signup.profile", profileError, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
-  // Create XP and ratings records — try insert, ignore if already exists
+  // Create activity (finished gigs) and ratings records — try insert, ignore if already exists
   await Promise.all([
     admin
       .from("nexgigs_user_xp")
@@ -233,7 +233,7 @@ export async function ensureOAuthProfile(input: {
     return { error: safeError("auth.ensureProfile.create", profileError, "We couldn't finish setting up your account. Please try again, or contact support if it keeps happening.") };
   }
 
-  // Create XP and ratings rows (best-effort)
+  // Create activity (finished gigs) and ratings rows (best-effort)
   await Promise.all([
     admin.from("nexgigs_user_xp").insert({ user_id: user.id }).then(() => null, () => null),
     admin.from("nexgigs_user_ratings").insert({ user_id: user.id }).then(() => null, () => null),
