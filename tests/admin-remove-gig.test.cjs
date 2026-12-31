@@ -89,7 +89,8 @@ test("removing a gig hides it and keeps every record", async () => {
 });
 
 test("a gig with a hire under way is left alone, and the admin is told", async () => {
-  assert.ok(LIVE_HIRE_STATUSES.length > 0);
+  // Every state the database counts as unfinished (20261216000000_gig_payment_loop).
+  assert.deepEqual([...LIVE_HIRE_STATUSES].sort(), ["active", "awaiting_payment", "cancelling", "done", "problem", "releasing"]);
   for (const hire of LIVE_HIRE_STATUSES) {
     const w = world({ hire });
     assert.match((await w.admin.adminRemoveJob("g1")).error, /Someone is hired/, hire);
@@ -141,6 +142,7 @@ test("a removed gig opens only for its poster and the people who applied", () =>
   assert.equal(canOpenGig({ status: "cancelled" }, { isPoster: true, applied: false }), true);
   assert.equal(canOpenGig({ status: "cancelled" }, { isPoster: false, applied: true }), true);
   for (const open of ["open", "hired", "completed", null]) assert.equal(canOpenGig({ status: open }, stranger), true);
+  assert.match(source("src/app/(app)/saved/page.tsx"), /filter\(\(job\) => job\.status !== "cancelled"\)/);
   assert.match(source("src/app/(app)/jobs/[id]/page.tsx"), /if \(canOpenGig\(gig, \{ isPoster, applied: hasApplied \}\)\) setJob\(gig\);/);
 });
 
