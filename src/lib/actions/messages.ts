@@ -6,6 +6,7 @@ import { moderateMessage } from "@/lib/moderation";
 import { sendEmail, newMessageEmail } from "@/lib/email";
 import { safeError } from "@/lib/safe-error";
 import { withinLimit } from "@/lib/request-limits";
+import { sendNotification } from "@/lib/notifications";
 
 /**
  * Get all conversations for the current user.
@@ -72,19 +73,24 @@ export async function getMessages(conversationId: string) {
     return { messages: [], userId: user.id };
   }
 
-  // Fetch messages
-  const { data: messages } = await supabase
+  // A link from an alert must include the latest message in long threads.
+  const { data: messages, error } = await supabase
     .from("nexgigs_messages")
     .select("*")
     .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(100);
+  if (error) {
+    safeError("messages.load", error);
+    return { messages: [], userId: user.id };
+  }
 
   // Clears this person's unread count and marks the other side's messages read.
   const { error: readError } = await supabase.rpc("nexgigs_mark_conversation_read", { p_conversation_id: conversationId });
   if (readError) safeError("messages.markRead", readError);
 
-  return { messages: messages ?? [], userId: user.id };
+  return { messages: (messages ?? []).reverse(), userId: user.id };
 }
 
 /**
@@ -138,17 +144,30 @@ export async function sendMessage(conversationId: string, content: string) {
   // trigger on new messages (20261208000000_shop_order_messages_reviews.sql).
   const isP1 = convo.participant_1_id === user.id;
 
-  // Email notification to the recipient — fire-and-forget async so it
-  // doesn't slow down the send. Awaited inside the IIFE so it doesn't
-  // get killed by Vercel's function lifecycle.
   const recipientId = isP1 ? convo.participant_2_id : convo.participant_1_id;
-  if (recipientId) {
+  if (recipientId && recipientId !== user.id && message.conversation_id) {
     sendNewMessageEmail({
       senderUserId: user.id,
       recipientUserId: recipientId,
       conversationId,
       messagePreview: content.trim(),
-    }).catch((err) => console.error("[sendMessage] Email failed:", err));
+    }).catch((err) => safeError("messages.email", err));
+
+    // Only alert after the database allows the message. The Inbox still
+    // records every message when a burst is grouped or delivery fails.
+    try {
+      if (await withinLimit("messageAlertPerThread", `${recipientId}:${message.conversation_id}`)) {
+        await sendNotification({
+          userId: recipientId,
+          type: "message",
+          title: "New message on NexGigs",
+          body: "Open the conversation to read your message.",
+          link: `/messages?conversation=${encodeURIComponent(message.conversation_id)}`,
+        });
+      }
+    } catch (error) {
+      safeError("messages.alert", error);
+    }
   }
 
   return { message: messageWithWarnings };

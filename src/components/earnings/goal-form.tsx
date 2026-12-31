@@ -15,7 +15,7 @@ interface GoalFormProps {
   onCancel: () => void;
 }
 
-/** Pro and Elite members set their own goals here. */
+/** Members set their own goals here. */
 export function GoalForm({ goals, onSaved, onCancel }: GoalFormProps) {
   const [values, setValues] = useState<Record<Period, string>>({
     daily: String(goals.daily), weekly: String(goals.weekly), monthly: String(goals.monthly),

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Phone, Mail, MapPin, MessageSquare, Clock, Shield } from "lucide-react";
+import { Phone, Mail, MessageSquare, Clock, Shield } from "lucide-react";
+import { ConnectedN } from "@/components/layout/connected-n";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -14,18 +15,28 @@ export default function ContactPage() {
       {/* Header */}
       <div className="border-b border-line">
         <div className="max-w-4xl mx-auto px-4 py-6">
-          <Link href="/" className="text-xl font-bold">
-            <span className="text-accent-ink">Nex</span>
-            <span className="text-foreground">Gigs</span>
+          <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold">
+            <ConnectedN /> NexGigs
           </Link>
         </div>
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <h1 className="text-3xl sm:text-4xl font-bold text-foreground">Contact Us</h1>
-        <p className="mt-3 text-zinc-400">
-          Need help, have a question, or want to partner with NexGigs? Reach out — we&apos;d love to hear from you.
-        </p>
+        <h1 className="text-3xl sm:text-4xl font-bold text-foreground">Contact NexGigs</h1>
+        <section id="developer" aria-labelledby="developer-heading" className="mt-6 border-l-4 border-accent pl-5">
+          <h2 id="developer-heading" className="text-xl font-bold">Built in Milwaukee by Jevaun Clark</h2>
+          <p className="mt-2 max-w-prose leading-7 text-fg-muted">
+            NexGigs helps neighbors find each other for local work. You can post a job, find a gig or sell a service in the Milwaukee area.
+          </p>
+          <p className="mt-2 max-w-prose leading-7 text-fg-muted">
+            The Android app opens the same web app you use at nexgigs.com.
+            On iPhone, open NexGigs in Safari, tap Share and choose Add to Home Screen.
+          </p>
+          <p className="mt-3 text-sm text-fg-muted">
+            Found a problem? Tell us what happened and which device you used.
+            {" "}<Link href="/privacy" className="font-semibold text-accent-ink underline">Privacy policy</Link>
+          </p>
+        </section>
 
         {/* Contact Methods Grid */}
         <div className="mt-10 grid sm:grid-cols-2 gap-4">
@@ -85,17 +96,6 @@ export default function ContactPage() {
               <span className="text-foreground">6 hours</span>
             </div>
           </div>
-        </div>
-
-        {/* Location */}
-        <div className="mt-8 p-6 rounded-xl border border-line bg-card">
-          <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-accent-ink" /> Based In
-          </h3>
-          <p className="mt-2 text-zinc-300">Milwaukee, Wisconsin</p>
-          <p className="mt-1 text-xs text-zinc-500">
-            NexGigs is a hyperlocal platform serving the Milwaukee metro area.
-          </p>
         </div>
 
         {/* Security */}

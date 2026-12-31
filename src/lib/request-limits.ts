@@ -25,6 +25,9 @@ export interface LimitRule {
  * minutes is not.
  */
 export const LIMITS = {
+  /** A burst of messages in one thread should only ring once. */
+  messageAlertPerThread: { max: 1, windowSeconds: 30 },
+  pushTestPerUser: { max: 3, windowSeconds: 60 },
   /** New accounts from one network address. */
   signupPerIp: { max: 10, windowSeconds: 60 * 60 },
   /** Sign-up attempts for one email address. */
@@ -69,6 +72,8 @@ export const LIMITS = {
   refundPerUser: { max: 10, windowSeconds: 10 * 60 },
   /** Orders one seller marks fulfilled. Generous: a busy day is fine. */
   fulfillPerUser: { max: 120, windowSeconds: 10 * 60 },
+  /** Edits to posted gigs by one account. Each one can notify everyone who applied. */
+  gigEditPerUser: { max: 10, windowSeconds: 10 * 60 },
   /** New conversations opened by one account. Opening one you already have counts too. */
   conversationStartPerUser: { max: 30, windowSeconds: 10 * 60 },
   /** Reports filed by one account. Each one emails NexGigs. */
@@ -81,6 +86,8 @@ export const LIMITS = {
   testimonialPerUser: { max: 5, windowSeconds: 60 * 60 },
   /** Instant-match lookups by one account. Each one compares member locations. */
   instantMatchPerUser: { max: 12, windowSeconds: 10 * 60 },
+  /** AI requests by one account. Each one costs money, and a failed one doesn't use up the daily allowance. */
+  aiPerUser: { max: 30, windowSeconds: 10 * 60 },
   /** Closing or reopening a shop, and asking to delete or keep an account. Each one can email the member. */
   accountPerUser: { max: 10, windowSeconds: 10 * 60 },
   /** Deletion changes an admin makes for members: start, cancel, retry. Each one can email a member. */

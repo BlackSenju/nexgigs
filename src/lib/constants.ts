@@ -28,29 +28,6 @@ export const SERVICE_CATEGORIES = [
   { name: "Outdoor & Sports", slug: "outdoor-sports", icon: "Mountain" },
 ] as const;
 
-/** What earns XP. The database gives it (20261226000000_xp_awards.sql); these are for showing it. */
-export const XP_ACTIONS = {
-  first_gig_ever: 500,
-  gig_complete: 100,
-  five_star_rating: 75,
-  five_gigs_milestone: 200,
-  ten_gigs_milestone: 500,
-  twentyfive_gigs_milestone: 1500,
-  fifty_gigs_milestone: 3000,
-  detailed_review_left: 50,
-} as const;
-
-export const LEVELS = [
-  { level: 1, title: "Task Starter", xp_required: 0 },
-  { level: 2, title: "Side Hustler", xp_required: 500 },
-  { level: 3, title: "Community Helper", xp_required: 1500 },
-  { level: 4, title: "Trusted Tasker", xp_required: 3500 },
-  { level: 5, title: "Seasoned Gigger", xp_required: 7500 },
-  { level: 6, title: "Gig Master", xp_required: 15000 },
-  { level: 7, title: "Community Pillar", xp_required: 30000 },
-  { level: 8, title: "NexGigs Legend", xp_required: 50000 },
-] as const;
-
 export const PRICING_TIERS = {
   gigger: {
     // Giggers pay no commission on any plan (docs/plans/fees.md).

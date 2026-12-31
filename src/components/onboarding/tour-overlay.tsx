@@ -15,7 +15,7 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
   {
     title: "Welcome to your Dashboard 🏠",
     description:
-      "This is your home base. See your stats, XP level, earnings goals, and quick actions all in one place.",
+      "This is your home base. See your stats, earnings goals, and quick actions all in one place.",
     icon: "🏠",
   },
   {
@@ -52,13 +52,6 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
       "Your profile is your business card. Add a photo, bio, skills, and portfolio. The AI Profile Builder can write everything for you in 60 seconds.",
     icon: "👤",
     link: "/profile/me",
-  },
-  {
-    title: "XP & Levels ⚡",
-    description:
-      "Earn XP when a gig you worked or hired for is finished, and for reviews. From level 2, a badge with your level shows next to your name.",
-    icon: "⚡",
-    link: "/rewards",
   },
   {
     title: "Have a Business? 💼",

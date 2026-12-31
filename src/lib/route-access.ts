@@ -11,7 +11,7 @@
  */
 export const PROTECTED_PREFIXES = [
   "/dashboard", "/gigs", "/messages", "/saved", "/orders", "/notifications",
-  "/profile/me", "/settings", "/rewards", "/earnings", "/subscription",
+  "/profile/me", "/settings", "/earnings", "/subscription",
   "/jobs/post", "/jobs/ai-matches", "/shop/sell", "/storefront-preview",
   "/business", "/admin", "/account/leaving",
 ] as const;
@@ -23,8 +23,8 @@ export const PROTECTED_PREFIXES = [
  */
 export const LEAVING_PATH = "/account/leaving";
 
-/** Owner-only pages under public paths: a listing's seller settings, a gig's instant match. */
-const PROTECTED_PATTERNS = [/^\/shop\/[^/]+\/(fulfillment|pricing)(\/|$)/, /^\/jobs\/[^/]+\/instant-match(\/|$)/];
+/** Owner-only pages under public paths: a listing's seller settings, a gig's instant match and edit page. */
+const PROTECTED_PATTERNS = [/^\/shop\/[^/]+\/(fulfillment|pricing)(\/|$)/, /^\/jobs\/[^/]+\/(instant-match|edit)(\/|$)/];
 
 const underPrefix = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 

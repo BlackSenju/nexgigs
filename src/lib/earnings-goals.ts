@@ -11,11 +11,6 @@ export const MAX_GOAL = 100_000;
 /** Days back a streak is counted. */
 export const STREAK_DAYS = 30;
 
-/** Setting your own goals comes with the gigger plans. */
-export function canSetGoals(tier: string | null | undefined): boolean {
-  return tier === "pro" || tier === "elite";
-}
-
 /** The goals as whole dollars, or what to fix. */
 export function readGoals(input: Record<Period, unknown>): { goals: EarningsGoals } | { error: string } {
   const values = PERIODS.map((period) => [period, Number(input?.[period])] as const);

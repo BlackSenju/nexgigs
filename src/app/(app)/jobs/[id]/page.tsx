@@ -4,13 +4,12 @@ import { SafetyActions } from "@/components/safety/safety-actions";
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bookmark, Briefcase, Calendar, Clock, Share2, Trash2, Zap } from "lucide-react";
+import { Bookmark, Briefcase, Calendar, Clock, Pencil, Share2, Trash2, Zap } from "lucide-react";
 import { gigPayLabel } from "@/components/jobs/gig-card";
 import { Avatar } from "@/components/ui/avatar";
 import { BackButton } from "@/components/ui/back-button";
 import { Badge } from "@/components/ui/badge";
 import { BusinessBadge } from "@/components/ui/business-badge";
-import { LevelBadge } from "@/components/ui/level-badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DistanceBand } from "@/components/ui/distance-band";
@@ -390,6 +389,11 @@ export default function JobDetailPage() {
                 <ButtonLink href={`/gigs/applicants?jobId=${id}`} variant="outline">View applicants</ButtonLink>
                 <ButtonLink href={`/jobs/${id}/instant-match`}>Find someone now</ButtonLink>
               </StickyActionBar>
+              {job.status === "open" && (
+                <ButtonLink href={`/jobs/${id}/edit`} variant="outline" className="w-full">
+                  <Pencil aria-hidden="true" className="h-4 w-4" /> Edit gig
+                </ButtonLink>
+              )}
               <Button
                 type="button"
                 variant="ghost"
@@ -462,7 +466,6 @@ export default function JobDetailPage() {
                   <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground">
                     <span>{posterName}</span>
                     <BusinessBadge userId={String(poster.id)} />
-                    <LevelBadge userId={String(poster.id)} />
                     <Rating average={num(posterRating?.average_rating)} count={num(posterRating?.total_ratings)} />
                   </p>
                 </div>

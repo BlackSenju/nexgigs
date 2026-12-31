@@ -103,7 +103,7 @@ interface StartOutcome {
  * Starts hiring an applicant. Returns the Stripe Checkout page to send the
  * hirer to, or the hire's page if someone is already hired.
  */
-export async function startGigHire(applicationId: string): Promise<Result<{ url: string }>> {
+export async function startGigHire(applicationId: string, previewTotalCents: number): Promise<Result<{ url: string }>> {
   if (!uuid.safeParse(applicationId).success) return { ok: false, error: "That application is gone" };
   const { user } = await signedInUser();
   if (!user) return { ok: false, error: "Sign in to hire" };
@@ -143,6 +143,9 @@ export async function startGigHire(applicationId: string): Promise<Result<{ url:
 
     const posterTiers = await activeTiers(admin, user.id);
     const quote = quoteGigHire(priceCents, posterFeeRate(posterTiers), giggerCommissionRate());
+    if (quote.hirerTotalCents !== previewTotalCents) {
+      return { ok: false, error: "The total changed. Review the new price before hiring again." };
+    }
     const expiresAt = new Date(Date.now() + CHECKOUT_MINUTES * 60_000);
 
     const start = async (supersede: string | null) => {

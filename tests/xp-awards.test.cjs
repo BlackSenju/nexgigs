@@ -1,6 +1,7 @@
-// XP, levels and the level badge. The database gives XP (PR 5 of the promises
-// audit), so this runs the real migration on top of the gig payment loop in
-// PGlite, with Supabase's default grants and production's old XP policies.
+// XP is hidden and paused (owner, Dec 30), with its data kept so it can come back.
+// This runs the real migrations on top of the gig payment loop in PGlite, with
+// Supabase's default grants and production's old XP policies: first giving XP
+// as 20261226000000 does, so bringing it back is known to work, then paused.
 const assert = require("node:assert/strict");
 const { existsSync, readFileSync, readdirSync } = require("node:fs");
 const { join, resolve } = require("node:path");
@@ -19,7 +20,11 @@ function load(path) {
   compileFunction(outputText, ["require", "exports"])(localRequire, exports);
   return exports;
 }
-const { XP_ACTIONS, LEVELS } = load("src/lib/constants.ts");
+/** What 20261226000000_xp_awards.sql gives. */
+const XP_ACTIONS = {
+  first_gig_ever: 500, gig_complete: 100, five_star_rating: 75, five_gigs_milestone: 200, ten_gigs_milestone: 500,
+  twentyfive_gigs_milestone: 1500, fifty_gigs_milestone: 3000, detailed_review_left: 50,
+};
 
 const HIRER = "b0000000-0000-4000-8000-000000000001";
 const GIGGER = "c0000000-0000-4000-8000-000000000002";
@@ -90,6 +95,7 @@ const SETUP = `
   insert into public.nexgigs_user_xp (user_id, total_xp, current_level, level_title, gigs_completed) values ('${FAKER}', 99999, 8, 'NexGigs Elite', 999);
 `;
 const MIGRATION = "supabase/migrations/20261226000000_xp_awards.sql";
+const PAUSE = "supabase/migrations/20261230000000_pause_xp_awards.sql";
 
 let db;
 async function as(role, userId, sql, params) {
@@ -258,24 +264,41 @@ test("members can read XP but never write it, or call what gives it", async () =
   await service(`insert into public.nexgigs_user_xp (user_id) values ($1) on conflict do nothing`, [HIRER2]);
 });
 
-test("no level sounds like a paid plan", () => {
-  for (const { title } of LEVELS) assert.doesNotMatch(title, /\b(pro|elite|premium|business|enterprise)\b/i, title);
+test("paused: no new XP, nothing already earned is lost, and gigs completed stays right", async () => {
+  await clear();
+  await finishedHire();
+  const [ledgerBefore, before] = [await ledger(GIGGER), await totals(GIGGER)];
+  await db.exec(source(PAUSE));
+  await db.exec(source(PAUSE)); // applying it twice changes nothing
+
+  const hire = await finishedHire();
+  await rate(HIRER, hire, [5, 5, 5], "A review of more than 20 characters");
+  await rate(GIGGER, hire, [5, 5, 5], "A review of more than 20 characters");
+  assert.deepEqual(await ledger(GIGGER), ledgerBefore);
+  const after = await totals(GIGGER);
+  assert.deepEqual([after.total_xp, after.current_level, after.level_title], [before.total_xp, before.current_level, before.level_title]);
+  assert.deepEqual([before.gigs_completed, after.gigs_completed], [1, 2]);
+
+  // The daily job still repairs a count the trigger missed, and gives no XP.
+  await db.query(`update public.nexgigs_user_xp set gigs_completed = 0 where user_id = $1`, [GIGGER]);
+  assert.equal((await service(`select public.nexgigs_xp_catch_up() as n`)).rows[0].n, 0);
+  assert.equal((await totals(GIGGER)).gigs_completed, 2);
+  assert.deepEqual(await ledger(GIGGER), ledgerBefore);
+  for (const role of ["authenticated", "anon"]) {
+    await assert.rejects(as(role, GIGGER, `select public.nexgigs_xp_for_hire($1)`, [hire]), /permission denied/);
+  }
 });
 
-test("the database and the site agree on every level and every amount", async () => {
-  for (const [i, level] of LEVELS.entries()) {
-    const next = LEVELS[i + 1];
-    const { rows: [at] } = await db.query(`select * from public.nexgigs_level_for_xp($1)`, [level.xp_required]);
-    assert.deepEqual([at.level, at.title, at.xp_to_next], [level.level, level.title, next ? next.xp_required - level.xp_required : 0]);
-    if (next) {
-      const { rows: [below] } = await db.query(`select * from public.nexgigs_level_for_xp($1)`, [next.xp_required - 1]);
-      assert.deepEqual([below.level, below.xp_to_next], [level.level, 1]);
-    }
-  }
-  const sql = source(MIGRATION);
-  for (const [action, amount] of Object.entries(XP_ACTIONS)) {
-    assert.match(sql, new RegExp(`\\b${amount}\\b[^\\n]*'${action}'|'${action}'[^\\n]*\\b${amount}\\b`), action);
-  }
+test("running the awards migration again brings XP back, with what was missed", async () => {
+  await db.exec(source(MIGRATION));
+  assert.equal((await totals(GIGGER)).total_xp, 100 + 500 + 100 + 50 + 75);
+  await db.exec(source(PAUSE));
+});
+
+test("the pause only changes one function: no table, row or trigger", () => {
+  const sql = source(PAUSE).replace(/--.*$/gm, "");
+  assert.doesNotMatch(sql, /\b(drop|delete|truncate|alter|update|insert)\b/i);
+  assert.equal(sql.match(/create or replace function/g).length, 1);
 });
 
 // ── The site ────────────────────────────────────────────────────────────────
@@ -288,19 +311,18 @@ test("only the database gives XP: no app code writes it", () => {
     assert.doesNotMatch(text, /awardXP|checkMilestones/, path);
     assert.doesNotMatch(text, /from\("nexgigs_(user_xp|xp|credits)"\)\s*\.(update|upsert|delete)\(/, path);
   }
-  assert.match(source("src/app/api/cron/gig-payments/route.ts"), /rpc\("nexgigs_xp_catch_up"/);
+  assert.match(source("src/app/api/cron/gig-payments/route.ts"), /rpc\("nexgigs_xp_catch_up"/, "it keeps gigs completed right");
 });
 
-test("the level badge shows from level 2, everywhere it was promised", () => {
-  const { showsLevelBadge } = load("src/lib/levels.ts");
-  assert.deepEqual([null, undefined, 0, 1, 2, 8].map(showsLevelBadge), [false, false, false, false, true, true]);
-  for (const path of ["src/components/jobs/gig-card.tsx", "src/components/shop/listing-card.tsx", "src/app/(app)/jobs/[id]/page.tsx",
-    "src/app/(app)/shop/[id]/page.tsx", "src/app/(app)/shop/seller/[id]/page.tsx", "src/app/(app)/gigs/applicants/page.tsx",
-    "src/app/(app)/profile/[id]/page.tsx", "src/app/(app)/profile/me/page.tsx"]) {
-    assert.match(source(path), /<LevelBadge userId=/, path);
+test("no page, email, plan or tour mentions XP, levels or rewards", () => {
+  const files = (dir) => readdirSync(root(dir), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);
+  for (const path of files("src").filter((p) => !p.endsWith("database.types.ts"))) {
+    const text = source(path).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    assert.doesNotMatch(text, /\bXP\b|LevelBadge|level_title|current_level|total_xp|href="\/rewards/, path);
   }
-  // A level is activity, not a check on the person.
-  assert.doesNotMatch(source("src/components/ui/level-badge.tsx").replace(/\/\*\*[\s\S]*?\*\//g, ""), /verified|vetted/i);
+  assert.ok(!existsSync(root("src/app/(app)/rewards/page.tsx")));
+  assert.match(source("next.config.mjs"), /source: "\/rewards\/:path\*", destination: "\/dashboard", permanent: false/);
 });
 
 test("total earned is added up from the member's own finished gigs, never from the public XP row", async () => {

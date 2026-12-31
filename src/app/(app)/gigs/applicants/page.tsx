@@ -11,7 +11,6 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
-import { LevelBadge } from "@/components/ui/level-badge";
 import { cn } from "@/lib/utils";
 import {
   Users,
@@ -197,11 +196,11 @@ function ApplicantManagementPageInner() {
 
     setApplications(enriched);
     setLoading(false);
-  }, []);
+  }, [jobIdFilter]);
 
   useEffect(() => {
     loadData();
-  }, [loadData, jobIdFilter]);
+  }, [loadData]);
 
   // Hiring is paying: the hirer sees the total, then pays in Stripe Checkout.
   // The application turns "accepted" once the payment goes through.
@@ -220,7 +219,7 @@ function ApplicantManagementPageInner() {
   async function goToCheckout() {
     if (!hiring) return;
     setCheckoutBusy(true);
-    const result = await startGigHire(hiring.applicationId);
+    const result = await startGigHire(hiring.applicationId, hiring.preview.hirerTotalCents);
     if (!result.ok) {
       setCheckoutBusy(false);
       setHiring(null);
@@ -406,7 +405,6 @@ function ApplicantManagementPageInner() {
                       {giggerPlanLabel(app.plan)}
                     </span>
                   )}
-                  <LevelBadge userId={app.gigger_id} />
                   <StatusBadge status={app.status} />
                 </div>
                 <div className="mt-1 flex items-center gap-1 text-xs text-zinc-400">

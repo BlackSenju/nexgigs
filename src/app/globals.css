@@ -205,9 +205,14 @@
   }
 }
 
-/* While something made to be printed is open (an invoice), print only that. */
+/* While something made to be printed is on the page (an invoice, a year of earnings), print only that. */
 @media print {
   body:has(> [data-print-root]) > :not([data-print-root]) {
     display: none !important;
+  }
+  html:has(body > [data-print-root]),
+  body:has(> [data-print-root]) {
+    color-scheme: light !important;
+    background: #fff !important;
   }
 }

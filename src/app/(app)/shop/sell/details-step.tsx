@@ -72,6 +72,7 @@ export function DetailsStep({
       />
 
       <AIJobAssist
+        listingType="shop"
         title={form.title}
         description={form.description}
         category={form.category}

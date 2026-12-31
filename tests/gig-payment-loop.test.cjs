@@ -343,6 +343,18 @@ before(async () => {
   db = new PGlite();
   await db.exec(SETUP);
   await db.exec(readFileSync(resolve(__dirname, "../supabase/migrations/20261216000000_gig_payment_loop.sql"), "utf8"));
+  await db.exec(readFileSync(resolve(__dirname, "../supabase/migrations/20261231020000_recheck_gig_quote.sql"), "utf8"));
+});
+
+test("a higher posted price invalidates a stale checkout unless the applicant bid the quoted price", async () => {
+  const gig = await gigWithApplicants();
+  await db.query("update public.nexgigs_jobs set price=110 where id=$1", [gig.jobId]);
+  await rejects(startHire(gig.apps[0]), /Review the price/);
+  assert.equal((await db.query("select id from public.nexgigs_hired_jobs where job_id=$1", [gig.jobId])).rows.length, 0);
+  await db.query("update public.nexgigs_applications set bid_amount=105 where id=$1", [gig.apps[0]]);
+  await rejects(startHire(gig.apps[0]), /Review the price/);
+  await db.query("update public.nexgigs_applications set bid_amount=100 where id=$1", [gig.apps[0]]);
+  assert.equal((await startHire(gig.apps[0])).outcome, "created");
 });
 
 test("members can't write hires or reviews directly, or call the money steps", async () => {

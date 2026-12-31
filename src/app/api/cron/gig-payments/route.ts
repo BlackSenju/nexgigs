@@ -16,7 +16,7 @@ import { notifyDiscord } from "@/lib/discord";
  * 2. Shows one-sided reviews 14 days after their job was confirmed done.
  * 3. Closes checkouts whose Stripe "expired" event never came.
  * 4. Tells the owner about payouts or refunds that started and never finished.
- * 5. Gives any XP a finished gig or review should have earned and didn't.
+ * 5. Corrects any "gigs completed" count a finished gig should have moved and didn't.
  *
  * Runs once a day, so a payout or review can show up to a day late.
  */
@@ -84,11 +84,12 @@ export async function GET(request: NextRequest) {
   }
 
   // Last, and never fatal: the money steps above matter more.
-  const { data: xpAdded, error: xpError } = await admin.rpc("nexgigs_xp_catch_up", {});
-  if (xpError) safeError("cron.gigPayments.xp", xpError, "Couldn't catch up on XP");
+  // The name is from when it also gave XP (paused in 20261230000000_pause_xp_awards.sql).
+  const { error: countError } = await admin.rpc("nexgigs_xp_catch_up", {});
+  if (countError) safeError("cron.gigPayments.gigsCompleted", countError, "Couldn't catch up on gigs completed");
 
   return NextResponse.json({
     ok: true, paid, failed, reviewsShown: revealed ?? 0, checkoutsClosed: closed ?? 0, stuck: stuck?.length ?? 0,
-    xpAdded: xpError ? null : xpAdded ?? 0,
+    gigCountsChecked: !countError,
   });
 }

@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { PageContainer } from "@/components/ui/page-header";
 import { createJob } from "@/lib/actions/jobs";
 import { cn } from "@/lib/utils";
-import { INITIAL_FORM, STEPS, type GigForm } from "./form";
+import { chosenPay, INITIAL_FORM, STEPS, type GigForm } from "./form";
 import { GigPosted } from "./posted";
 import { ReviewStep } from "./review-step";
 import { CategoryStep, DetailsStep, LocationStep, PricingStep } from "./steps";
@@ -65,10 +65,7 @@ export default function PostJobPage() {
         jobType: form.jobType,
         durationType: form.durationType,
         pricingType: form.pricingType,
-        price: form.price ? Number(form.price) : undefined,
-        priceMin: form.priceMin ? Number(form.priceMin) : undefined,
-        priceMax: form.priceMax ? Number(form.priceMax) : undefined,
-        hourlyRate: form.hourlyRate ? Number(form.hourlyRate) : undefined,
+        ...chosenPay(form),
         city: form.city,
         state: form.state,
         zipCode: form.zipCode,

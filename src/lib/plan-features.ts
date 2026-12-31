@@ -8,13 +8,13 @@ export const GIGGER_PLANS = {
     "Unlimited job applications & posting",
     "Full messaging",
     "Portfolio & shop listings",
+    "Set your own earnings goals",
     "Keep 100% of what you earn on gigs",
     "AI Profile Builder",
     "3 AI assists per day",
     "1 AI rewrite per day",
     "1 AI Instant Match per day",
     "Distance & Near Me sorting",
-    "XP and levels",
   ],
   pro: [
     "Everything in Free",
@@ -27,7 +27,6 @@ export const GIGGER_PLANS = {
     "Instant job alerts",
     "High demand alerts",
     "AI Instant Match (5/day)",
-    "Set your own earnings goals",
   ],
   elite: [
     "Everything in Pro",
