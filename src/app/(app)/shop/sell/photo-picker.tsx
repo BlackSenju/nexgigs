@@ -13,9 +13,11 @@ function photoAdvice(listingType: string) {
 }
 
 /** Chooses up to five photos. They upload when the listing is published. */
-export function PhotoPicker({ listingType, images, error, onAdd, onRemove }: {
+export function PhotoPicker({ listingType, images, adding, error, onAdd, onRemove }: {
   listingType: string;
   images: SelectedImage[];
+  /** A picked photo is being made ready. */
+  adding: boolean;
   error: string | null;
   onAdd: (file: File) => void;
   onRemove: (index: number) => void;
@@ -26,7 +28,7 @@ export function PhotoPicker({ listingType, images, error, onAdd, onRemove }: {
     <FormSection
       title="Photos"
       optional
-      description={`${photoAdvice(listingType)} Up to ${MAX_PHOTOS} photos, 10MB each.`}
+      description={`${photoAdvice(listingType)} Up to ${MAX_PHOTOS} photos.`}
     >
       {images.length > 0 && (
         <ul className="flex gap-3 overflow-x-auto pb-1">
@@ -54,11 +56,12 @@ export function PhotoPicker({ listingType, images, error, onAdd, onRemove }: {
         <>
           <button
             type="button"
+            disabled={adding}
             onClick={() => inputRef.current?.click()}
             className="flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-control border border-dashed border-line-strong p-4 text-sm font-medium text-fg-muted transition-colors hover:border-fg-subtle hover:text-foreground"
           >
             <ImagePlus aria-hidden="true" className="h-5 w-5" />
-            {images.length === 0 ? "Add photos" : `Add more (${images.length}/${MAX_PHOTOS})`}
+            {adding ? "Adding photo..." : images.length === 0 ? "Add photos" : `Add more (${images.length}/${MAX_PHOTOS})`}
           </button>
           <input
             ref={inputRef}

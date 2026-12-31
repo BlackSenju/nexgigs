@@ -3,6 +3,40 @@
 import { createClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
 import { safeError } from "@/lib/safe-error";
+import { stripMetadata } from "@/lib/strip-metadata";
+import { MAX_UPLOAD_BYTES, isPhotoType, isVideoType } from "@/lib/upload-limits";
+
+const BUCKET = "portfolio";
+const UPLOAD_FAILED = "The upload didn't go through. Please try again.";
+const NOT_A_REAL_FILE = "That file is damaged or isn't the type it says it is. Try another one.";
+
+type Supabase = ReturnType<typeof createClient>;
+
+/**
+ * The picked file with its hidden details (place, time, phone) taken out.
+ *
+ * The type list also keeps out .html, .svg and .js files, which would run as
+ * web pages from our storage address. The browser's word for the type isn't
+ * trusted: stripMetadata checks the bytes, and the bucket has its own list.
+ */
+async function readUpload(formData: FormData, allows: (type: string) => boolean, wrongType: string) {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a file to upload." };
+  if (!allows(file.type)) return { error: wrongType };
+  if (file.size > MAX_UPLOAD_BYTES) return { error: "That file is too large. Use one under 4 MB." };
+  const bytes = stripMetadata(new Uint8Array(await file.arrayBuffer()), file.type);
+  if (!bytes) return { error: NOT_A_REAL_FILE };
+  return { file, bytes };
+}
+
+/** Puts the file in the member's own folder, the only one storage lets them write to. */
+async function storeFile(supabase: Supabase, userId: string, prefix: string, file: File, bytes: Uint8Array, scope: string) {
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const path = `${userId}/${prefix}${Date.now()}_${safeName}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: file.type });
+  if (error) return { error: safeError(scope, error, UPLOAD_FAILED) };
+  return { url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl };
+}
 
 /**
  * Upload a portfolio item.
@@ -10,69 +44,20 @@ import { safeError } from "@/lib/safe-error";
  */
 export async function uploadPortfolioItem(formData: FormData) {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
-  const file = formData.get("file") as File;
+  const upload = await readUpload(
+    formData, (type) => isPhotoType(type) || isVideoType(type), "Use a JPEG, PNG, WebP or GIF image, or an MP4 video.");
+  if (!upload.file) return { error: upload.error };
+  const { file, bytes } = upload;
+
   const title = formData.get("title") as string;
   const description = formData.get("description") as string;
   const category = formData.get("category") as string;
 
-  if (!file) return { error: "No file provided" };
-
-  const maxSize = 10 * 1024 * 1024; // 10MB
-  if (file.size > maxSize) return { error: "File must be under 10MB" };
-
-  // MIME allowlist — without this, a user could upload `.html`, `.svg`, or
-  // `.js` files and Supabase Storage would serve them with their original
-  // content-type, turning the portfolio bucket into a stored-XSS host on
-  // a *.supabase.co origin.
-  //
-  // SECURITY NOTE: `file.type` is set by the browser/client and is NOT
-  // authoritative — a malicious client can lie about the content-type.
-  // This check is a UX guard plus first line of defense. The authoritative
-  // enforcement must live at the Supabase Storage layer: configure the
-  // `portfolio` bucket with an `allowed_mime_types` allowlist matching the
-  // list below. With both layers in place a forged `file.type` either gets
-  // rejected here OR rejected by Storage on upload; defense in depth.
-  //
-  // PDF intentionally NOT in this list: while application/pdf is generally
-  // safe to render (browsers display inline, no script execution), portfolios
-  // are media-first. Re-evaluate if real users ask for it.
-  const allowedTypes = [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-    "image/gif",
-    "video/mp4",
-    "video/webm",
-    "video/quicktime",
-  ];
-  if (!allowedTypes.includes(file.type)) {
-    return {
-      error: "Only JPEG, PNG, WebP, GIF images and MP4/WebM/MOV videos are allowed",
-    };
-  }
-
-  const timestamp = Date.now();
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const path = `${user.id}/${timestamp}_${safeName}`;
-
-  const { error: uploadError } = await supabase.storage
-    .from("portfolio")
-    .upload(path, file, { contentType: file.type });
-
-  if (uploadError) return { error: safeError("uploads.uploadPortfolioItem", uploadError, "The upload didn't go through. Please try again.") };
-
-  const { data: urlData } = supabase.storage
-    .from("portfolio")
-    .getPublicUrl(path);
-
-  const mediaUrl = urlData.publicUrl;
-  const mediaType = file.type.startsWith("video/") ? "video" : "image";
+  const stored = await storeFile(supabase, user.id, "", file, bytes, "uploads.uploadPortfolioItem");
+  if (!stored.url) return { error: stored.error };
 
   // Insert portfolio record
   const { data: item, error: insertError } = await supabase
@@ -82,13 +67,13 @@ export async function uploadPortfolioItem(formData: FormData) {
       title: title || file.name,
       description: description || null,
       category: category || null,
-      media_url: mediaUrl,
-      media_type: mediaType,
+      media_url: stored.url,
+      media_type: isVideoType(file.type) ? "video" : "image",
     })
     .select()
     .single();
 
-  if (insertError) return { error: safeError("uploads.uploadPortfolioItem", insertError, "The upload didn't go through. Please try again.") };
+  if (insertError) return { error: safeError("uploads.uploadPortfolioItem", insertError, UPLOAD_FAILED) };
 
   await logAuditEvent(user.id, "profile.updated", "portfolio", item.id);
 
@@ -97,53 +82,19 @@ export async function uploadPortfolioItem(formData: FormData) {
 
 /**
  * Upload an image for a shop listing.
- * File path: shop/{userId}/{timestamp}_{filename}
+ * File path: portfolio/{userId}/shop_{timestamp}_{filename}
  * Returns the public URL.
  */
-export async function uploadShopImage(formData: FormData) {
+export async function uploadShopImage(formData: FormData): Promise<{ imageUrl?: string; error?: string }> {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Not authenticated" };
+  if (!user) return { error: "Sign in to add photos." };
 
-  const file = formData.get("file") as File;
-  if (!file) return { error: "No file provided" };
+  const upload = await readUpload(formData, isPhotoType, "Use a JPEG, PNG, WebP or GIF image.");
+  if (!upload.file) return { error: upload.error };
 
-  const maxSize = 10 * 1024 * 1024; // 10MB
-  if (file.size > maxSize) return { error: "File must be under 10MB" };
-
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-  if (!allowedTypes.includes(file.type)) {
-    return { error: "Only JPEG, PNG, WebP, and GIF images are allowed" };
-  }
-
-  const timestamp = Date.now();
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const path = `${user.id}/${timestamp}_${safeName}`;
-
-  const { error: uploadError } = await supabase.storage
-    .from("shop")
-    .upload(path, file, { contentType: file.type });
-
-  if (uploadError) {
-    // Bucket might not exist — try portfolio bucket as fallback
-    const { error: fallbackError } = await supabase.storage
-      .from("portfolio")
-      .upload(`shop_${path}`, file, { contentType: file.type });
-
-    if (fallbackError) return { error: safeError("uploads.shopImage", fallbackError, "The upload didn't go through. Please try again.") };
-
-    const { data: urlData } = supabase.storage
-      .from("portfolio")
-      .getPublicUrl(`shop_${path}`);
-
-    return { imageUrl: urlData.publicUrl };
-  }
-
-  const { data: urlData } = supabase.storage
-    .from("shop")
-    .getPublicUrl(path);
-
-  return { imageUrl: urlData.publicUrl };
+  const stored = await storeFile(supabase, user.id, "shop_", upload.file, upload.bytes, "uploads.shopImage");
+  return stored.url ? { imageUrl: stored.url } : { error: stored.error };
 }
 
 /**

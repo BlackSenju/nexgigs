@@ -18,7 +18,7 @@ export function savedSize(kind: ImageKind, area: CropArea): { width: number; hei
   return { width, height: Math.max(1, Math.round(width / IMAGE_KINDS[kind].aspect)) };
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
@@ -36,13 +36,18 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
  * behind the photo's hidden details, such as where it was taken.
  */
 export async function cropImage(src: string, area: CropArea, kind: ImageKind): Promise<Blob> {
-  const image = await loadImage(src);
-  const { width, height } = savedSize(kind, area);
+  return drawToBlob(await loadImage(src), area, savedSize(kind, area));
+}
+
+/** Redraws part of an image at the given size, as WebP where the browser can. */
+export async function drawToBlob(
+  image: HTMLImageElement, area: CropArea, { width, height }: { width: number; height: number },
+): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Your browser couldn't crop this image.");
+  if (!context) throw new Error("Your browser couldn't prepare this image.");
   context.imageSmoothingQuality = "high";
   context.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, width, height);
 
@@ -51,6 +56,6 @@ export async function cropImage(src: string, area: CropArea, kind: ImageKind): P
   const webp = await toBlob(canvas, "image/webp", 0.88);
   if (webp && webp.type === "image/webp") return webp;
   const jpeg = await toBlob(canvas, "image/jpeg", 0.9);
-  if (!jpeg) throw new Error("Your browser couldn't crop this image.");
+  if (!jpeg) throw new Error("Your browser couldn't prepare this image.");
   return jpeg;
 }

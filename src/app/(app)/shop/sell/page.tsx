@@ -5,6 +5,7 @@ import { BackButton } from "@/components/ui/back-button";
 import { PageContainer } from "@/components/ui/page-header";
 import { createShopListing, getShopFeeBps } from "@/lib/actions/shop";
 import { uploadShopImage } from "@/lib/actions/uploads";
+import { PhotoProblem, shrinkPhoto } from "@/lib/shrink-photo";
 import { createClient } from "@/lib/supabase/client";
 import { DetailsStep } from "./details-step";
 import { StepBackButton, StepHeader } from "./form-parts";
@@ -12,10 +13,11 @@ import { ListedConfirmation } from "./listed-confirmation";
 import { PaymentsBanner, type StripeStatus } from "./payments-banner";
 import { PricingStep } from "./pricing-step";
 import {
-  INITIAL_FORM, LISTING_TYPES, MAX_PHOTO_BYTES, PRO_TIERS, isPricingSuggestion, planRefusal, takesWeeklyPrice,
+  INITIAL_FORM, LISTING_TYPES, PRO_TIERS, isPricingSuggestion, planRefusal, takesWeeklyPrice,
   type PricingSuggestion, type SelectedImage, type SellForm,
 } from "./sell-config";
 import { TypeStep } from "./type-step";
+import { uploadPhotos } from "./upload-photos";
 
 const PRICING_FAILED = "We couldn't get a pricing suggestion just now. You can still set your own price.";
 
@@ -31,6 +33,7 @@ export default function SellPage() {
   const [shareFailed, setShareFailed] = useState(false);
   const [createdItemId, setCreatedItemId] = useState<string | null>(null);
   const [images, setImages] = useState<SelectedImage[]>([]);
+  const [addingPhoto, setAddingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [pricingSuggestion, setPricingSuggestion] = useState<PricingSuggestion | null>(null);
@@ -111,13 +114,18 @@ export default function SellPage() {
     setConnectLoading(false);
   }
 
-  function addImage(file: File) {
-    if (file.size > MAX_PHOTO_BYTES) {
-      setPhotoError("That image is over 10MB. Choose a smaller one.");
-      return;
-    }
+  async function addImage(file: File) {
     setPhotoError(null);
-    setImages([...images, { file, preview: URL.createObjectURL(file) }]);
+    setAddingPhoto(true);
+    try {
+      const photo = await shrinkPhoto(file);
+      setImages((current) => [...current, { file: photo, preview: URL.createObjectURL(photo) }]);
+    } catch (err) {
+      console.error("Photo couldn't be added", err);
+      setPhotoError(err instanceof PhotoProblem ? err.message : "We couldn't add that photo. Try another one.");
+    } finally {
+      setAddingPhoto(false);
+    }
   }
 
   function removeImage(index: number) {
@@ -160,21 +168,28 @@ export default function SellPage() {
   async function handleSubmit() {
     setSubmitting(true);
     setError(null);
-
-    // Upload images first
-    const imageUrls: string[] = [];
-    if (images.length > 0) {
-      setUploadingImages(true);
-      for (const img of images) {
-        const formData = new FormData();
-        formData.append("file", img.file);
-        const uploadResult = await uploadShopImage(formData);
-        if (uploadResult.imageUrl) {
-          imageUrls.push(uploadResult.imageUrl);
-        }
-      }
+    try {
+      await publish();
+    } catch (err) {
+      console.error("Publishing failed", err);
+      setError("We couldn't reach NexGigs. Check your shop to see if this is listed before you try again.");
+    } finally {
       setUploadingImages(false);
+      setSubmitting(false);
     }
+  }
+
+  async function publish() {
+    // Photos first: a listing never goes live with one missing.
+    setUploadingImages(true);
+    const uploaded = await uploadPhotos(images, uploadShopImage);
+    setImages(uploaded.images);
+    setUploadingImages(false);
+    if (uploaded.error) {
+      setError(uploaded.error);
+      return;
+    }
+    const imageUrls = uploaded.images.flatMap((image) => image.url ?? []);
 
     const result = await createShopListing({
       imageUrls: imageUrls.length > 0 ? imageUrls : undefined,
@@ -208,13 +223,13 @@ export default function SellPage() {
 
     if (result.error) {
       setError(result.error);
-      setSubmitting(false);
       return;
     }
 
     if (result.item?.id) setCreatedItemId(result.item.id as string);
+    // "List another" keeps the photos, but each listing gets its own copies.
+    setImages(uploaded.images.map(({ file, preview }) => ({ file, preview })));
     setSubmitted(true);
-    setSubmitting(false);
   }
 
   async function handleShare() {
@@ -303,6 +318,7 @@ export default function SellPage() {
           updateForm={updateForm}
           typeConfig={typeConfig}
           images={images}
+          addingPhoto={addingPhoto}
           photoError={photoError}
           onAddImage={addImage}
           onRemoveImage={removeImage}

@@ -18,6 +18,8 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/client";
 import { fetchTotalEarned } from "@/lib/total-earned";
 import { uploadPortfolioItem, deletePortfolioItem } from "@/lib/actions/uploads";
+import { PhotoProblem, shrinkPhoto } from "@/lib/shrink-photo";
+import { MAX_UPLOAD_BYTES, isVideoType } from "@/lib/upload-limits";
 import { deleteShopListing } from "@/lib/actions/shop";
 import { LISTING_TYPE_LABELS, catalogPriceSuffix, tidyPlace } from "@/lib/shop-card";
 import {
@@ -173,8 +175,12 @@ export default function MyProfilePage() {
     setUploadingPortfolio(true);
     setNotice(null);
     try {
+      if (isVideoType(file.type) && file.size > MAX_UPLOAD_BYTES) {
+        setNotice({ tone: "danger", text: "That video is too large. Use one under 4 MB, or trim it first." });
+        return;
+      }
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", isVideoType(file.type) ? file : await shrinkPhoto(file));
       formData.append("title", portfolioTitle || file.name);
       formData.append("category", portfolioCategory);
       const result = await uploadPortfolioItem(formData);
@@ -187,12 +193,15 @@ export default function MyProfilePage() {
         console.error("Portfolio upload failed", result.error);
         setNotice({
           tone: "danger",
-          text: "We couldn't upload that file. Use a JPEG, PNG, WebP or GIF image, or an MP4 video, under 10 MB.",
+          text: result.error ?? "We couldn't upload that file. Please try again.",
         });
       }
     } catch (error) {
       console.error("Portfolio upload failed", error);
-      setNotice({ tone: "danger", text: "We couldn't upload that file. Check your connection and try again." });
+      setNotice({
+        tone: "danger",
+        text: error instanceof PhotoProblem ? error.message : "We couldn't upload that file. Check your connection and try again.",
+      });
     } finally {
       // Lets the same file be chosen again after a failed attempt.
       input.value = "";
@@ -361,7 +370,7 @@ export default function MyProfilePage() {
               <Button className="w-full" loading={uploadingPortfolio} onClick={() => portfolioInputRef.current?.click()}>
                 {uploadingPortfolio ? "Uploading" : <><Upload aria-hidden="true" className="h-4 w-4" /> Choose a photo or video</>}
               </Button>
-              <p className="text-xs text-fg-subtle">JPEG, PNG, WebP, GIF or MP4, up to 10 MB.</p>
+              <p className="text-xs text-fg-subtle">A photo (JPEG, PNG, WebP or GIF), or an MP4 video under 4 MB.</p>
               <input ref={portfolioInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4" className="hidden" onChange={handlePortfolioUpload} />
             </Card>
           )}
