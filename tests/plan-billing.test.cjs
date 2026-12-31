@@ -549,7 +549,8 @@ test("keeping an account restarts only a plan the deletion had ended", async () 
 });
 
 test("an admin can't replace a plan someone is paying for", () => {
-  const action = source("src/lib/actions/admin.ts");
+  const action = source("src/lib/actions/admin.ts").split("export async function adminSetTier")[1];
+  assert.ok(action.includes("if (stillBills(current))"));
   assert.ok(action.indexOf("if (stillBills(current))") < action.indexOf('.update({ status: "cancelled" })'), "checked before anything changes");
   assert.equal(billing.stillBills(row({ status: "past_due" })), true);
   assert.equal(billing.stillBills(row({ status: "cancelled" })), false);

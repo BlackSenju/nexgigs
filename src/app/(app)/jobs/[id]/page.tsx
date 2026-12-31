@@ -21,6 +21,7 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { isJobSaved, toggleSaveJob, trackJobView, trackViewDuration } from "@/lib/actions/analytics";
 import { applyToJob, deleteJob } from "@/lib/actions/jobs";
+import { canOpenGig } from "@/lib/gig-visibility";
 import { DISCLAIMERS } from "@/lib/legal";
 import { signInPath } from "@/lib/route-access";
 import { createClient } from "@/lib/supabase/client";
@@ -54,6 +55,7 @@ const APPLY_FALLBACK = "We couldn't send your bid. Try again.";
 const APPLY_MESSAGES: Record<string, string> = {
   "You already applied to this job": "You've already applied to this gig.",
   "Not authenticated": "Sign in to place a bid.",
+  "This gig is closed": "This gig isn't taking bids anymore.",
 };
 
 const DELETE_FALLBACK = "We couldn't delete this gig. Try again.";
@@ -211,16 +213,14 @@ export default function JobDetailPage() {
 
       if (data) {
         const { data: rating } = await supabase.from("nexgigs_user_ratings").select("*").eq("user_id", data.poster_id).single();
-        setJob({ ...data, poster_rating: rating });
 
         // Check if current user already applied or is the poster
         const { data: { user } } = await supabase.auth.getUser();
+        const isPoster = user !== null && data.poster_id === user.id;
+        let hasApplied = false;
         if (user) {
           setSignedIn(true);
-          // Check if user is the job poster
-          if (data.poster_id === user.id) {
-            setIsOwner(true);
-          }
+          setIsOwner(isPoster);
 
           const { data: existing } = await supabase
             .from("nexgigs_applications")
@@ -229,10 +229,13 @@ export default function JobDetailPage() {
             .eq("gigger_id", user.id)
             .maybeSingle();
           if (existing) {
+            hasApplied = true;
             setApplied(true);
             setAppliedBid(existing.bid_amount);
           }
         }
+        const gig = { ...data, status: data.status as string | null, poster_rating: rating };
+        if (canOpenGig(gig, { isPoster, applied: hasApplied })) setJob(gig);
       } else if (error && error.code !== "PGRST116") {
         // PGRST116 is "no such row": the gig doesn't exist. Anything else is a failed load.
         console.error("[gig] load failed:", error);

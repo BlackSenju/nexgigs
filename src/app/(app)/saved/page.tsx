@@ -54,7 +54,8 @@ export default async function SavedPage() {
   if (!user) redirect("/login");
 
   const [saved, listings] = await Promise.all([getSavedJobs(), getFavoriteItems()]);
-  const jobs = saved.flatMap(({ job }) => job ?? []);
+  // A removed gig's page is closed, so its words don't stay here either.
+  const jobs = saved.flatMap(({ job }) => job ?? []).filter((job) => job.status !== "cancelled");
   const nothingSaved = jobs.length === 0 && listings.items.length === 0 && !listings.error;
 
   return (

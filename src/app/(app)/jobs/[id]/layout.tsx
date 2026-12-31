@@ -15,6 +15,8 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     if (error) console.error("Gig title failed to load", error.code);
     return { title: "Gig | NexGigs", alternates: { canonical: null }, ...(error ? {} : { robots: NOT_LISTED }) };
   }
+  // The words may be why it was removed, so they stay out of previews.
+  if (gig.status === "cancelled") return { title: "Gig | NexGigs", alternates: { canonical: null }, robots: NOT_LISTED };
   const place = [tidyPlace(gig.city), gig.state?.toUpperCase()].filter(Boolean).join(", ");
   return {
     ...pageMetadata({
