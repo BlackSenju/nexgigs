@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ListingHelper, type DraftFields } from "@/components/listing-helper";
 import { AIJobAssist } from "@/components/ui/ai-assist";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
@@ -33,10 +35,34 @@ interface DetailsStepProps {
 export function DetailsStep({
   form, updateForm, typeConfig, images, photoError, onAddImage, onRemoveImage, onBack, onContinue,
 }: DetailsStepProps) {
-  const canContinue = Boolean(form.title && form.category);
+  // A draft fills this step, so Continue waits for one that is being written.
+  const [drafting, setDrafting] = useState(false);
+  const canContinue = Boolean(form.title && form.category) && !drafting;
+  const suggested = form.suggestedPriceLow && form.suggestedPriceHigh
+    ? { low: Number(form.suggestedPriceLow), high: Number(form.suggestedPriceHigh) }
+    : null;
+
+  function fillFromDraft({ title, description, category, priceRange }: DraftFields) {
+    updateForm({
+      title,
+      description,
+      category,
+      suggestedPriceLow: priceRange ? String(priceRange.low) : "",
+      suggestedPriceHigh: priceRange ? String(priceRange.high) : "",
+    });
+  }
 
   return (
     <div className="space-y-8">
+      <ListingHelper
+        kind="shop"
+        listingType={form.listingType}
+        photo={images[0]?.file}
+        fields={{ title: form.title, description: form.description, category: form.category, priceRange: suggested }}
+        onFill={fillFromDraft}
+        onBusyChange={setDrafting}
+      />
+
       <FormSection title="The basics">
         <Combobox
           options={CATEGORY_OPTIONS}
@@ -79,7 +105,7 @@ export function DetailsStep({
         onApplySuggestion={(text) => updateForm({ description: text })}
       />
 
-      <StepActions note={canContinue ? undefined : "Add a category and a title to continue."}>
+      <StepActions note={drafting ? "Your draft is being written." : canContinue ? undefined : "Add a category and a title to continue."}>
         <Button variant="outline" onClick={onBack}>
           <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Change listing type
         </Button>

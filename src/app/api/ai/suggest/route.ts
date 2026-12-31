@@ -4,7 +4,10 @@ import { buildProfile, improveJobDescription, professionalRewrite, RepeatedAnswe
 import { moderateContent } from "@/lib/moderation";
 import { claimAiUse, releaseAiUse, type AiUse } from "@/lib/ai-usage";
 import { aiLimitMessage, type AiFeature } from "@/lib/ai-limits";
+import { recordAiTokens } from "@/lib/ai-token-log";
 import { apiError, rateLimited } from "@/lib/api-response";
+import { draftListing } from "@/lib/listing-draft";
+import { readDraftRequest } from "@/lib/listing-draft-rules";
 import { withinLimit } from "@/lib/request-limits";
 import { safeError } from "@/lib/safe-error";
 
@@ -55,8 +58,13 @@ export async function POST(request: NextRequest) {
     pricing: "pricing",
     reply: "reply",
     profile_builder: "tips",
+    listing_draft: "listing_draft",
   };
-  const feature = Object.hasOwn(featureMap, type) ? featureMap[type] : undefined;
+  const feature = typeof type === "string" && Object.hasOwn(featureMap, type) ? featureMap[type] : undefined;
+
+  // A listing draft starts from one line, sent as `content`, so the check below reads it.
+  const draftAsk = type === "listing_draft" ? readDraftRequest(body) : null;
+  if (draftAsk && "error" in draftAsk) return apiError("invalid_request", draftAsk.error);
 
   try {
     // Content moderation first — block if prohibited
@@ -70,6 +78,9 @@ export async function POST(request: NextRequest) {
         warnings: modResult.warnings,
       });
     }
+
+    // Too little to draft from: ask for one more detail. Nothing is used or counted.
+    if (draftAsk && "needsMore" in draftAsk) return NextResponse.json({ needsMore: draftAsk.needsMore });
 
     // Then the plan and today's use, counted before the AI runs. A failed call
     // gives it back. Requests that don't use the AI skip this.
@@ -189,6 +200,31 @@ export async function POST(request: NextRequest) {
         safeError("ai.profile_builder", error);
         await giveBack(use);
         return apiError("server_error", "Profile builder unavailable");
+      }
+    }
+
+    if (draftAsk && "request" in draftAsk) {
+      try {
+        const result = await draftListing(draftAsk.request);
+        // The tokens are kept whatever came of it, so the real cost can be added up.
+        await recordAiTokens({ feature: "listing_draft", outcome: result.outcome, ...result.tokens });
+        if (result.outcome === "drafted") {
+          return NextResponse.json({ draft: result.draft, usage, warnings: result.warnings });
+        }
+        // Nothing to show for it, so it doesn't count toward today's drafts. The AI
+        // still ran, so that is free only so many times a day: after that it counts.
+        const counted = !(await withinLimit("listingDraftFreeTryPerUser", user.id));
+        if (!counted) await giveBack(use);
+        if (result.outcome === "needs_more") return NextResponse.json({ needsMore: result.question, counted });
+        if (result.outcome === "blocked") return NextResponse.json({ blocked: true, reason: result.reason });
+        if (result.outcome === "broke_rules") {
+          return apiError("invalid_request", `That draft added something you didn’t say, so we threw it away.${counted ? "" : " It didn’t count toward your limit."} Try again, or add a detail to your line.`);
+        }
+        return apiError("server_error", `We couldn't write a draft this time.${counted ? " Try again." : " This one wasn't counted, so try again."}`);
+      } catch (error) {
+        await giveBack(use);
+        safeError("ai.listing_draft", error);
+        return apiError("server_error", "Drafts aren't available right now. This one wasn't counted, so try again later.");
       }
     }
 

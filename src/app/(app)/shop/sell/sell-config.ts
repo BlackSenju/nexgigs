@@ -147,6 +147,9 @@ export const INITIAL_FORM = {
   // Physical product stock
   quantityAvailable: "",
   madeToOrder: false,
+  // The listing helper's price range, shown on the pricing step as a suggestion. Never saved with the listing.
+  suggestedPriceLow: "",
+  suggestedPriceHigh: "",
 };
 
 export type SellForm = typeof INITIAL_FORM;

@@ -81,7 +81,7 @@ export default function SellPage() {
   const typeConfig = LISTING_TYPES.find((t) => t.key === form.listingType);
 
   function updateForm(updates: Partial<SellForm>) {
-    setForm({ ...form, ...updates });
+    setForm((current) => ({ ...current, ...updates }));
   }
 
   /** Each step starts at the top of the page, not wherever the last one was scrolled to. */
@@ -233,7 +233,7 @@ export default function SellPage() {
     setStep(0);
     setCreatedItemId(null);
     setShareFailed(false);
-    setForm({ ...form, title: "", description: "", price: "", weeklyPrice: "" });
+    setForm({ ...form, title: "", description: "", price: "", weeklyPrice: "", suggestedPriceLow: "", suggestedPriceHigh: "" });
   }
 
   const paymentsBanner = (className?: string) => (

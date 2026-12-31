@@ -81,6 +81,10 @@ function route(model, allowed = true, RepeatedAnswer = class extends Error {}) {
     "@/lib/moderation": { moderateContent: () => ({ blocked: false, warnings: [] }) },
     "@/lib/ai-usage": { claimAiUse: async () => ({ allowed: true, limit: 3, remaining: 2 }), releaseAiUse: async () => { seen.released += 1; } },
     "@/lib/ai-limits": { aiLimitMessage: () => "" },
+    // The listing helper shares this route; its own tests are in listing-helper.test.cjs.
+    "@/lib/ai-token-log": { recordAiTokens: async () => {} },
+    "@/lib/listing-draft": { draftListing: async () => { throw new Error("not a draft request"); } },
+    "@/lib/listing-draft-rules": { readDraftRequest: () => ({ error: "not a draft request" }) },
     "@/lib/api-response": { apiError: (code, error) => json({ code, error }, { status: 500 }), rateLimited: (_wait, error) => json({ error }, { status: 429 }) },
     "@/lib/request-limits": { withinLimit: async (name, id) => { seen.limits.push([name, id]); return allowed; } },
     "@/lib/safe-error": { safeError: () => "" },

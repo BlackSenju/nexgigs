@@ -1,4 +1,5 @@
 import { formatDollars } from "@/components/ui/price";
+import type { PriceRange } from "@/lib/listing-draft-rules";
 
 /** What the post-a-gig form collects. Sent as-is to `createJob`. */
 export interface GigForm {
@@ -21,6 +22,8 @@ export interface GigForm {
   requiresLicense: boolean;
   teamSizeNeeded: string;
   startDate: string;
+  /** The listing helper's budget range, shown on the pricing step as a suggestion. Never sent to `createJob`. */
+  suggestedRange?: PriceRange | null;
 }
 
 export type UpdateForm = (updates: Partial<GigForm>) => void;

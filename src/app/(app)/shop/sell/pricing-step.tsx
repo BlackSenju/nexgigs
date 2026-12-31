@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
+import { SuggestedPriceRange } from "@/components/listing-helper";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { CurrencyInput } from "@/components/ui/currency-input";
@@ -98,6 +99,9 @@ export function PricingStep({
       />
 
       <FormSection title="Your price">
+        {form.suggestedPriceLow && form.suggestedPriceHigh && (
+          <SuggestedPriceRange range={{ low: Number(form.suggestedPriceLow), high: Number(form.suggestedPriceHigh) }} />
+        )}
         <div className="space-y-3">
           <CurrencyInput
             label={priceLabel(form)}

@@ -88,6 +88,12 @@ export const LIMITS = {
   instantMatchPerUser: { max: 12, windowSeconds: 10 * 60 },
   /** AI requests by one account. Each one costs money, and a failed one doesn't use up the daily allowance. */
   aiPerUser: { max: 30, windowSeconds: 10 * 60 },
+  /**
+   * Listing drafts that came to nothing (a question back, or a draft thrown away)
+   * and so weren't counted toward the day's drafts. After this many in a day they
+   * are counted, so nobody can keep the AI busy all day for free.
+   */
+  listingDraftFreeTryPerUser: { max: 10, windowSeconds: 24 * 60 * 60 },
   /** Closing or reopening a shop, and asking to delete or keep an account. Each one can email the member. */
   accountPerUser: { max: 10, windowSeconds: 10 * 60 },
   /** Deletion changes an admin makes for members: start, cancel, retry. Each one can email a member. */
