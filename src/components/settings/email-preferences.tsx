@@ -38,21 +38,26 @@ export function EmailPreferences() {
       <h3 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
         <Mail aria-hidden="true" className="w-4 h-4 text-accent-ink" /> Emails
       </h3>
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-foreground">
-        <input
-          type="checkbox"
-          checked={on ?? false}
-          disabled={on === null || saving}
-          onChange={(e) => change(e.target.checked)}
-          className="mt-0.5 h-5 w-5 shrink-0 accent-brand-orange disabled:opacity-50"
-        />
-        <span>
-          Gig matches and weekly news
-          <span className="mt-0.5 block text-xs text-fg-muted">
-            Emails about your own gigs, orders, messages and account always come.
+      {/* Until we know the choice, an empty box would wrongly say these are off. */}
+      {on === null ? (
+        !error && <p className="text-sm text-fg-muted">Loading your choice...</p>
+      ) : (
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-foreground">
+          <input
+            type="checkbox"
+            checked={on}
+            disabled={saving}
+            onChange={(e) => change(e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-brand-orange disabled:opacity-50"
+          />
+          <span>
+            Gig matches and weekly news
+            <span className="mt-0.5 block text-xs text-fg-muted">
+              Emails about your own gigs, orders, messages and account always come.
+            </span>
           </span>
-        </span>
-      </label>
+        </label>
+      )}
       {error && <Notice tone="danger" className="mt-3">{error}</Notice>}
     </div>
   );

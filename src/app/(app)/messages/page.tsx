@@ -221,6 +221,7 @@ export default function MessagesPage() {
   const handleAiSuggest = useCallback(async () => {
     if (suggestingReply || messages.length === 0) return;
     setSuggestingReply(true);
+    setNotice(null);
     setAiSuggestions([]);
 
     // Build conversation context from last 5 messages

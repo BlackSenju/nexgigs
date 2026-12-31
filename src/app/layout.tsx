@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { Analytics } from "@vercel/analytics/react";
+import { SiteAnalytics } from "@/components/site-analytics";
 import "./globals.css";
 import { ThemeScript } from "@/components/theme/theme-script";
 import { pageMetadata } from "@/lib/seo";
@@ -46,7 +46,7 @@ export default function RootLayout({
       </head>
       <body className="bg-background text-foreground font-sans antialiased">
         {children}
-        <Analytics />
+        <SiteAnalytics />
         <script
           dangerouslySetInnerHTML={{
             __html: `if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}`

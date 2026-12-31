@@ -308,3 +308,65 @@ test("a failed reply request says so, and the messages page shows it", () => {
   assert.match(route, /Reply ideas aren't available right now\. This one wasn't counted/);
   assert.match(source("src/app/(app)/messages/page.tsx"), /setNotice\(typeof data\.error === "string"/);
 });
+
+// ── Review follow-ups ────────────────────────────────────────────────────
+
+test("the Settings switch and the unsubscribe button really save the choice", async () => {
+  const T = "public.nexgigs_email_preferences";
+  const row = async (id) => (await db.query(`select * from ${T} where user_id = $1`, [id])).rows[0];
+  await db.query(`delete from ${T}`);
+  let failing = false;
+  let signedIn = { id: ADA };
+  const down = { data: null, error: { code: "XX000", message: "down" } };
+  const table = {
+    ...adminClient().from(),
+    select: () => ({ eq: (_c, id) => ({ maybeSingle: async () => (failing ? down : { data: await row(id) ?? null, error: null }) }) }),
+    upsert: async (value) => {
+      if (failing) return down;
+      await db.query(`insert into ${T} (user_id, marketing_opted_out_at) values ($1, $2)
+        on conflict (user_id) do update set marketing_opted_out_at = excluded.marketing_opted_out_at`, [value.user_id, value.marketing_opted_out_at]);
+      return { data: null, error: null };
+    },
+  };
+  const actions = load("src/lib/actions/email-preferences.ts", {
+    "@/lib/supabase/admin": { createAdminClient: () => ({ from: () => table }) },
+    "@/lib/supabase/server": { createClient: () => ({ auth: { getUser: async () => ({ data: { user: signedIn } }) } }) },
+  });
+
+  assert.deepEqual(await actions.getMarketingEmails(), { ok: true, on: true }, "on until turned off");
+  assert.deepEqual(await actions.setMarketingEmails(false), { ok: true, on: false });
+  assert.ok((await row(ADA)).marketing_opted_out_at);
+  assert.equal(await row(BEN), undefined, "nobody else changes");
+  assert.deepEqual(await actions.getMarketingEmails(), { ok: true, on: false });
+  assert.deepEqual(await actions.setMarketingEmails(true), { ok: true, on: true });
+  assert.equal((await row(ADA)).marketing_opted_out_at, null);
+
+  assert.deepEqual(await actions.stopMarketingEmails((await row(ADA)).unsubscribe_token), { ok: true });
+  assert.ok((await row(ADA)).marketing_opted_out_at);
+  assert.equal((await actions.stopMarketingEmails("not-a-code")).ok, false);
+
+  failing = true;
+  const { result } = await quietly(async () => [await actions.getMarketingEmails(), await actions.setMarketingEmails(true)]);
+  assert.deepEqual(result.map((r) => r.ok), [false, false], "a failure is never shown as saved");
+  signedIn = null;
+  assert.equal((await actions.setMarketingEmails(false)).ok, false);
+});
+
+test("the Settings switch never shows off before the choice is known", () => {
+  const settings = source("src/components/settings/email-preferences.tsx");
+  assert.match(settings, /on === null \?/);
+  assert.doesNotMatch(settings, /on \?\? false/);
+});
+
+test("the private code in an unsubscribe link never reaches visit counts", () => {
+  const { analyticsUrl } = load("src/lib/analytics-url.ts");
+  assert.equal(analyticsUrl("https://nexgigs.com/unsubscribe?t=secret"), "https://nexgigs.com/unsubscribe");
+  assert.equal(analyticsUrl("https://nexgigs.com/signup?src=flyer"), "https://nexgigs.com/signup?src=flyer");
+  assert.doesNotMatch(source("src/app/layout.tsx"), /@vercel\/analytics/);
+  assert.match(source("src/components/site-analytics.tsx"), /beforeSend=\{\(event\) => \(\{ \.\.\.event, url: analyticsUrl\(event\.url\) \}\)\}/);
+});
+
+test("asking for reply ideas again clears the last error", () => {
+  const ask = source("src/app/(app)/messages/page.tsx").split("const handleAiSuggest")[1].split("await fetch(")[0];
+  assert.match(ask, /setNotice\(null\)/);
+});
