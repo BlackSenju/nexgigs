@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeError } from "@/lib/safe-error";
 import { logAuditEvent } from "@/lib/audit";
+import { LIVE_HIRE_STATUSES } from "@/lib/gig-payments";
 import { stillBills } from "@/lib/plan-billing";
 
 /**
@@ -155,19 +156,41 @@ export async function getAdminAuditLog(limit = 50) {
 }
 
 /**
- * Admin: delete a job.
+ * Admin: take a gig off the site. The row stays, marked cancelled, because
+ * deleting it would also delete its hires, payment records and reviews.
+ * Same rule as the poster's own delete: not while someone is hired.
  */
-export async function adminDeleteJob(jobId: string) {
+export async function adminRemoveJob(jobId: string): Promise<{ success?: true; error?: string }> {
   const admin = await isAdmin();
   if (!admin) return { error: "Not authorized" };
 
   const supabase = createAdminClient();
-  const { error } = await supabase
-    .from("nexgigs_jobs")
-    .delete()
-    .eq("id", jobId);
+  const { data: job, error: jobError } = await supabase
+    .from("nexgigs_jobs").select("id, title, status").eq("id", jobId).maybeSingle();
+  if (jobError) return { error: safeError("admin.adminRemoveJob", jobError) };
+  if (!job) return { error: "That gig is already gone." };
+  if (job.status === "cancelled") return { success: true };
 
-  return error ? { error: safeError("admin.adminDeleteJob", error) } : { success: true };
+  const { data: liveHire, error: hireError } = await supabase
+    .from("nexgigs_hired_jobs").select("id").eq("job_id", jobId)
+    .in("status", [...LIVE_HIRE_STATUSES]).limit(1).maybeSingle();
+  // If we can't tell, leave the gig alone.
+  if (hireError) return { error: safeError("admin.adminRemoveJob", hireError) };
+  if (liveHire) {
+    return { error: "Someone is hired for this gig, so it can't be removed yet. The hire has to finish or be cancelled first." };
+  }
+
+  const { error } = await supabase.from("nexgigs_jobs").update({ status: "cancelled" }).eq("id", jobId);
+  if (error) return { error: safeError("admin.adminRemoveJob", error) };
+
+  const { error: applicationsError } = await supabase
+    .from("nexgigs_applications").update({ status: "rejected" }).eq("job_id", jobId).eq("status", "pending");
+  if (applicationsError) console.error("[admin] gig removed, but its applications weren't rejected:", applicationsError.code);
+
+  await logAuditEvent(await currentUserId(), "admin.action", "job", jobId, {
+    action: "gig_removed", title: job.title, previous_status: job.status,
+  });
+  return { success: true };
 }
 
 /**

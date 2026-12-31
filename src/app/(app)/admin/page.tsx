@@ -13,7 +13,6 @@ import {
   Loader2,
   Ban,
   CheckCircle,
-  Trash2,
   Activity,
   Eye,
   Send,
@@ -26,13 +25,13 @@ import {
   getAdminJobs,
   getAdminGhostReports,
   getAdminAuditLog,
-  adminDeleteJob,
   adminSuspendUser,
   adminUnsuspendUser,
   adminToggleAdmin,
   adminSetTier,
 } from "@/lib/actions/admin";
 import { getAllTickets, respondToTicket } from "@/lib/actions/support";
+import { JobsTab } from "./jobs-tab";
 import { ReportsTab } from "./reports-tab";
 import { DeletionsTab } from "./deletions-tab";
 import { FoundersTab } from "./founders-tab";
@@ -162,52 +161,10 @@ export default function AdminPage() {
 
       {/* Jobs */}
       {tab === "Jobs" && (
-        <div className="space-y-2">
-          {jobs.map((j) => {
-            const poster = j.poster as Record<string, string> | null;
-            return (
-              <div key={j.id as string} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-line">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-foreground">{j.title as string}</span>
-                    <span className={cn(
-                      "text-xs px-1.5 py-0.5 rounded",
-                      j.status === "open" ? "bg-green-900/30 text-green-400" :
-                      j.status === "hired" ? "bg-blue-900/30 text-blue-400" :
-                      j.status === "completed" ? "bg-zinc-800 text-zinc-400" :
-                      "bg-zinc-800 text-zinc-500"
-                    )}>
-                      {j.status as string}
-                    </span>
-                    {Boolean(j.is_urgent) && <span className="text-xs text-brand-red">Urgent</span>}
-                  </div>
-                  <div className="text-xs text-zinc-500">
-                    {j.category as string} &middot; {j.city as string}, {j.state as string} &middot;{" "}
-                    {poster ? `${poster.first_name} ${poster.last_initial}.` : "Unknown"} &middot;{" "}
-                    {Number(j.applications_count ?? 0)} apps &middot;{" "}
-                    {j.price ? `$${j.price}` : j.hourly_rate ? `$${j.hourly_rate}/hr` : "Open"}
-                  </div>
-                </div>
-                <div className="flex gap-1">
-                  <Link href={`/jobs/${j.id}`}>
-                    <Button variant="ghost" size="sm"><Eye className="w-3.5 h-3.5" /></Button>
-                  </Link>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={async () => {
-                      await adminDeleteJob(j.id as string);
-                      setJobs(jobs.filter((x) => x.id !== j.id));
-                    }}
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-brand-red" />
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-          {jobs.length === 0 && <EmptyMsg text="No jobs posted yet." />}
-        </div>
+        <JobsTab
+          jobs={jobs}
+          onRemoved={(id) => setJobs((current) => current.map((j) => (j.id === id ? { ...j, status: "cancelled" } : j)))}
+        />
       )}
 
       {/* Ghost Reports */}

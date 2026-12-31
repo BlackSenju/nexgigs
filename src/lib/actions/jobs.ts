@@ -309,11 +309,14 @@ export async function applyToJob(
     .eq("id", user.id)
     .single();
 
-  const { data: job } = await supabase
+  const { data: job, error: jobError } = await supabase
     .from("nexgigs_jobs")
-    .select("title, poster_id")
+    .select("title, poster_id, status")
     .eq("id", jobId)
-    .single();
+    .maybeSingle();
+  if (jobError) return { error: safeError("jobs.applyToJob", jobError, "We couldn't save that. Please try again.") };
+  // A filled or removed gig keeps its row, so the database would still take the bid.
+  if (job?.status !== "open") return { error: "This gig is closed" };
 
   const { error } = await supabase.from("nexgigs_applications").insert({
     job_id: jobId,
