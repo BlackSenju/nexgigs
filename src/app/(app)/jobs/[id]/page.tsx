@@ -4,7 +4,7 @@ import { SafetyActions } from "@/components/safety/safety-actions";
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bookmark, Briefcase, Calendar, Clock, Share2, Trash2, Zap } from "lucide-react";
+import { Bookmark, Briefcase, Calendar, Clock, Pencil, Share2, Trash2, Zap } from "lucide-react";
 import { gigPayLabel } from "@/components/jobs/gig-card";
 import { Avatar } from "@/components/ui/avatar";
 import { BackButton } from "@/components/ui/back-button";
@@ -390,6 +390,11 @@ export default function JobDetailPage() {
                 <ButtonLink href={`/gigs/applicants?jobId=${id}`} variant="outline">View applicants</ButtonLink>
                 <ButtonLink href={`/jobs/${id}/instant-match`}>Find someone now</ButtonLink>
               </StickyActionBar>
+              {job.status === "open" && (
+                <ButtonLink href={`/jobs/${id}/edit`} variant="outline" className="w-full">
+                  <Pencil aria-hidden="true" className="h-4 w-4" /> Edit gig
+                </ButtonLink>
+              )}
               <Button
                 type="button"
                 variant="ghost"

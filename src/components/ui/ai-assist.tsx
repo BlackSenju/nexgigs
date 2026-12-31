@@ -175,6 +175,7 @@ export function AIJobAssist({
       {show && (
         <div className="rounded-xl border border-line-strong bg-surface-raised p-3 space-y-2 relative">
           <button
+            type="button"
             onClick={() => setShow(false)}
             className="absolute top-2 right-2 text-fg-subtle hover:text-foreground"
           >

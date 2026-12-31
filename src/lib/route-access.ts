@@ -23,8 +23,8 @@ export const PROTECTED_PREFIXES = [
  */
 export const LEAVING_PATH = "/account/leaving";
 
-/** Owner-only pages under public paths: a listing's seller settings, a gig's instant match. */
-const PROTECTED_PATTERNS = [/^\/shop\/[^/]+\/(fulfillment|pricing)(\/|$)/, /^\/jobs\/[^/]+\/instant-match(\/|$)/];
+/** Owner-only pages under public paths: a listing's seller settings, a gig's instant match and edit page. */
+const PROTECTED_PATTERNS = [/^\/shop\/[^/]+\/(fulfillment|pricing)(\/|$)/, /^\/jobs\/[^/]+\/(instant-match|edit)(\/|$)/];
 
 const underPrefix = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 

@@ -69,6 +69,8 @@ export const LIMITS = {
   refundPerUser: { max: 10, windowSeconds: 10 * 60 },
   /** Orders one seller marks fulfilled. Generous: a busy day is fine. */
   fulfillPerUser: { max: 120, windowSeconds: 10 * 60 },
+  /** Edits to posted gigs by one account. Each one can notify everyone who applied. */
+  gigEditPerUser: { max: 10, windowSeconds: 10 * 60 },
   /** New conversations opened by one account. Opening one you already have counts too. */
   conversationStartPerUser: { max: 30, windowSeconds: 10 * 60 },
   /** Reports filed by one account. Each one emails NexGigs. */
