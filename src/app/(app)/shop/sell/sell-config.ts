@@ -114,7 +114,6 @@ export const SHIPPING_TYPES: Option[] = [
 ];
 
 export const MAX_PHOTOS = 5;
-export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 /** Plans that unlock package tiers and AI pricing. */
 export const PRO_TIERS = ["pro", "elite", "business_starter", "business_growth", "enterprise"];
@@ -155,6 +154,8 @@ export type UpdateForm = (updates: Partial<SellForm>) => void;
 export interface SelectedImage {
   file: File;
   preview: string;
+  /** Its link once uploaded, so a second try at publishing doesn't upload it again. */
+  url?: string;
 }
 
 interface SuggestedPackage {

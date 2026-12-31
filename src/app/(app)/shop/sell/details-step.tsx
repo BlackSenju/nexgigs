@@ -22,6 +22,7 @@ interface DetailsStepProps {
   updateForm: UpdateForm;
   typeConfig: ListingTypeConfig;
   images: SelectedImage[];
+  addingPhoto: boolean;
   photoError: string | null;
   onAddImage: (file: File) => void;
   onRemoveImage: (index: number) => void;
@@ -31,7 +32,7 @@ interface DetailsStepProps {
 
 /** Step 2: what the listing is, with the questions that fit its type. */
 export function DetailsStep({
-  form, updateForm, typeConfig, images, photoError, onAddImage, onRemoveImage, onBack, onContinue,
+  form, updateForm, typeConfig, images, addingPhoto, photoError, onAddImage, onRemoveImage, onBack, onContinue,
 }: DetailsStepProps) {
   const canContinue = Boolean(form.title && form.category);
 
@@ -66,6 +67,7 @@ export function DetailsStep({
       <PhotoPicker
         listingType={form.listingType}
         images={images}
+        adding={addingPhoto}
         error={photoError}
         onAdd={onAddImage}
         onRemove={onRemoveImage}
@@ -83,7 +85,7 @@ export function DetailsStep({
         <Button variant="outline" onClick={onBack}>
           <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Change listing type
         </Button>
-        <Button className="sm:flex-1" onClick={onContinue} disabled={!canContinue}>
+        <Button className="sm:flex-1" onClick={onContinue} disabled={!canContinue || addingPhoto}>
           Continue to Pricing <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </Button>
       </StepActions>
