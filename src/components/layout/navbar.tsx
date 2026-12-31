@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Bell, LogOut, Plus } from "lucide-react";
+import { Bell, Plus } from "lucide-react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { BrandLink } from "@/components/layout/brand-link";
 import { FOUNDERS_CTA } from "@/components/layout/nav-items";
@@ -44,12 +44,6 @@ export function Navbar() {
     return () => subscription.unsubscribe();
   }, []);
 
-  async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    window.location.href = "/";
-  }
-
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -87,9 +81,6 @@ export function Navbar() {
                   size="sm"
                 />
               </Link>
-              <button type="button" onClick={handleLogout} aria-label="Sign out" title="Sign out" className={ICON_BUTTON}>
-                <LogOut aria-hidden="true" className="h-4 w-4" />
-              </button>
             </>
           ) : (
             <>

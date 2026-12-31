@@ -123,14 +123,14 @@ export default function SettingsPage() {
     <div className="max-w-lg mx-auto px-4 py-20 text-center">
       <h1 className="text-xl font-bold text-foreground">Profile Not Found</h1>
       <p className="mt-2 text-sm text-zinc-400">
-        We couldn&apos;t load your profile. Try logging out and back in,
+        We couldn&apos;t load your profile. Try signing out and back in,
         or contact support if this keeps happening.
       </p>
       <button
         onClick={handleLogout}
         className="mt-4 text-xs text-accent-ink hover:underline"
       >
-        Log out
+        Sign out
       </button>
     </div>
   );
@@ -382,9 +382,9 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* Logout */}
+      {/* Sign out lives here, not beside the avatar in the top bar where it was easy to press by mistake. */}
       <Button variant="danger" className="w-full mb-8" onClick={handleLogout}>
-        <LogOut className="w-4 h-4 mr-2" /> Log Out
+        <LogOut className="w-4 h-4 mr-2" /> Sign out
       </Button>
     </div>
   );
