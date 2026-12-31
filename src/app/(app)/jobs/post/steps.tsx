@@ -1,8 +1,9 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ListingHelper, SuggestedPriceRange } from "@/components/listing-helper";
 import { CategoryField, CrewFields, DetailsFields, LocationFields, PayTypeField, PriceFields, type FieldProps } from "./fields";
 
 interface StepProps extends FieldProps {
@@ -35,10 +36,20 @@ function ContinueButton({ children = "Continue", ...props }: { children?: ReactN
 }
 
 export function CategoryStep({ form, updateForm, onContinue }: StepProps) {
+  // Picking a category moves on, so the cards wait while a draft is being written.
+  const [drafting, setDrafting] = useState(false);
   return (
-    <StepSection title="What kind of help do you need?" description="Pick the category that fits best.">
-      <CategoryField form={form} updateForm={updateForm} onPick={onContinue} />
-      <ContinueButton onClick={onContinue} disabled={!form.category} />
+    <StepSection title="What kind of help do you need?" description="Pick the category that fits best, or start from one line.">
+      <ListingHelper
+        kind="gig"
+        fields={{ title: form.title, description: form.description, category: form.category, priceRange: form.suggestedRange ?? null }}
+        onFill={({ priceRange, ...draft }) => updateForm({ ...draft, suggestedRange: priceRange })}
+        onBusyChange={setDrafting}
+      />
+      <fieldset disabled={drafting} className="min-w-0 space-y-6 disabled:opacity-60">
+        <CategoryField form={form} updateForm={updateForm} onPick={onContinue} />
+        <ContinueButton onClick={onContinue} disabled={!form.category} />
+      </fieldset>
     </StepSection>
   );
 }
@@ -62,8 +73,24 @@ export function LocationStep({ form, updateForm, onContinue }: StepProps) {
 }
 
 export function PricingStep({ form, updateForm, onContinue }: StepProps) {
+  const { suggestedRange } = form;
   return (
     <StepSection title="Set your budget">
+      {suggestedRange && (
+        <SuggestedPriceRange
+          range={suggestedRange}
+          action={(
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => updateForm({ pricingType: "range", priceMin: String(suggestedRange.low), priceMax: String(suggestedRange.high) })}
+            >
+              Use this range
+            </Button>
+          )}
+        />
+      )}
       <PayTypeField form={form} updateForm={updateForm} />
       <PriceFields form={form} updateForm={updateForm} />
       <CrewFields form={form} updateForm={updateForm} />

@@ -23,25 +23,52 @@ function withoutFence(text: string): string {
   return text.trim().replace(/^```(?:json|html)?\n?/, "").replace(/\n?```$/, "");
 }
 
+/** What one request to the model came back with, and what it cost in tokens. */
+export interface AiAnswer {
+  /** The answer without any code fence. Empty when the model wrote no text. */
+  text: string;
+  /** "end_turn" for a complete answer; anything else means it was cut short or declined. */
+  stopReason: string | null;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+}
+
 /**
- * Run a quick AI task: moderation, matching, suggestions, not deep reasoning.
- * Throws when there is no complete answer, so the caller can give the use back.
+ * One request to the model, with the settings every NexGigs AI feature uses.
+ * The content is text, or blocks when there is a photo to look at. It doesn't
+ * judge the answer: callers that need the token counts decide what to do with
+ * an early stop. Throws only when the request itself fails.
  */
-async function quickAI(systemPrompt: string, userPrompt: string): Promise<string> {
+export async function askAI(systemPrompt: string, content: string | Anthropic.ContentBlockParam[]): Promise<AiAnswer> {
   const response = await getClient().messages.create({
     model: AI_MODEL,
     max_tokens: AI_MAX_TOKENS,
     output_config: { effort: "low" },
     system: systemPrompt,
-    messages: [{ role: "user", content: userPrompt }],
+    messages: [{ role: "user", content }],
   });
-
-  if (response.stop_reason !== "end_turn") {
-    throw new Error(`AI stopped early: ${response.stop_reason}`);
-  }
   const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
-  if (!text.trim()) throw new Error("AI answered with no text");
-  return withoutFence(text);
+  return {
+    text: text.trim() ? withoutFence(text) : "",
+    stopReason: response.stop_reason,
+    model: AI_MODEL,
+    inputTokens: response.usage?.input_tokens ?? 0,
+    outputTokens: response.usage?.output_tokens ?? 0,
+  };
+}
+
+/**
+ * Run a quick AI task: moderation, matching, suggestions, not deep reasoning.
+ * Throws when there is no complete answer, so the caller can give the use back.
+ */
+async function quickAI(systemPrompt: string, userPrompt: string): Promise<string> {
+  const answer = await askAI(systemPrompt, userPrompt);
+  if (answer.stopReason !== "end_turn") {
+    throw new Error(`AI stopped early: ${answer.stopReason}`);
+  }
+  if (!answer.text) throw new Error("AI answered with no text");
+  return answer.text;
 }
 
 /** What the member has already been shown for this listing, so asking again gets something new. */

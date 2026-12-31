@@ -47,6 +47,36 @@ export type Database = {
         }
         Relationships: []
       }
+      nexgigs_ai_calls: {
+        Row: {
+          created_at: string
+          feature: string
+          id: string
+          input_tokens: number
+          model: string
+          outcome: string
+          output_tokens: number
+        }
+        Insert: {
+          created_at?: string
+          feature: string
+          id?: string
+          input_tokens: number
+          model: string
+          outcome: string
+          output_tokens: number
+        }
+        Update: {
+          created_at?: string
+          feature?: string
+          id?: string
+          input_tokens?: number
+          model?: string
+          outcome?: string
+          output_tokens?: number
+        }
+        Relationships: []
+      }
       nexgigs_ai_usage: {
         Row: {
           feature: string
