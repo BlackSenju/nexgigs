@@ -47,15 +47,18 @@ async function quietly(fn) {
 // ── Support tickets (H1) ─────────────────────────────────────────────────
 
 function support({ tickets = [], ticketsError = null, profiles = [], isAdmin = true, allowed = true, alert, insertError = null } = {}) {
-  const calls = { alerts: [], inserted: [] };
+  const calls = { alerts: [], inserted: [], selected: [] };
   const session = {
     auth: { getUser: async () => ({ data: { user: { id: ME, email: "me@example.com" } } }) },
     from: (table) => table === "nexgigs_support_tickets"
       ? { insert: (row) => { calls.inserted.push(row); return query({ data: insertError ? null : { id: "t1", ...row }, error: insertError }); } }
       : query({ data: table === "nexgigs_profiles" ? { is_admin: isAdmin } : null, error: null }),
   };
-  const admin = { from: (table) => query(table === "nexgigs_support_tickets"
-    ? { data: ticketsError ? null : tickets, error: ticketsError } : { data: profiles, error: null }) };
+  const admin = { from: (table) => ({ select: (columns) => {
+    calls.selected.push([table, columns]);
+    return query(table === "nexgigs_support_tickets"
+      ? { data: ticketsError ? null : tickets, error: ticketsError } : { data: profiles, error: null });
+  } }) };
   const mod = load("src/lib/actions/support.ts", {
     "@/lib/supabase/server": { createClient: () => session },
     "@/lib/supabase/admin": { createAdminClient: () => admin },
@@ -69,7 +72,7 @@ function support({ tickets = [], ticketsError = null, profiles = [], isAdmin = t
   return { ...mod, calls };
 }
 
-const TICKET = { subject: "Refund", description: "I paid twice", category: "billing" };
+const TICKET = { subject: "Refund", description: "I paid twice", category: "payment" };
 
 test("a new support ticket alerts NexGigs once, with what was asked", async () => {
   const s = support();
@@ -98,6 +101,12 @@ test("a ticket that wasn't saved, or one too many, alerts nobody", async () => {
   assert.equal(tooMany.calls.inserted.length, 0);
 });
 
+test("a category that isn't on the list is refused, since it goes to Discord", async () => {
+  const s = support();
+  assert.ok((await s.createTicket({ ...TICKET, category: "see https://spam.example" })).error);
+  assert.deepEqual([s.calls.inserted.length, s.calls.alerts.length], [0, 0]);
+});
+
 test("admin sees every ticket with its member, even one whose profile is gone", async () => {
   const s = support({
     tickets: [{ id: "t1", user_id: ME }, { id: "t2", user_id: THEM }],
@@ -106,6 +115,8 @@ test("admin sees every ticket with its member, even one whose profile is gone", 
   const { tickets, error } = await s.getAllTickets();
   assert.equal(error, undefined);
   assert.deepEqual(tickets.map((t) => [t.id, t.user?.first_name ?? null]), [["t1", "Ada"], ["t2", null]]);
+  // The live database has no link from tickets to profiles, so asking for both at once fails there.
+  assert.doesNotMatch(s.calls.selected.find(([table]) => table === "nexgigs_support_tickets")[1], /nexgigs_profiles|\(/);
 });
 
 test("tickets that can't be loaded say so instead of showing an empty list", async () => {
@@ -164,6 +175,32 @@ test("no webhook, or Discord unreachable, is logged without the address", async 
     (d) => d.notifyDiscord("security_alert", { message: "x" }));
   assert.match(down.lines[0], /security_alert/);
   assert.doesNotMatch(down.lines[0], /very-secret-token/);
+});
+
+test("a Discord that never answers is given up on", async () => {
+  let signal;
+  await withDiscord({ DISCORD_WEBHOOK_URL: HOOK }, async (_url, init) => { signal = init.signal; return { ok: true }; },
+    (d) => d.notifyDiscord("security_alert", { message: "x" }));
+  assert.ok(signal instanceof AbortSignal);
+});
+
+test("an email service that never answers can't hold a member up", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const saved = process.env.RESEND_API_KEY;
+  process.env.RESEND_API_KEY = "test";
+  try {
+    const { sendEmail } = load("src/lib/email.ts", {
+      resend: { Resend: class { emails = { send: () => new Promise(() => {}) }; } },
+    });
+    const { result } = await quietly(async () => {
+      const sending = sendEmail("them@example.com", "s", "h");
+      t.mock.timers.tick(10_000);
+      return sending;
+    });
+    assert.equal(result.success, false);
+  } finally {
+    if (saved === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = saved;
+  }
 });
 
 test("Discord never gets an empty field, which it refuses", async () => {

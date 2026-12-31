@@ -6,6 +6,7 @@ import { sendNotification } from "@/lib/notifications";
 import { safeError } from "@/lib/safe-error";
 import { notifyAdmin } from "@/lib/admin-notify";
 import { withinLimit } from "@/lib/request-limits";
+import { isSupportCategory } from "@/lib/support-categories";
 
 export interface TicketMember {
   id: string;
@@ -43,9 +44,11 @@ export async function createTicket(input: {
   if (!user) return { error: "Not authenticated" };
 
   // Validate input
-  if (!input.subject.trim() || !input.description.trim() || !input.category.trim()) {
+  if (!input.subject.trim() || !input.description.trim()) {
     return { error: "All fields are required" };
   }
+  // The category goes to Discord, so it can't be free text.
+  if (!isSupportCategory(input.category)) return { error: "Choose a category from the list." };
   if (!(await withinLimit("supportTicketPerUser", user.id))) {
     return { error: "You've sent a lot of tickets in the last hour. Wait a little, then try again." };
   }
@@ -68,7 +71,7 @@ export async function createTicket(input: {
       user_id: user.id,
       subject: input.subject.trim(),
       description: input.description.trim(),
-      category: input.category.trim(),
+      category: input.category,
       priority,
       status: "open",
     })
@@ -94,7 +97,7 @@ async function alertAdmin(
     description: "Answer it in admin, under Support.",
     metadata: {
       Priority: priority,
-      Category: input.category.trim(),
+      Category: input.category,
       Subject: input.subject.trim(),
       Message: input.description.trim().slice(0, 2000),
       From: email,
