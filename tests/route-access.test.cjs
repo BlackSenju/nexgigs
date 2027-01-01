@@ -92,21 +92,27 @@ test("after signing in you go back to the page you asked for, never off the site
 const matcherSource = readFileSync(root("src/middleware.ts"), "utf8").match(/"(\/\(\(\?![^"]+)"/)[1];
 const matcher = new RegExp(`^${JSON.parse(`"${matcherSource}"`)}$`);
 
-test("the middleware runs on pages, not on API calls or static files", () => {
-  for (const path of ["/", "/orders", "/orders/abc", "/login", "/shop/abc", "/store/my-shop"]) {
+test("the middleware runs on pages and APIs, not on static files", () => {
+  for (const path of [
+    "/", "/orders", "/orders/abc", "/login", "/shop/abc", "/store/my-shop",
+    "/api/stripe/portal", "/api/cron/job-matches", "/api/webhooks/persona",
+  ]) {
     assert.ok(matcher.test(path), `runs on ${path}`);
   }
   for (const path of [
-    "/api/stripe/webhook", "/api/cron/job-matches", "/api/webhooks/persona", "/auth/callback",
-    "/_next/static/chunks/main.js", "/_next/image", "/sw.js", "/workbox-4754cb34.js", "/manifest.json",
+    "/auth/callback", "/_next/static/chunks/main.js", "/_next/image", "/sw.js", "/workbox-4754cb34.js", "/manifest.json",
     "/icons/icon-192.png", "/media/milwaukee-public-market.jpg", "/favicon.ico", "/.well-known/assetlinks.json",
   ]) {
     assert.ok(!matcher.test(path), `skips ${path}`);
   }
 });
 
+const AAL1 = { currentLevel: "aal1", nextLevel: "aal1" };
+const AAL2 = { currentLevel: "aal2", nextLevel: "aal2" };
+const MFA_REQUIRED = { currentLevel: "aal1", nextLevel: "aal2" };
+
 // updateSession with a fake Supabase client: signed in or not.
-function middlewareWith(user, { throws = false, level = null, refresh = false, calls = [] } = {}) {
+function middlewareWith(user, { throws = false, level = AAL1, levelError = null, refresh = false, calls = [] } = {}) {
   const fakeSsr = {
     createServerClient: (_url, _key, { cookies }) => ({
       auth: {
@@ -119,7 +125,7 @@ function middlewareWith(user, { throws = false, level = null, refresh = false, c
           }
           return { data: { user } };
         },
-        mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: level }) },
+        mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: level, error: levelError }) },
       },
     }),
   };
@@ -169,10 +175,78 @@ test("two-step sign-in can finish: its code check and the half-signed-in page ar
   assert.equal((await run("/login?redirect=/orders", user, { method: "POST", headers: { "next-action": "abc" } })).headers.get("location"), null);
   assert.equal((await run("/login", user, { headers: { "next-action": "abc" } })).headers.get("location"), null);
   // Password done, code not yet: stays on /login.
-  const halfway = { currentLevel: "aal1", nextLevel: "aal2" };
-  assert.equal((await run("/login", user, { level: halfway })).headers.get("location"), null);
+  assert.equal((await run("/login", user, { level: MFA_REQUIRED })).headers.get("location"), null);
   // A session that ran out mid-visit doesn't turn an action into a redirect either.
   assert.equal((await run("/orders/abc", null, { method: "POST", headers: { "next-action": "x" } })).headers.get("location"), null);
+});
+
+test("an enrolled AAL1 session cannot reach member actions, APIs, or pages", async () => {
+  const user = { id: "u1" };
+  for (const path of ["/orders/abc", "/shop/abc"]) {
+    const response = await run(path, user, { level: MFA_REQUIRED });
+    assert.equal(response.status, 307, path);
+    assert.equal(location(response).pathname, "/login", path);
+    assert.equal(location(response).searchParams.get("redirect"), path, path);
+  }
+
+  const action = await run("/orders/abc", user, {
+    method: "POST", headers: { "next-action": "member-action" }, level: MFA_REQUIRED,
+  });
+  assert.equal(action.status, 403);
+
+  const api = await run("/api/stripe/portal", user, { method: "POST", level: MFA_REQUIRED });
+  assert.equal(api.status, 403);
+});
+
+test("completed and non-enrolled sessions keep their normal access", async () => {
+  const user = { id: "u1" };
+  for (const level of [AAL1, AAL2]) {
+    assert.equal((await run("/orders/abc", user, { level })).status, 200);
+    assert.equal((await run("/orders/abc", user, {
+      method: "POST", headers: { "next-action": "member-action" }, level,
+    })).status, 200);
+    assert.equal((await run("/api/stripe/portal", user, { method: "POST", level })).status, 200);
+  }
+});
+
+test("unknown assurance fails closed for authenticated requests", async () => {
+  const user = { id: "u1" };
+  assert.equal((await run("/orders/abc", user, { level: null })).status, 503);
+  assert.equal((await run("/api/stripe/portal", user, {
+    method: "POST", levelError: new Error("offline"),
+  })).status, 503);
+});
+
+function guardedServerClient(level, levelError = null) {
+  loaded.clear();
+  const auth = {
+    getUser: async () => ({ data: { user: { id: "u1" } }, error: null }),
+    mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: level, error: levelError }) },
+  };
+  const { createClient } = load("src/lib/supabase/server.ts", {
+    "@supabase/ssr": { createServerClient: () => ({ auth }) },
+    "next/headers": { cookies: () => ({ getAll: () => [], set: () => {} }) },
+  });
+  return createClient();
+}
+
+test("the shared server client withholds users until required MFA is complete", async () => {
+  assert.equal((await guardedServerClient(MFA_REQUIRED).auth.getUser()).data.user, null);
+  assert.equal((await guardedServerClient(null).auth.getUser()).data.user, null);
+  assert.equal((await guardedServerClient(AAL1).auth.getUser()).data.user.id, "u1");
+  assert.equal((await guardedServerClient(AAL2).auth.getUser()).data.user.id, "u1");
+});
+
+test("MFA completion stays available while factor removal requires guarded identity", () => {
+  const source = readFileSync(root("src/lib/actions/mfa.ts"), "utf8");
+  const challenge = source.slice(source.indexOf("export async function challengeMFA"), source.indexOf("export async function verifyMFA("));
+  const verify = source.slice(source.indexOf("export async function verifyMFA("), source.indexOf("export async function getMFAFactors"));
+  const factors = source.slice(source.indexOf("export async function getMFAFactors"), source.indexOf("export async function unenrollMFA"));
+  const unenroll = source.slice(source.indexOf("export async function unenrollMFA"), source.indexOf("export async function getAAL"));
+  assert.doesNotMatch(challenge, /getUser/, "AAL1 sessions must be able to start their challenge");
+  assert.doesNotMatch(verify, /getUser/, "AAL1 sessions must be able to finish their challenge");
+  assert.ok(factors.indexOf("auth.getUser()") < factors.indexOf("mfa.listFactors()"));
+  assert.ok(unenroll.indexOf("auth.getUser()") < unenroll.indexOf("mfa.unenroll("));
 });
 
 test("refreshed session cookies are never cacheable, redirect or not", async () => {

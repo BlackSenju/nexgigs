@@ -71,6 +71,8 @@ export async function verifyMFA(factorId: string, challengeId: string, code: str
 
 export async function getMFAFactors() {
   const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Not authenticated" };
 
   const { data, error } = await supabase.auth.mfa.listFactors();
 
@@ -90,6 +92,8 @@ export async function getMFAFactors() {
 
 export async function unenrollMFA(factorId: string) {
   const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Not authenticated" };
 
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
 
