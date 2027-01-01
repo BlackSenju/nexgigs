@@ -17,8 +17,8 @@ const LI = "ml-5 list-disc text-zinc-400 leading-relaxed";
  * works without the app; it is linked from Settings, the privacy policy and
  * both deletion emails.
  */
-export default function DeleteAccountInfoPage({ searchParams }: { searchParams: { requested?: string } }) {
-  const requested = searchParams.requested === "1";
+export default async function DeleteAccountInfoPage({ searchParams }: { searchParams: Promise<{ requested?: string }> }) {
+  const requested = (await searchParams).requested === "1";
   return (
     <div className="min-h-screen bg-background">
       <div className="border-b border-line">

@@ -60,7 +60,7 @@ export async function joinFounders(input: FounderSignupInput & { website?: strin
     // Looks fine to a bot, stores nothing.
     return { ok: true, alreadyJoined: false, standing: "waitlist_area", position: 0, referralCode: "", device: data.device };
   }
-  if (!(await withinLimit("founderSignupPerIp", clientAddress(headers())))) return { ok: false, error: TOO_MANY };
+  if (!(await withinLimit("founderSignupPerIp", clientAddress(await headers())))) return { ok: false, error: TOO_MANY };
 
   const admin = createAdminClient();
   const { data: existing, error: existingError } = await admin

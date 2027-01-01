@@ -4,11 +4,12 @@ import { tidyPlace } from "@/lib/shop-card";
 import { createClient } from "@/lib/supabase/server";
 
 /** The page itself loads in the browser; this gives search engines and link previews the gig's own title. */
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
   const { data: gig, error } = await createClient()
     .from("nexgigs_jobs")
     .select("title, description, city, state, status")
-    .eq("id", params.id)
+    .eq("id", id)
     .maybeSingle();
   if (!gig) {
     // A failed query says nothing about the gig, so only a real "not found" is kept out of search.
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     ...pageMetadata({
       title: `${gig.title}${place ? ` in ${place}` : ""} | NexGigs`,
       description: summarize(gig.description, "A local gig on NexGigs. See the details and send a bid."),
-      path: `/jobs/${params.id}`,
+      path: `/jobs/${id}`,
     }),
     ...(gig.status === "open" ? {} : { robots: NOT_LISTED }),
   };

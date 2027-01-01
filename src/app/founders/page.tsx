@@ -21,11 +21,12 @@ type Param = string | string[] | undefined;
 const first = (value: Param) => (Array.isArray(value) ? value[0] : value);
 
 export default async function FoundersPage({ searchParams }: {
-  searchParams: { ref?: Param; src?: Param; utm_source?: Param };
+  searchParams: Promise<{ ref?: Param; src?: Param; utm_source?: Param }>;
 }) {
-  const ref = first(searchParams.ref)?.trim().toUpperCase();
+  const query = await searchParams;
+  const ref = first(query.ref)?.trim().toUpperCase();
   // ?src= on our own links (posts, bios, flyers); utm_source on ads and scheduled posts.
-  const source = normalizeSignupSource(first(searchParams.src) ?? first(searchParams.utm_source)) ?? undefined;
+  const source = normalizeSignupSource(first(query.src) ?? first(query.utm_source)) ?? undefined;
   const spotsLeft = await getFounderSpotsLeft();
 
   return (

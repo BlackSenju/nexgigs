@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 60; // ISR — refresh published storefronts every minute
 
 interface PageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 /**
@@ -20,7 +20,7 @@ interface PageProps {
 export async function generateMetadata(
   { params }: PageProps,
 ): Promise<Metadata> {
-  const { view } = await getStorefrontPublicView(params.slug);
+  const { view } = await getStorefrontPublicView((await params).slug);
   if (!view) {
     return { title: "Storefront not found · NexGigs" };
   }
@@ -37,7 +37,7 @@ export async function generateMetadata(
 }
 
 export default async function StorefrontPage({ params }: PageProps) {
-  const { view, redirectTo } = await getStorefrontPublicView(params.slug);
+  const { view, redirectTo } = await getStorefrontPublicView((await params).slug);
   // The seller renamed their store: keep links people already shared working.
   if (redirectTo) permanentRedirect(`/store/${redirectTo}`);
   if (!view) notFound();

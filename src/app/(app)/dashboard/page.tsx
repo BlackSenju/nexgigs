@@ -11,6 +11,9 @@ import { getOnboardingStatus } from "@/lib/actions/onboarding";
 import { WelcomeModal } from "@/components/onboarding/welcome-modal";
 import { GettingStartedChecklist } from "@/components/onboarding/getting-started-checklist";
 
+// Reads the signed-in session, so it is never built ahead of time.
+export const dynamic = "force-dynamic";
+
 /** What the overview shows. Named, because a session can't select every column. */
 const OVERVIEW_PROFILE_COLUMNS = "first_name, last_initial, avatar_url, banner_url, city, state, is_poster";
 

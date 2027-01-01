@@ -45,7 +45,7 @@ export function CityInput({
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<NodeJS.Timeout>();
+  const debounceRef = useRef<NodeJS.Timeout>(undefined);
 
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 

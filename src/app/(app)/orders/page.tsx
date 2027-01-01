@@ -55,9 +55,10 @@ function parseBefore(value: string | undefined): string | null {
   return Number.isNaN(time) ? null : new Date(time).toISOString();
 }
 
-export default async function OrdersPage({ searchParams }: { searchParams: { view?: string; before?: string } }) {
-  const view = searchParams.view === "sales" ? "sales" : "purchases";
-  const before = parseBefore(searchParams.before);
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ view?: string; before?: string }> }) {
+  const search = await searchParams;
+  const view = search.view === "sales" ? "sales" : "purchases";
+  const before = parseBefore(search.before);
 
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();

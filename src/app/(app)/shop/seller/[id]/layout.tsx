@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 
 /** Without its own address here, a seller's shop would pass itself off as /shop to search engines. */
-export function generateMetadata({ params }: { params: { id: string } }): Metadata {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
   return pageMetadata({
     title: "Local seller's shop | NexGigs",
     description: "Products and services from an independent local seller on NexGigs.",
-    path: `/shop/seller/${params.id}`,
+    path: `/shop/seller/${id}`,
   });
 }
 

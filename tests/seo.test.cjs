@@ -104,7 +104,7 @@ test("a page states its own address and a share picture that exists", () => {
 
 test("pages under /shop and /jobs don't inherit their parent's address", () => {
   for (const path of ["src/app/(app)/jobs/[id]/layout.tsx", "src/app/(app)/shop/[id]/layout.tsx", "src/app/(app)/shop/seller/[id]/layout.tsx"]) {
-    assert.match(source(path), /path: `\/(jobs|shop|shop\/seller)\/\$\{params\.id\}`/, path);
+    assert.match(source(path), /path: `\/(jobs|shop|shop\/seller)\/\$\{id\}`/, path);
   }
 });
 

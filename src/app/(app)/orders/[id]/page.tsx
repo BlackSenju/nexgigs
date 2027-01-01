@@ -78,10 +78,12 @@ function displayName(person: Person | null, fallback: string) {
 const dateFormatter = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
 export default async function OrderPage({ params, searchParams }: {
-  params: { id: string };
-  searchParams: { checkout?: string };
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ checkout?: string }>;
 }) {
-  if (!UUID.test(params.id)) notFound();
+  const { id } = await params;
+  const { checkout } = await searchParams;
+  if (!UUID.test(id)) notFound();
 
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -100,7 +102,7 @@ export default async function OrderPage({ params, searchParams }: {
       buyer:nexgigs_profiles!buyer_id(first_name, last_initial),
       seller:nexgigs_profiles!seller_id(id, first_name, last_initial)
     `)
-    .eq("id", params.id)
+    .eq("id", id)
     .maybeSingle();
 
   if (error) throw new Error("Could not load this order");
@@ -120,7 +122,7 @@ export default async function OrderPage({ params, searchParams }: {
   // "Paid" wording only once Stripe has confirmed money moved; an unpaid,
   // failed, expired or cancelled checkout shows a plain total.
   const paymentTaken = ["paid", "refunded", "partially_refunded"].includes(order.payment_status);
-  const returned = searchParams.checkout === "returned" && status.pending;
+  const returned = checkout === "returned" && status.pending;
 
   // The seller always sees their own spot; the buyer only once paid. The
   // function decides, so the spot never reaches this page otherwise.

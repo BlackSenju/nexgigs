@@ -20,11 +20,12 @@ const STEPS = [
 type Param = string | string[] | undefined;
 const first = (value: Param) => (Array.isArray(value) ? value[0] : value);
 
-export default function FeaturePage({ searchParams }: {
-  searchParams: { src?: Param; utm_source?: Param };
+export default async function FeaturePage({ searchParams }: {
+  searchParams: Promise<{ src?: Param; utm_source?: Param }>;
 }) {
+  const query = await searchParams;
   // ?src= on our own links (cards, flyers, postcards, videos); utm_source on ads and scheduled posts.
-  const source = normalizeSignupSource(first(searchParams.src) ?? first(searchParams.utm_source)) ?? undefined;
+  const source = normalizeSignupSource(first(query.src) ?? first(query.utm_source)) ?? undefined;
 
   return (
     <div className="min-h-screen bg-background">

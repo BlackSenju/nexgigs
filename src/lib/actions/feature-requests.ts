@@ -43,7 +43,7 @@ export async function requestFeature(input: FeatureRequestInput & { website?: st
 
   // Looks fine to a bot, stores nothing.
   if (input.website) return done;
-  if (!(await withinLimit("featureRequestPerIp", clientAddress(headers())))) return { ok: false, error: TOO_MANY };
+  if (!(await withinLimit("featureRequestPerIp", clientAddress(await headers())))) return { ok: false, error: TOO_MANY };
 
   const admin = createAdminClient();
   const since = new Date(Date.now() - REPEAT_WINDOW_MS).toISOString();

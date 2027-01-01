@@ -112,7 +112,7 @@ export async function startGigHire(applicationId: string, previewTotalCents: num
   if (!/^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? "")) {
     return { ok: false, error: "You can't pay for gigs on NexGigs yet." };
   }
-  const requestHeaders = headers();
+  const requestHeaders = await headers();
   const allowed = await withinLimits([["checkoutPerUser", user.id], ["checkoutPerIp", clientAddress(requestHeaders)]]);
   if (!allowed) return { ok: false, error: "Too many checkout attempts. Wait a few minutes and try again." };
 
