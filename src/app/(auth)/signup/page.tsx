@@ -7,6 +7,7 @@ import { signupSchema, type SignupInput } from "@/lib/validations/auth";
 import { signup } from "@/lib/actions/auth";
 import { rememberNextPath } from "@/lib/after-auth";
 import { signInPath } from "@/lib/route-access";
+import { ResendConfirmation } from "@/components/auth/resend-confirmation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StateSelect } from "@/components/ui/state-select";
@@ -68,6 +69,7 @@ export default function SignupPage() {
         <Notice tone="success" title="One more step">
           We sent a link to {sentTo}. Open it to confirm your email and finish signing up.
         </Notice>
+        <ResendConfirmation email={sentTo} next={next} justSent />
         <p className="text-sm leading-6 text-fg-muted">
           Nothing there? Check your spam folder. Already confirmed?{" "}
           <Link href={signInPath(next)} className={TEXT_LINK}>Sign in</Link>

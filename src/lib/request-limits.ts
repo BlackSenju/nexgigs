@@ -46,6 +46,10 @@ export const LIMITS = {
   passwordResetPerEmail: { max: 3, windowSeconds: 15 * 60 },
   /** Password reset requests from one network address, across all emails. */
   passwordResetPerIp: { max: 10, windowSeconds: 60 * 60 },
+  /** Confirmation links sent again to one address. Low, so nobody can flood someone's inbox. */
+  confirmEmailPerEmail: { max: 3, windowSeconds: 15 * 60 },
+  /** Confirmation links asked for from one network address, across all emails. */
+  confirmEmailPerIp: { max: 10, windowSeconds: 60 * 60 },
   /**
    * Founding 100 sign-ups from one network address. Higher than sign-in on
    * purpose: at a market or a meetup, many people share one Wi-Fi.

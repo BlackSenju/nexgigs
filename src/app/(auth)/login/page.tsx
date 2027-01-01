@@ -7,6 +7,7 @@ import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 import { login } from "@/lib/actions/auth";
 import { FORGOT_PASSWORD_PATH, safeNextPath, signUpPath } from "@/lib/route-access";
 import { challengeMFA, verifyMFA } from "@/lib/actions/mfa";
+import { ResendConfirmation } from "@/components/auth/resend-confirmation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GoogleButton } from "@/components/ui/google-button";
@@ -25,6 +26,8 @@ function redirectParam(): string | null {
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  // The email that signed in with the right password but isn't confirmed yet.
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [mfaStep, setMfaStep] = useState(false);
   const [factorId, setFactorId] = useState<string | null>(null);
@@ -51,6 +54,7 @@ export default function LoginPage() {
   async function onSubmit(data: LoginInput) {
     setLoading(true);
     setError(null);
+    setUnconfirmed(null);
     const result = await login(data, redirectParam());
 
     if (result?.mfaRequired && result.factorId) {
@@ -70,6 +74,7 @@ export default function LoginPage() {
 
     if (result?.error) {
       setError(result.error);
+      if (result.needsConfirmation) setUnconfirmed(data.email);
       setLoading(false);
     }
   }
@@ -159,6 +164,7 @@ export default function LoginPage() {
       </div>
 
       {error && <Notice tone="danger">{error}</Notice>}
+      {unconfirmed && <ResendConfirmation key={unconfirmed} email={unconfirmed} next={next} />}
       {!error && confirmed && (
         <Notice tone="success">Your email is confirmed. Sign in below to finish setting up your account.</Notice>
       )}
