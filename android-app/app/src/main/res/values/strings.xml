@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NexGigs</string>
+    <!-- Long-press shortcuts: same names as "shortcuts" in public/manifest.json. -->
+    <string name="shortcut_browse_jobs">Browse Jobs</string>
+    <string name="shortcut_post_job">Post a Job</string>
+    <string name="shortcut_messages">Messages</string>
+    <string name="shortcut_earnings">Earnings</string>
 </resources>

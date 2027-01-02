@@ -10,8 +10,8 @@ android {
         applicationId "com.nexgigs.app"
         minSdk 24
         targetSdk 36
-        versionCode 9
-        versionName "1.0.7"
+        versionCode 10
+        versionName "1.0.8"
 
         manifestPlaceholders = [
             hostName: "nexgigs.com",
@@ -31,7 +31,10 @@ android {
     // environment variables, so they never sit in a file:
     //   NEXGIGS_KEYSTORE_PASSWORD  (and NEXGIGS_KEY_PASSWORD if different)
     //   NEXGIGS_KEY_ALIAS          (optional, defaults to nexgigs)
-    def keystoreFile = file('../nexgigs.keystore')
+    //   NEXGIGS_KEYSTORE_FILE      (optional: the key's full path, so a second
+    //                               checkout can build without a copy of the key)
+    // build-release.ps1 sets these for one build and clears them afterwards.
+    def keystoreFile = file(System.getenv('NEXGIGS_KEYSTORE_FILE') ?: '../nexgigs.keystore')
     def storePass = System.getenv('NEXGIGS_KEYSTORE_PASSWORD')
     def keyPass = System.getenv('NEXGIGS_KEY_PASSWORD') ?: storePass
     def keyAliasName = System.getenv('NEXGIGS_KEY_ALIAS') ?: 'nexgigs'

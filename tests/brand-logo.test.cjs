@@ -1,6 +1,7 @@
 // The site logo is the Connected N with the NexGigs wordmark (owner, Dec 3:
 // "the upgraded logo is the N and then NexGigs"). The old fist mark is gone
-// from the header, tab icon and install icons. The Android app icon is separate.
+// from the header, tab icon and install icons. The Android app's own icon files
+// are checked in android-app.test.cjs.
 const assert = require("node:assert/strict");
 const { readFileSync, existsSync } = require("node:fs");
 const { resolve } = require("node:path");

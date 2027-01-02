@@ -46,7 +46,7 @@ Done: live at nexgigs.com/founders since Dec 2, 2026 (#29, merged to main with t
 - Open: whether testers on both closed tracks count toward the 12. Check in Play Console.
 - Apr 30, 2026: Google refused production access. It needs a new 14-day closed test with at least 12 testers who stay opted in. The clock starts when the 12th founder opts in.
 - Deadline: declare trader status in Play Console by Feb 1, 2027, or the apps are removed. That's the owner's to do.
-- Android colors from the off-white theme need a new app build.
+- Build 1.0.8 (code 10) is ready to sign, not uploaded (Jan 1, 2027). It brings the Connected N icon and opening picture, four long-press shortcuts, the off-white colors and the `/` start page to phones. 1.0.7 on testers' phones still has the fist icon, dark colors and opens on `/dashboard`. Steps for signing and upload: `android-app/README.md`. Not seen on a real phone yet.
 
 ## Rough timeline
 
