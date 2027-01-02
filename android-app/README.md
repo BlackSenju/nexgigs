@@ -58,8 +58,9 @@ The `SHA256` line `keytool` prints must be one of the two fingerprints in `publi
 2. On the track **Closed testing - Alpha** (its testers are the `nexgigs-testers` Google Group) choose **Manage track**, then **Create new release**.
 3. Upload `app-release.aab`. The release name fills itself in with the version.
 4. Paste release notes, then **Next**, **Save**, and **Send for review** (or **Start rollout**) on the review page.
-5. To keep the older closed track on the same build: open that track, **Create new release**, **Add from library**, pick the same version, and send it for review too.
+5. To keep everyone on the same version, do the same on the other closed track, **Closed testing - 1.0.3 (4)** (its testers are the "Internal Team" email list): **Create new release**, **Add from library**, pick the same version, and send it for review too.
 6. When Google approves it, testers get it as a normal Play Store update. Uploading a new build does not remove anyone from the test.
+7. Look at **Policy status**. On Jan 1, 2027 it showed one issue, "App must target Android 16 (API level 36) or higher". This build targets API 36, so the issue should clear once no track still carries an older build. If it stays, open it and see which build it names.
 
 ## After the update reaches a phone
 
