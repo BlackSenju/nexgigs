@@ -12,20 +12,21 @@
   "backgroundColor": "#FAF8F5",
   "enableNotifications": true,
   "startUrl": "/",
-  "iconUrl": "https://nexgigs.com/icons/icon-512.png",
-  "maskableIconUrl": "https://nexgigs.com/icons/icon-512.png",
-  "monochromeIconUrl": "https://nexgigs.com/icons/icon-512.png",
+  "iconUrl": "https://nexgigs.com/icons/connected-n-512.png",
+  "maskableIconUrl": "https://nexgigs.com/icons/connected-n-maskable-512.png",
+  "monochromeIconUrl": "https://nexgigs.com/icons/connected-n-monochrome-512.png",
   "shortcuts": [
-    { "name": "Browse Jobs", "url": "/jobs", "icons": [{ "src": "https://nexgigs.com/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Post a Job", "url": "/jobs/post", "icons": [{ "src": "https://nexgigs.com/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Messages", "url": "/messages", "icons": [{ "src": "https://nexgigs.com/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Browse Jobs", "url": "/jobs", "icons": [{ "src": "https://nexgigs.com/icons/connected-n-192.png", "sizes": "192x192" }] },
+    { "name": "Post a Job", "url": "/jobs/post", "icons": [{ "src": "https://nexgigs.com/icons/connected-n-192.png", "sizes": "192x192" }] },
+    { "name": "Messages", "url": "/messages", "icons": [{ "src": "https://nexgigs.com/icons/connected-n-192.png", "sizes": "192x192" }] },
+    { "name": "Earnings", "url": "/earnings", "icons": [{ "src": "https://nexgigs.com/icons/connected-n-192.png", "sizes": "192x192" }] }
   ],
   "signingKey": {
     "path": "./nexgigs.keystore",
     "alias": "nexgigs"
   },
-  "appVersionCode": 9,
-  "appVersion": "1.0.7",
+  "appVersionCode": 10,
+  "appVersion": "1.0.8",
   "splashScreenFadeOutDuration": 300,
   "fallbackType": "customtabs",
   "features": {

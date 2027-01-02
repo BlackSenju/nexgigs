@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Long-press shortcuts on the app icon. Keep these the same as "shortcuts"
+    in public/manifest.json and android-app/twa-manifest.json
+    (tests/android-app.test.cjs checks). Each one opens its page inside the app.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="browse_jobs"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_browse_jobs"
+        android:shortcutLongLabel="@string/shortcut_browse_jobs">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.nexgigs.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://nexgigs.com/jobs" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="post_job"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_post_job"
+        android:shortcutLongLabel="@string/shortcut_post_job">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.nexgigs.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://nexgigs.com/jobs/post" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="messages"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_messages"
+        android:shortcutLongLabel="@string/shortcut_messages">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.nexgigs.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://nexgigs.com/messages" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="earnings"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_earnings"
+        android:shortcutLongLabel="@string/shortcut_earnings">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.nexgigs.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://nexgigs.com/earnings" />
+    </shortcut>
+</shortcuts>
